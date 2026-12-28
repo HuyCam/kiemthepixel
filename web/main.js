@@ -1,0 +1,17 @@
+// The Vite edition. World, rules and drawing code come straight from offline/,
+// so new artwork or map edits there show up here without copying anything.
+// Import order matters: each file extends the shared global VK object.
+import '../offline/style.css';
+import '../offline/src/world.js';
+import '../offline/src/game.js';
+import '../offline/src/paint.js';
+import '../offline/src/terrain.js';
+import '../offline/src/scenery.js';
+import '../offline/src/atlas.js';
+import '../offline/src/aura.js';
+import './sheets.js';
+import '../offline/src/icons.js';
+import '../offline/src/view.js';
+import '../offline/src/hud.js';
+import './party.css';
+import './client.js';

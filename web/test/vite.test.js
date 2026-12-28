@@ -1,0 +1,88 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const net=require('node:net');
+const path=require('node:path');
+const root=path.resolve(__dirname,'../..');
+
+const freePort=()=>new Promise(resolve=>{
+  const probe=net.createServer().listen(0,'127.0.0.1',()=>{
+    const {port}=probe.address();probe.close(()=>resolve(port));
+  });
+});
+async function start(t) {
+  process.env.PORT=String(await freePort());
+  delete process.env.HOST;
+  const {createServer}=await import('vite');
+  const vite=await createServer({configFile:path.join(root,'vite.config.mjs'),logLevel:'silent'});
+  await vite.listen();
+  t.after(()=>vite.close());
+  return 'http://127.0.0.1:'+process.env.PORT;
+}
+
+test('Vite serves the illustrated client, every sprite sheet and co-op',{timeout:20000},async t=>{
+  const base=await start(t);
+  assert.match(await (await fetch(base)).text(),/main\.js/);
+  for(const id of ['cast','places','garden','moves','extras','general','ember','fire']){
+    const file=path.join(root,'offline/assets',id+'.png');
+    const res=await fetch(base+'/@fs'+file);
+    assert.equal(res.status,200);
+    assert.ok(fs.readFileSync(file).equals(Buffer.from(await res.arrayBuffer())),id);
+  }
+  assert.notEqual((await fetch(base+'/@fs'+path.join(root,'server.js'))).status,200);
+
+  const post=async(route,data,token='')=>{
+    const res=await fetch(base+'/party/'+route,{method:'POST',headers:{
+      'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(data)});
+    assert.equal(res.status,200);return res.json();
+  };
+  const a=await post('join',{channel:0,name:'First'});
+  await post('join',{channel:0,name:'Second'});
+  const state=await post('sync',{},a.token);
+  assert.equal(state.players.length,2);
+  // The host must simulate the illustrated map, not the original edition's.
+  assert.ok(VK.props.some(p=>p.type==='willow'));
+});
+
+test('teammates of every discipline have a sprite',()=>{
+  const view=fs.readFileSync(path.join(root,'offline/src/view.js'),'utf8');
+  const rule=view.match(/const costume=(.*?);/)[1];
+  const costume=new Function('u','type','return '+rule);
+  globalThis.VK??={};
+  require('../../offline/src/world.js');
+  VK.surface=()=>({});
+  require('../../offline/src/atlas.js');
+  for(const school of [0,1,2,3])assert.ok(VK.art.pose[costume({school},'friend')],'school '+school);
+});
+
+test('both spear heroes turn to all eight directions and mirror only the missing three',()=>{
+  const {art}=VK,eighth=Math.PI/4;
+  for(let i=-4;i<=4;i++)assert.equal(art.heading(i*eighth),(i+8)%8);
+  // Small wobbles around a halfway line keep the previous heading.
+  assert.equal(art.heading(.55*eighth,0),0);
+  assert.equal(art.heading(-.55*eighth,0),0);
+  assert.equal(art.heading(.7*eighth,0),1);
+  const drawn=(key,w,h,way)=>{
+    const calls=[];
+    const g={save(){},restore(){},translate(){},scale(x){calls.push(Math.sign(x))},
+      drawImage(img,x,y){calls.push(x/w,y/h)}};
+    art.figure(g,key,{face:1},0,0,0,{angle:0,f:.6},way);
+    return calls;
+  };
+  return VK.loadArt(async()=>({})).then(()=>{
+    const views=[0,1,2,3,4,5,6,7].map(way=>drawn('spear',86,83,way));
+    assert.equal(new Set(views.map(String)).size,8);
+    assert.deepEqual(views.map(v=>v[0]),[1,-1,1,1,-1,-1,1,1]);
+    assert.ok(views.every(v=>v[1]===17));
+    const flame=[0,1,2,3,4,5,6,7].map(way=>drawn('flame',84,89,way));
+    assert.equal(new Set(flame.map(String)).size,8);
+    assert.deepEqual(flame.map(v=>v[0]),[-1,1,1,-1,1,1,1,-1]);
+    assert.ok(flame.every(v=>v[1]===19));
+    // Moving always runs: six columns of its own, never the standing ones.
+    const column=u=>{let c;art.figure({save(){},restore(){},translate(){},scale(){},
+      drawImage(img,x){c=x/86}},'spear',{face:1,...u},.1,0,0);return c};
+    assert.equal(column({moving:true}),9);
+    assert.equal(column({}),0);
+  });
+});

@@ -193,3 +193,17 @@ h2{font-size:22px;color:var(--gold);margin:0}
 @media(max-height:490px) and (min-width:611px){
   #location{top:8px;left:50%;right:auto;transform:translateX(-50%)}
 }
+/* Skills panel: flame spear technique cards. */
+#body .tabs button{padding:8px 10px}
+#body .tech{display:flex;align-items:center;gap:11px;padding:9px 10px;margin:7px 0;border:1px solid #7d5b34;border-radius:5px;background:linear-gradient(100deg,#2b1811,#1a100c)}
+#body .tech>img{width:46px;border:1px solid #b07a3c;border-radius:4px}
+#body .tech>span{flex:1;min-width:0;overflow-wrap:anywhere}
+#body .tech b{display:block;color:var(--gold);font-size:14px}
+#body .tech small{line-height:1.45}
+#body .tech .tag{color:#ff9f5c;font-weight:bold;font-size:11px}
+#body .tech .meta{color:var(--jade)}
+#body .tech.shut>img{filter:grayscale(.45) brightness(.8)}
+#body .tech.shut b{color:#c1a991}
+#body .tech.evolved{margin-left:22px;border-color:#b9852f}
+#body .tech.on{border-color:#ffb35c;box-shadow:inset 0 0 12px #ff7a2a40}
+#body .tech .pair{display:flex;flex-direction:column;gap:6px;flex:none}

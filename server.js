@@ -5,8 +5,11 @@ const {createServer}=require('node:http');
 const {readFile}=require('node:fs/promises');
 const {join}=require('node:path');
 const {randomUUID}=require('node:crypto');
-require('./src/world.js');
-require('./src/game.js');
+// The Vite edition loads its own world first. Alone, this hosts the original one.
+if(!globalThis.VK){
+  require('./src/world.js');
+  require('./src/game.js');
+}
 
 const files=new Map([['/','index.html'],['/index.html','index.html'],['/style.css','style.css']]);
 for(const module of ['world','game','paint','actors','icons','scenery','terrain','view','client']){

@@ -3,10 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "description": "An original browser wuxia adventure in the village of Bến Hoa Đăng",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
   "scripts": {
-    "start": "node server.js",
-    "build:offline": "node offline/embed.cjs",
-    "test": "node --test test/*.test.js offline/test/*.test.js"
+    "start": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "start:classic": "node server.js",
+    "test": "node --test test/*.test.js offline/test/*.test.js web/test/*.test.js"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
   }
 }

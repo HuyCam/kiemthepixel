@@ -4,10 +4,10 @@
   const {surface}=VK;
   const regions={
     cast:{
-      hero:[18,10,406,403,216],spear:[418,5,820,404,615],staff:[883,16,1184,404,1028],
+      hero:[18,10,406,403,216],staff:[883,16,1184,404,1028],
       elder:[60,424,325,824,185],herbalist:[512,427,717,826,610],smith:[909,425,1188,825,1032],
       rogue:[31,922,359,1236,184],boss:[411,834,810,1241,588],fox:[817,868,1230,1234,1049],
-      face:[119,9,284,171],face1:[504,7,677,178],face2:[944,12,1104,172],
+      face:[119,9,284,171],face2:[944,12,1104,172],
     },
     places:{
       hall:[10,13,450,412],stall:[450,67,841,409],forge:[854,35,1261,410],
@@ -26,9 +26,11 @@
     },
     moves:{
       hero0:[12,20,334,312,187],hero1:[414,11,689,321,564],hero2:[785,18,1094,315,958],hero3:[1159,46,1534,314,1307],
-      spear0:[10,344,347,650,187],spear1:[408,331,698,655,558],spear2:[785,348,1115,655,958],spear3:[1152,380,1535,656,1314],
       staff0:[18,685,324,1005,184],staff1:[430,675,682,1002,560],staff2:[782,695,1093,1005,952],staff3:[1145,716,1532,1002,1314]
-    }
+    },
+    general:{general:[0,0,1720,515],face1:[0,415,100,515]},
+    ember:{ember:[0,0,1848,545],face3:[0,445,100,545]},
+    fire:{fire:[0,0,832,64]}
   };
   const cache=new Map(),assets=new Map();
   async function loadArt(loader) {
@@ -69,23 +71,32 @@
     g.drawImage(t.image,-t.x,-t.y);g.restore();
   }
   const pose={
-    hero:[38,36,38,37,33],spear:[40,37,39,38,34],staff:[39,37,39,38,34],
+    hero:[38,36,38,37,33],spear:[45],flame:[46],staff:[39,37,39,38,34],
     elder:[36],herbalist:[35],smith:[37],rogue:[31],boss:[56],fox:[22]
   };
-  function figure(g,key,u,t,x,y) {
+  // Spear thrust: coil back, drive along the aim, hold, then ease home.
+  function lunging(f) {
+    if(f<.22)return -4*Math.sin(f/.22*Math.PI/2);
+    if(f<.36)return -4+12*(f-.22)/.14;
+    return f<.7?8:8-6*(f-.7)/.3;
+  }
+  function figure(g,key,u,t,x,y,thrust,way,shine) {
+    if(lancers[key])return lancer(g,lancers[key],u,t,x,y,thrust,way,shine);
     const frames=pose[key];
     const moving=u.moving;
     let f=0;
     if(frames.length>1){
       if(u.attack>0)f=4;
-      else if(moving)f=[1,2,3,2][Math.floor(t*10)%4];
+      else if(moving)f=[1,2,3,2][Math.floor(t*15)%4];
     }
+    if(thrust)f=thrust.f<.22?2:4;
     const bounce=f?0:moving?Math.round(Math.sin(t*19)*1.5):0;
-    const lunge=f===4?3:key==='rogue'&&u.charge>0?2:0;
+    const push=thrust?lunging(thrust.f):0;
+    const lunge=thrust?Math.abs(Math.cos(thrust.angle))*push:f===4?3:key==='rogue'&&u.charge>0?2:0;
     const sign=u.face||1;
     g.save();
     if(u.hit>.08)g.globalAlpha=.64;
-    paint(g,f?key+(f-1):key,x+lunge*sign,y+bounce,frames[f],0,sign===-1);
+    paint(g,f?key+(f-1):key,x+lunge*sign,y+bounce+(thrust?Math.sin(thrust.angle)*push*.7:0),frames[f],0,sign===-1);
     if(key==='hero'&&!f) {
       const a=Math.max(0,Math.sin(t*2.2));
       g.globalAlpha=a;
@@ -93,6 +104,61 @@
       g.fillStyle='#fff6cf';g.fillRect(px-1,py,3,.5);g.fillRect(px,py-1,.5,3);
     }
     g.restore();
+  }
+  // Spear heroes have real directions: five drawn sheet rows, the other three
+  // mirrored. Columns: 8 standing, then running, then 6 thrust. Each 64 px sprite
+  // pixel covers .75 world units, so the pixels stay large and hard-edged.
+  // Heroes always run; there is no walk. `ways` maps the eight headings, clockwise
+  // from east, to [row, mirror]; `run` is the loop length of each row.
+  const lancers={
+    spear:{sheet:'general',w:86,h:83,x:43,y:73,run:[6,6,6,6,6],strike:14,
+      ways:[[2,1],[1,-1],[0,1],[1,1],[2,-1],[4,-1],[3,1],[4,1]]},
+    flame:{sheet:'ember',w:84,h:89,x:42,y:76,run:[8,6,6,6,6],strike:16,
+      ways:[[2,-1],[1,1],[0,1],[1,-1],[2,1],[4,1],[3,1],[4,-1]]}
+  };
+  const strikes=[.22,.3,.5,.76,.9];
+  // Eighths of a turn, clockwise from east. A walker keeps the previous heading
+  // until clearly past the halfway line, so it never flickers between two.
+  function heading(angle,previous) {
+    const a=angle/(Math.PI/4);
+    if(previous!==undefined&&Math.abs(((a-previous)%8+12)%8-4)<.65)return previous;
+    return (Math.round(a)+8)%8;
+  }
+  const lit=new Map();
+  // The whole sheet as a flat colour, for the glowing outline of a figure.
+  function silhouette(sheet,c) {
+    if(!lit.has(sheet+c)) {
+      const {img}=assets.get(sheet),s=surface(img.width,img.height);
+      s.drawImage(img,0,0);s.globalCompositeOperation='source-in';
+      s.fillStyle=c;s.fillRect(0,0,img.width,img.height);lit.set(sheet+c,s.canvas);
+    }
+    return lit.get(sheet+c);
+  }
+  function lancer(g,cell,u,t,x,y,thrust,way,shine) {
+    const [row,flip]=cell.ways[way??(u.face===-1?3:1)];
+    const beat=strikes.findIndex(end=>thrust&&thrust.f<end);
+    const column=thrust?cell.strike+(beat<0?5:beat):u.attack>0?cell.strike+2:
+      u.moving?8+Math.floor(t*13)%cell.run[row]:Math.floor(t*6)%8;
+    const push=thrust?lunging(thrust.f):0;
+    if(thrust){x+=Math.cos(thrust.angle)*push;y+=Math.sin(thrust.angle)*push*.7}
+    const {w,h}=cell;
+    g.save();
+    if(u.hit>.08)g.globalAlpha=.64;
+    g.translate(Math.round(x*2)/2,Math.round(y*2)/2);g.scale(.75*flip,.75);
+    g.save();g.globalAlpha*=shine||0;
+    if(shine)for(const [r,c] of [[2,'#ff9a2e90'],[1,'#fff0a8']])for(const [i,j] of [[r,0],[-r,0],[0,r],[0,-r]])
+      g.drawImage(silhouette(cell.sheet,c),column*w,row*h,w,h,i-cell.x,j-cell.y,w,h);
+    g.restore();
+    g.drawImage(assets.get(cell.sheet).img,column*w,row*h,w,h,-cell.x,-cell.y,w,h);
+    g.restore();
+  }
+  // One flame bursting from the ground: spark, burst, full height, then embers.
+  // `f` runs from 0 to 1. A low flame never shows its five tallest frames.
+  function fire(g,x,y,f,flip,low) {
+    let column=Math.min(12,Math.floor(f*13));
+    if(low&&column>3&&column<9)column=9;
+    g.save();g.translate(Math.round(x*2)/2,Math.round(y*2)/2);g.scale(flip?-.75:.75,.75);
+    g.drawImage(assets.get('fire').img,column*64,0,64,64,-31,-53,64,64);g.restore();
   }
   const sizes={
     gate:[80,98],sign:[23,17],tent:[67,76],
@@ -113,5 +179,5 @@
     if(p.type==='lotus')y+=.5*Math.sin(p.x+t*1.7);
     paint(g,p.type,p.x,y+1,h,w,flip);
   }
-  Object.assign(VK,{loadArt,art:{paint,object,figure,size,pose,has:key=>assets.has(key)}});
+  Object.assign(VK,{loadArt,art:{paint,object,figure,fire,heading,size,pose,has:key=>assets.has(key)}});
 })();

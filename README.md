@@ -2,22 +2,136 @@
 
 A small, original wuxia adventure in Vietnamese and English. Meet Elder Trúc at Lantern Ferry, follow the stolen letters across the red bridge, and challenge the Oni King at the Hollow Shrine.
 
-![The offline edition of Vân Kiếm at Lantern Ferry](docs/lantern-ferry.png)
+![Vân Kiếm at Lantern Ferry](docs/lantern-ferry.png)
 
-## Play offline with the updated artwork
+## Run with Vite
 
-After pulling the repository, double-click **Van-Kiem.html** in the repository root. All five sprite sheets, the interface and the game code are embedded. You can copy just that file to another computer and play without a server, internet connection or package installation.
-
-On macOS, run these commands from your existing checkout.
+With Node.js 20.19 or newer (or 22.12 or newer), run these commands in the repository directory.
 
 ```sh
-git pull --ff-only origin main
-open Van-Kiem.html
+npm install
+npm start
 ```
 
-Press **J** to follow the first quest or **Esc → English** to switch languages. Use **Esc → Xuất tiến trình** to export a save before moving the file. The [offline guide](offline/README.md) covers controls, importing saves and editing the art.
+Open [http://127.0.0.1:8080](http://127.0.0.1:8080). It has the illustrated sprites and the co-op rooms. The page reloads when you edit a source file.
 
-The editable source lives in `offline/`. After editing it, run `npm run build:offline` from the repository root with Node.js 20 or newer. Commit the rebuilt HTML with the changes.
+- `web/` holds the page, the module entry and the client: input, menus, saves and co-op.
+- `offline/` holds the world, rules, renderer, styles and sprite sheets that Vite loads. The folder name is historical, and the game needs it. Restart `npm start` after editing `offline/src/world.js` or `offline/src/game.js` so the co-op host picks up the change too.
+- Source rectangles, drawing sizes and foot positions for the sprites live in `offline/src/atlas.js`.
+- Use **Esc → Xuất tiến trình** to export a solo save and **Nhập tiến trình** to import one.
+- `npm run build` writes a production version to `dist/`. `npm run preview` serves it with co-op.
+
+## Pixel configuration
+
+Reference sizes for the Vite edition. The code is the source of truth: characters and props are in `offline/src/atlas.js`, the camera is in `offline/src/view.js`, and the map is in `offline/src/world.js` and `offline/src/terrain.js`.
+
+### Units and scale
+
+| Item | Value |
+| --- | --- |
+| World canvas | 2 canvas px per world unit, enlarged with hard pixels (`image-rendering: pixelated`) |
+| Screen scale | Fits the window: `min(width / 742, height / 439)`, kept between 1.45 and 2.6 screen px per world unit. Narrow, tall phone screens use 1.6 |
+| Zoom levels | 85%, 100%, 125%, 150%, multiplied by the screen scale |
+| Spear hero and flame spear pixel | 1 sprite px = 0.75 world units = 1.5 canvas px |
+
+### Spear hero
+
+The sheet is `offline/assets/general.png`.
+
+| Item | Value |
+| --- | --- |
+| Original sprite frame | 64×64 px |
+| Standing height | 60 to 62 px, about 46 world units |
+| Standing width with spear and scarf | 33 px (side view) to 63 px (front view) |
+| Largest pose | 80 px wide (side thrust), 78 px tall (downward thrust) |
+| Sheet cell | 86×83 px, with room for the longest thrust |
+| Foot position in a cell | x 43, y 73 |
+| Sheet size | 1720×515 px: 20 columns × 5 rows, plus the portrait |
+| HUD portrait | 100×100 px at x 0, y 415 (a 25×25 px crop enlarged 4 times) |
+| Edges | Every pixel is fully opaque or fully transparent |
+
+| Columns (from 0) | Animation | Speed |
+| --- | --- | --- |
+| 0–7 | Standing, 8 frames | 6 frames per second |
+| 8–13 | Running, 6 frames | 13 frames per second |
+| 14–19 | Spear thrust, 6 frames | 0.32 seconds in total, changing at 22, 30, 50, 76 and 90% |
+
+| Row | Drawn direction | Mirrored for |
+| --- | --- | --- |
+| 0 | South (toward the viewer) | None |
+| 1 | South-west | South-east |
+| 2 | East | West |
+| 3 | North (away from the viewer) | None |
+| 4 | North-east | North-west |
+
+### Flame spear warrior
+
+Thương Thiên Nhẫn uses `offline/assets/ember.png`, at the same pixel scale as the spear hero.
+
+| Item | Value |
+| --- | --- |
+| Original sprite frame | 64×64 px |
+| Sheet cell | 84×89 px, foot position x 42, y 76 |
+| Sheet size | 1848×545 px: 22 columns × 5 rows, plus the portrait |
+| HUD portrait | 100×100 px at x 0, y 445 |
+| Columns (from 0) | 0–7 standing, 8–15 running, 16–21 thrust, at the same speeds as the spear hero |
+| Running loop | 8 frames in row 0, 6 frames in the other rows (their last two columns are repeats) |
+| Drawn rows | South, south-east, west, north, north-west. The other three are mirrored |
+| Aura | Only while Hỏa Liên Phần Hoa is active (6 s). Fire, halo, lightning and embers drawn by `offline/src/aura.js` in the same sprite pixels; the glowing outline is in `offline/src/atlas.js`. The sheet has no aura in it |
+| Q fire | `offline/assets/fire.png`, 832×64 px: one row of 13 frames of 64×64, base of the flame at x 31, y 53. Frames 0–6 burst up, 7–12 die down. `wave` in `offline/src/view.js` places the flames |
+
+There is no walking animation. All heroes run at 168 world units per second.
+
+### Other characters
+
+These come from larger illustrated sheets that are smoothly scaled down when loaded, so they have no fixed pixel grid. Heights are in world units, and widths follow the source picture.
+
+| Character | Height |
+| --- | --- |
+| Sword hero | 38 standing, 33 to 38 in motion |
+| Staff hero | 39 standing, 34 to 39 in motion |
+| Elder / Herbalist / Smith | 36 / 35 / 37 |
+| Mist fox / Brigand / Oni King | 22 / 31 / 56 |
+
+### World
+
+The ground is painted pixel by pixel, not built from tiles. The 64×64 terrain tile in the original art brief is not used.
+
+| Item | Value |
+| --- | --- |
+| Playable area | 1536×704 world units (x −416 to 1120, y −352 to 352) |
+| Painted ground | 2600×1440 px at 1 px per world unit, starting at x −960, y −720 |
+| Paving stones | 13×12 world units each, including the joint |
+| Pathfinding grid | 8×8 world units |
+| Bridge | 132×56 world units |
+
+Prop sizes are height × width in world units.
+
+| Group | Sizes |
+| --- | --- |
+| Buildings | Hall 91×121, stall 60×74, forge 65×79, gate 80×98, tent 67×76 |
+| Trees | Bloom 79×89, pine 67×92, willow 86×76, cedar 61×39, bamboo 55×45 |
+| Plants and rocks | Bush 17×24, lotus 15×20, rock 24×31 |
+| Objects | Well 45×46, stone lantern 33×20, lamp 50×28, tea table 28×40, stele 37×34, cart 36×50, training dummy 38×30, sign 23×17 |
+
+Bloom, pine, cedar, bamboo, bush, lotus and rock vary from 84% to 114% of the listed size unless the map sets a scale.
+
+### Adding matching art
+
+- Draw spear hero frames on a 64×64 canvas with hard edges, a dark outline and the feet near the bottom centre.
+- Keep the 86×83 cell and the foot position at (43, 73). For the flame spear warrior the cell is 84×89 and the foot (42, 76). If either changes, update `lancers` and the sheet's regions in `offline/src/atlas.js`, and the numbers in `web/test/vite.test.js`.
+
+### Connecting PixelLab
+
+PixelLab can generate new character sprites from Claude Code through its MCP server. You only need it to make art, not to run the game. Run this in a terminal, replacing `YOUR_PIXELLAB_TOKEN` with the token from your [PixelLab](https://www.pixellab.ai) account.
+
+```sh
+claude mcp add --scope user --transport http pixellab https://api.pixellab.ai/mcp --header "Authorization: Bearer YOUR_PIXELLAB_TOKEN"
+```
+
+Run `claude mcp list` to check that `pixellab` is connected, then start a new Claude Code session to use its tools. Generating art spends PixelLab generations.
+
+The token is saved in your own Claude Code settings, outside this repository. Never commit it.
 
 ## Original edition with optional co-op
 
@@ -27,18 +141,14 @@ The editable source lives in `offline/`. After editing it, run `npm run build:of
 
 - Press **J** or tap the quest card to approach Elder Trúc. Once the conversation opens, choose the next objective to follow it, or leave to explore on your own.
 - Press **Esc** or choose **Cài đặt** in the bottom right, then **English** to switch languages.
-- Press **K** in the village to try the sword, spear or staff. Each changes your basic attack. The spear can strike several foes at once. The staff turns Lotus into a team heal as well as an attack.
+- Press **K** in the village to try the sword, spear, staff or Thương Thiên Nhẫn (flame spear). Each changes your basic attack. The spear can strike several foes at once. The staff turns Lotus into a team heal as well as an attack. The flame spear has its own skills: from level 12 its lotus stores damage and explodes, and at level 15 **R** has two forms to choose from in the village.
 - Step out of red circles before enemies strike. After the final story objective you can hunt repeatable bounties and improve your equipment at the forge.
 
 Solo progress saves locally every four seconds and when the page is hidden or closed. Browser storage for local files varies. For a consistent save location, use the same browser and server address below each time. Moving between a local file and a hosted page starts a separate save.
 
-## Run the optional co-op host
+## Play co-op
 
-With Node.js 20 or newer, run the following in the repository directory.
-
-```sh
-npm start
-```
+Co-op starts together with `npm start`. To host the original edition instead, run `npm run start:classic`, which needs no packages.
 
 Open [http://127.0.0.1:8080](http://127.0.0.1:8080) in two tabs. Choose **Cài đặt → Tổ đội** or **Menu → Co-op** in each tab and join the same room. Move one character to see the other. Use **Enter** to open room chat. Solo remains available on the same page.
 
@@ -53,8 +163,8 @@ The host binds to loopback by default. To play on a trusted home network, bind t
 
 | Input | Action |
 | --- | --- |
-| Click or tap | Walk, talk to an NPC or engage a target |
-| WASD or arrow keys | Move manually and cancel guided movement |
+| Click or tap | Run, talk to an NPC or engage a target |
+| WASD or arrow keys | Run manually and cancel guided movement |
 | F | Approach the nearest NPC or enemy |
 | J | Follow or stop the current quest objective |
 | 1 or Space | Basic attack |
@@ -86,10 +196,10 @@ The simulation advances at 20 ticks per second. In co-op, the client sends batch
 
 ## Tests
 
-Run both editions' dependency-free test suites with Node.js 20 or newer.
+Run `npm install` once, then run every edition's tests.
 
 ```sh
 npm test
 ```
 
-The tests exercise reachability, campaigns for all three disciplines, respawns, inventory, shared rewards, save restoration and real HTTP room sessions. They also rebuild the offline HTML, check its embedded artwork and compare it with the checked-in game.
+The tests exercise reachability, campaigns for all four disciplines, respawns, inventory, shared rewards, save restoration and real HTTP room sessions. They start the Vite edition and check its sprites and co-op.

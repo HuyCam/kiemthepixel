@@ -7,14 +7,30 @@
     {name:['Liên Hoa','Lotus wheel'],cd:5,mp:20,level:2,reach:78,power:2.4},
     {name:['Long Ngâm','Dragon call'],cd:10,mp:36,level:4,reach:146,power:4}
   ];
+  // The flame spear has techniques of its own. Its fourth slot holds one of two
+  // forms, and two more skills work by themselves once the level is reached.
+  const embers=[
+    {name:['Vân Long Kích','Cloud dragon strike'],cd:.55,mp:0,level:1,reach:58,power:.9},
+    {name:['Thôi Sơn Điền Hải','Mountain breaker'],cd:3.5,mp:14,level:1,reach:118,power:1.9},
+    {name:['Hỏa Liên Phần Hoa','Burning lotus'],cd:6,mp:22,level:2,reach:80,power:2.2}
+  ];
+  const forms=[
+    {name:['Ma Diễm Phá Không','Skybreak inferno'],cd:15,mp:100,level:15,reach:150,power:4.4,area:74,sear:.18},
+    {name:['Liệt Hỏa Phần Tâm','Heart-searing spear'],cd:14,mp:90,level:15,reach:150,power:7,sear:.2}
+  ];
+  const reaver={name:['Lệ Ma Đoạt Hồn','Soul reaver'],level:3,drain:.04};
+  const bloom={name:['Hỏa Liên Phần Thiên','Heaven-burning lotus'],level:12,time:4,share:.35,cap:2.2,stun:1.2,rest:18};
+  const skillOf=(p,i)=>p.school!==3?skills[i]:i===3?forms[p.form===1?1:0]:embers[i];
   // Switching discipline at the village retains equipment, skill ranks and cooldowns.
   const schools=[
     {name:['Kiếm','Sword'],attack:['Thanh Phong','Wind slash'],range:39,damage:1,
       description:['Đơn mục tiêu, thêm 10% chí mạng.','Single target. Adds 10% critical chance.']},
-    {name:['Thương','Spear'],attack:['Hoành Tảo','Pole sweep'],range:55,damage:.84,
+    {name:['Thương','Spear'],attack:['Liệt Hỏa Thương','Blazing Spear'],range:55,damage:.84,
       description:['Quét nhiều mục tiêu trước mặt, thêm 4 thủ.','Sweeps a frontal arc and adds 4 defense.']},
     {name:['Trượng','Staff'],attack:['Linh Quang','Spirit bolt'],range:96,damage:.74,
-      description:['Đánh tầm xa. Liên Hoa hồi 15% máu cho đồng đội và bản thân trong vùng.','Ranged bolts. Lotus heals you and nearby allies for 15% of max health.']}
+      description:['Đánh tầm xa. Liên Hoa hồi 15% máu cho đồng đội và bản thân trong vùng.','Ranged bolts. Lotus heals you and nearby allies for 15% of max health.']},
+    {name:['Thương Thiên Nhẫn','Flame Spear'],attack:embers[0].name,range:58,damage:.9,
+      description:['Thương lửa cận chiến. Đốt cháy, tích lửa trong vòng sen rồi cho nổ.','A burning polearm. Sets foes alight and stores fire in a lotus that explodes.']}
   ];
   const quests=[
     ['elder',1],['fox',4],['smith',1],['rogue',5],['boss',1],['elder',1],['any',10]
@@ -43,7 +59,10 @@
       bag:[],ranks:[1,1,1,1],points:0};
   }
   function save(p) {
-    return JSON.parse(JSON.stringify(Object.fromEntries(Object.keys(newHero()).map(k=>[k,p[k]]))));
+    const kept=JSON.parse(JSON.stringify(Object.fromEntries(Object.keys(newHero()).map(k=>[k,p[k]]))));
+    // Only written when changed, so saves made before this choice existed stay valid.
+    if(p.form===1)kept.form=1;
+    return kept;
   }
   function load(data) {
     const p = newHero();
@@ -91,7 +110,7 @@
     else {p.coins+=sale(drop);return false}
     return true;
   }
-  const reach=(p,i)=>i===0?schools[p.school].range:skills[i].reach;
+  const reach=(p,i)=>i===0?schools[p.school].range:skillOf(p,i).reach;
   const dt=.05;
   class Game {
     constructor(seed=Date.now()) {
@@ -99,10 +118,11 @@
       this.players=[];
       this.enemies=spawns.map((s,id)=>({...s,id,hp:monsters[s.kind].hp,face:-1,cd:0,respawn:0,charge:0,hit:0}));
       this.events=[];
+      this.lotuses=[];
       this.tick=0;
     }
     add(id,data) {
-      const p=Object.assign(load(data),{id,face:1,cd:[0,0,0,0],potionCD:0,recallCD:0,hit:0,attack:0,rest:0});
+      const p=Object.assign({form:0},load(data),{id,blaze:0,face:1,cd:[0,0,0,0],potionCD:0,recallCD:0,hit:0,attack:0,rest:0});
       stop(p);
       this.players.push(p);
       return p;
@@ -156,8 +176,35 @@
         if(p.focus===m.id){p.focus=null;p.route=[];p.pending=null}
       }
     }
+    // Every wound a hero deals goes through here, including burns and explosions.
+    hurt(p,m,amount,crit=false) {
+      const fire=p.school===3;
+      if(fire&&m.sear>0)amount=Math.round(amount*(1+m.searBy));
+      m.hp-=amount;m.hit=.17;m.aggro=p.id;
+      this.event('damage',{x:m.x,y:m.y,amount,crit});
+      if(fire) {
+        for(const z of this.lotuses)if(z.owner===p.id&&dist(z,m)<=z.r)z.harm[m.id]=(z.harm[m.id]||0)+amount;
+        if(p.level>=reaver.level&&p.hp>0)p.hp=Math.min(stats(p).hp,p.hp+amount*reaver.drain);
+      }
+      if(m.hp<=0)this.kill(m);
+    }
+    lotusStep() {
+      for(const z of this.lotuses)z.left-=dt;
+      const ready=this.lotuses.filter(z=>z.left<=0);
+      this.lotuses=this.lotuses.filter(z=>z.left>0);
+      for(const z of ready) {
+        const p=this.players.find(p=>p.id===z.owner);
+        if(!p)continue;
+        this.event('burst',{x:z.x,y:z.y,radius:z.r});
+        for(const m of this.enemies) {
+          if(m.hp<=0||!z.harm[m.id]||dist(z,m)>z.r)continue;
+          this.hurt(p,m,Math.max(1,Math.round(Math.min(z.harm[m.id]*bloom.share,stats(p).atk*bloom.cap))));
+          if(m.hp>0&&m.kind!=='boss'&&!(m.dazed>0)){m.stun=bloom.stun;m.dazed=bloom.rest}
+        }
+      }
+    }
     use(p,i) {
-      const skill=skills[i];
+      const skill=skillOf(p,i),flame=p.school===3;
       if(!skill||p.cd[i]>0||p.level<skill.level||p.mp<skill.mp||p.attack>.18)return false;
       const inReach=this.enemies.filter(m=>p.x>=270&&m.hp>0&&dist(m,p)<=reach(p,i)&&visible(p,m));
       const target=inReach.find(m=>m.id===p.focus)||nearest(p,inReach);
@@ -165,7 +212,16 @@
       if(target)p.face=Math.cos(angle)>=0?1:-1;
       p.cd[i]=skill.cd;p.mp-=skill.mp;p.attack=.32;p.pending=null;
       const s=stats(p);
-      this.event('cast',{id:p.id,x:p.x,y:p.y,i,angle,school:p.school});
+      const spot=target||{x:p.x+Math.cos(angle)*90,y:p.y+Math.sin(angle)*90};
+      this.event('cast',{id:p.id,x:p.x,y:p.y,i,angle,school:p.school,
+        ...(flame&&{form:p.form,tx:spot.x,ty:spot.y})});
+      if(flame&&i===2) {
+        for(const ally of this.players)if(dist(ally,p)<=skill.reach)ally.blaze=6;
+        if(p.level>=bloom.level) {
+          this.lotuses.push({owner:p.id,x:p.x,y:p.y,r:skill.reach,left:bloom.time,harm:{}});
+          this.event('lotus',{x:p.x,y:p.y,radius:skill.reach});
+        }
+      }
       if(i===2 && p.school===2) {
         for(const ally of this.players){
           if(dist(ally,p)>skill.reach)continue;
@@ -174,22 +230,25 @@
           this.event('heal',{x:ally.x,y:ally.y});
         }
       }
-      for(const m of inReach) {
+      const foes=skill.area&&target?this.enemies.filter(m=>m.hp>0&&dist(m,spot)<=skill.area&&visible(p,m)):inReach;
+      for(const m of foes) {
+        if(flame&&i===3&&!skill.area&&target!==m)continue;
         if(i===0&&target!==m) {
-          if(p.school!==1)continue;
+          if(p.school!==1&&!flame)continue;
           const direction=Math.atan2(m.y-p.y,m.x-p.x);
           if(Math.cos(direction-angle)<.25)continue;
         }
         if(i===1&&target!==m) {
           const dx=m.x-p.x,dy=m.y-p.y;
-          if(dx*Math.cos(angle)+dy*Math.sin(angle)<0 || Math.abs(dx*Math.sin(angle)-dy*Math.cos(angle))>19)continue;
+          if(dx*Math.cos(angle)+dy*Math.sin(angle)<0 || Math.abs(dx*Math.sin(angle)-dy*Math.cos(angle))>(flame?34:19))continue;
         }
         const crit=this.random()*100<s.crit;
         const power=i===0?schools[p.school].damage:skill.power;
-        const amount=Math.round(s.atk*power*(crit?1.8:1)*(1+(p.ranks[i]-1)*.18)*(.9+.2*this.random()));
-        m.hp-=amount;m.hit=.17;m.aggro=p.id;
-        this.event('damage',{x:m.x,y:m.y,amount,crit});
-        if(m.hp<=0)this.kill(m);
+        const amount=Math.round(s.atk*(p.blaze>0?1.12:1)*power*(crit?1.8:1)*(1+(p.ranks[i]-1)*.18)*(.9+.2*this.random()));
+        this.hurt(p,m,amount,crit);
+        if(!flame||m.hp<=0)continue;
+        if(i===1&&m.kind!=='boss')stride(m,Math.cos(angle)*22,Math.sin(angle)*22);
+        if(i===3)Object.assign(m,{sear:4,searBy:skill.sear,burn:4,burnNext:1,burnBy:p.id,burnHarm:Math.round(s.atk*.3)});
       }
       return true;
     }
@@ -221,11 +280,15 @@
         case 'school':
           if(Number.isInteger(i)&&schools[i]&&p.x<270)p.school=i;
           break;
+        case 'form':
+          if((i===0||i===1)&&p.school===3&&p.x<270)p.form=i;
+          break;
         case 'skill': {
           if(!Number.isInteger(i)||!skills[i])break;
-          if(p.level<skills[i].level){this.event('locked',{level:skills[i].level},p.id);break}
+          const skill=skillOf(p,i);
+          if(p.level<skill.level){this.event('locked',{level:skill.level},p.id);break}
           if(p.cd[i]>0)break;
-          if(p.mp<skills[i].mp){this.event('mana',{},p.id);break}
+          if(p.mp<skill.mp){this.event('mana',{},p.id);break}
           const focus=this.enemies[p.focus];
           if(focus?.hp>0&&dist(p,focus)>reach(p,i))p.pending=i;
           else this.use(p,i);
@@ -259,7 +322,7 @@
           if(Number.isInteger(i)&&p.bag[i])p.coins+=sale(p.bag.splice(i,1)[0]);
           break;
         case 'rank':
-          if(Number.isInteger(i)&&skills[i]&&skills[i].level<=p.level&&p.points>0&&p.ranks[i]<5){
+          if(Number.isInteger(i)&&skills[i]&&skillOf(p,i).level<=p.level&&p.points>0&&p.ranks[i]<5){
             p.ranks[i]++;p.points--;
           }
           break;
@@ -275,12 +338,12 @@
     }
     playerStep(p) {
       p.cd=p.cd.map(t=>Math.max(0,t-dt));
-      for(const k of ['attack','rest','hit','potionCD','recallCD'])p[k]=Math.max(0,p[k]-dt);
+      for(const k of ['attack','rest','hit','potionCD','recallCD','blaze'])p[k]=Math.max(0,p[k]-dt);
       const s=stats(p);
       p.mp=Math.min(s.mp,p.mp+dt*5);
       if(!p.rest||p.x<270)p.hp=Math.min(s.hp,p.hp+dt*s.hp*(p.x<270 ? .09 : .02));
       const x=p.x,y=p.y;
-      const speed=105*dt;
+      const speed=168*dt;
       if(p.manual) {
         const v=p.manual,scale=speed/Math.hypot(v.x,v.y);
         stride(p,v.x*scale,v.y*scale);
@@ -320,10 +383,22 @@
       const def=monsters[m.kind],home=spawns[m.id];
       if(m.hp<=0) {
         m.respawn-=dt;
-        if(m.respawn<=0)Object.assign(m,home,{hp:def.hp,aggro:null,cd:0,charge:0,hit:0,moving:false});
+        if(m.respawn<=0)Object.assign(m,home,{hp:def.hp,aggro:null,cd:0,charge:0,hit:0,moving:false,
+          sear:0,burn:0,stun:0,dazed:0});
         return;
       }
       m.hit=Math.max(0,m.hit-dt);m.cd-=dt;
+      for(const k of ['sear','stun','dazed'])if(m[k]>0)m[k]=Math.max(0,m[k]-dt);
+      if(m.burn>0) {
+        m.burn=Math.max(0,m.burn-dt);m.burnNext-=dt;
+        if(m.burnNext<=.001) {
+          m.burnNext+=1;
+          const p=this.players.find(p=>p.id===m.burnBy);
+          if(p)this.hurt(p,m,m.burnHarm);
+          if(m.hp<=0)return;
+        }
+      }
+      if(m.stun>0){m.charge=0;m.moving=false;return}
       const boss=m.kind==='boss';
       const targets=this.players.filter(p=>p.x>=270&&dist(p,home)<177);
       const target=targets.find(p=>p.id===m.aggro)||nearest(m,targets);
@@ -362,7 +437,8 @@
       this.tick++;
       for(const p of this.players)this.playerStep(p);
       for(const m of this.enemies)this.enemyStep(m);
+      if(this.lotuses.length)this.lotusStep();
     }
   }
-  Object.assign(VK,{Game,skills,schools,monsters,quests,newHero,save,stats,gearValue,cost,sale,objective,need,nearest,dt});
+  Object.assign(VK,{Game,skills,schools,embers,forms,reaver,bloom,skillOf,monsters,quests,newHero,save,stats,gearValue,cost,sale,objective,need,nearest,dt});
 })();

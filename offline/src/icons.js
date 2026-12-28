@@ -24,7 +24,47 @@
       line(x-4,y+6,x,y+2,dark,3);line(x-4,y+5,x,y+1,'#f3964a',2);
       box(x-5,y+6,3,2,gold);box(x,y+1,2,2,white);
     }
+    // Flame spear techniques: a dark ember tile with one clear shape each.
+    const fire=(x,y,w,h,lean=0)=>{
+      for(const [k,c] of [[1,'#8e1c10'],[.82,'#e8481a'],[.6,'#ff9b2b'],[.34,'#ffe98a']])
+        poly([x-w*k,y,x-w*k*.8,y-h*k*.45,x+lean*k,y-h*k,x+w*k*.8,y-h*k*.42,x+w*k,y,x,y+w*k*.5],c);
+    };
+    const petal=(cx,cy,a,l,w)=>{
+      const u=Math.cos(a),v=Math.sin(a);
+      for(const [k,c] of [[1,'#8e1c10'],[.84,'#ef5a1e'],[.55,'#ffb23a']])
+        poly([cx,cy,cx+u*l*k*.55-v*w*k,cy+v*l*k*.55+u*w*k,cx+u*l*k,cy+v*l*k,cx+u*l*k*.55+v*w*k,cy+v*l*k*.55-u*w*k],c);
+    };
+    const lance=(x,y,u,v)=>{
+      line(x,y,u,v,black,4);line(x,y,u,v,'#a3222a',2);
+      poly([u-5,v+1,u+6,v-6,u-1,v+5],white);line(u-6,v-3,u+3,v+6,gold,2);
+    };
+    if(/^f[0-6]$/.test(id)) {
+      box(0,0,32,32,'#1d0b0b');glow(16,17,20,'#a02a12');
+    }
     switch(id) {
+      case 'f0':
+        for(let i=0;i<22;i++){const x=4+i,y=27-i+Math.sin(i*.75)*5;box(x-1,y-1,5,5,i%3?'#e8481a':'#8e1c10');box(x,y,3,3,'#ff9b2b')}
+        lance(4,28,24,8);break;
+      case 'f1':
+        for(let i=0;i<4;i++)fire(5+i*7,28-i,5,11+i*5,2);
+        line(1,29,30,29,'#5d3025',2);break;
+      case 'f2':
+        for(let i=0;i<8;i++)petal(16,17,i*.7854,14,4);
+        oval(16,17,4,3,gold);oval(16,17,2,2,white);break;
+      case 'f3':
+        fire(7,28,5,15,-2);fire(25,28,5,16,2);fire(16,29,8,26);break;
+      case 'f4':
+        for(const [u,v] of [[3,5],[3,19],[12,2],[29,16],[28,28],[15,29]])line(17,14,u,v,'#e8481a',2);
+        oval(18,13,8,8,'#ff9b2b');oval(18,13,5,5,'#ffe98a');lance(2,30,20,11);break;
+      case 'f5':
+        for(let i=0;i<12;i++)petal(16,18,i*.5236+.26,15,3);
+        for(let i=0;i<6;i++)petal(16,18,i*1.0472,10,3);
+        fire(16,20,5,18);break;
+      case 'f6':
+        oval(16,14,10,9,black);oval(16,14,9,8,'#c9b9a4');box(11,20,10,7,black);box(12,20,8,6,'#a8957f');
+        for(const x of [9,18]){box(x,12,5,5,black);box(x+1,13,3,3,'#ff5a24');box(x+2,14,1,1,white)}
+        box(15,18,2,3,black);for(let i=0;i<3;i++)box(13+i*3,22,1,4,black);
+        fire(6,9,3,8,-2);fire(26,9,3,8,2);break;
       case 'item0':
         glow(16,16,19,'#1dc5eecc');blade(10,19,14,'#86d8ff');break;
       case 'spear':
@@ -78,5 +118,7 @@
     if(!data.has(id))data.set(id,icon(id).toDataURL());
     return data.get(id);
   }
-  Object.assign(VK,{icon,iconURL});
+  // The icon in each action slot depends on the discipline, and on the chosen form.
+  const skillIcon=(p,i)=>p.school===3?'f'+(i===3&&p.form===1?4:i):i?'s'+i:['s0','spear','staff'][p.school];
+  Object.assign(VK,{icon,iconURL,skillIcon});
 })();

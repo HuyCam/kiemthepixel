@@ -50,6 +50,14 @@ test('all story objectives and a repeatable bounty work without teleporting',()=
   assert.ok(game.events.some(e=>e.type==='talk'&&e.npc==='smith'));
 });
 
+test('heroes run at one speed with keys and along routes',()=>{
+  const {p,send,advance}=setup();
+  for(const go of [()=>send('keys',{x:1,y:0}),()=>send('walk',{x:60,y:0})]){
+    p.x=0;p.y=0;send('stop');go();advance(6);
+    assert.ok(Math.abs(Math.hypot(p.x,p.y)-168*6*VK.dt)<.5);
+  }
+});
+
 test('skill locks, costs, cooldowns, rank points and monster respawn',()=>{
   const {game,p,send,advance}=setup();
   const m=game.enemies[0];p.x=m.x-20;p.y=m.y;
@@ -118,8 +126,45 @@ test('disciplines change the weapon, reach, cleave and party healing',()=>{
   send('skill',{i:2});assert.ok(ally.hp>5);assert.equal(save(p).school,2);
 });
 
-test('all three disciplines can finish a campaign using quest tracking',()=>{
-  for(const i of [0,1,2]){
+test('flame spear: levels, forms, burning, lotus explosion and party attack',()=>{
+  const {game,p,send,advance}=setup();
+  const m=game.enemies[0],boss=game.enemies[16],{bloom,forms}=VK;
+  const ready=()=>{p.cd=[0,0,0,0];p.attack=0;p.mp=stats(p).mp;p.hp=stats(p).hp};
+  const face=foe=>{p.x=foe.x-30;p.y=foe.y;p.focus=null};
+  // Forms belong to this discipline and only change in the village.
+  send('form',{i:1});assert.equal(p.form,0);
+  send('school',{i:3});send('form',{i:1});assert.equal(p.form,1);
+  const kept=save(p);assert.equal(kept.school,3);assert.equal(kept.form,1);
+  assert.equal(game.add('again',kept).form,1);
+  assert.equal('form' in save(game.add('fresh')),false);
+  p.level=14;ready();face(m);send('skill',{i:3});assert.equal(p.cd[3],0);
+  p.level=15;ready();m.hp=1e6;send('skill',{i:3});
+  assert.equal(p.cd[3],14);assert.equal(m.sear,4);
+  const struck=m.hp;advance(81);
+  assert.equal(m.burn,0);assert.ok(m.hp<=struck-4*m.burnHarm);
+  send('form',{i:0});assert.equal(p.form,1);
+  // The area form also hits what stands beside the target.
+  p.form=0;ready();face(m);const near=game.enemies[1];
+  near.x=m.x+30;near.y=m.y;near.hp=1e6;m.hp=1e6;send('skill',{i:3});
+  assert.ok(m.burn>0&&near.burn>0);assert.equal(p.cd[3],forms[0].cd);
+  m.burn=near.burn=0;
+  // Lotus: allies gain attack; the ring explodes once, stuns, and spares the boss.
+  const ally=game.add('ally');ready();face(m);ally.x=p.x;ally.y=p.y;
+  near.hp=0;near.respawn=99;boss.x=m.x;boss.y=m.y+6;boss.hp=1e6;m.hp=1e6;
+  game.events.length=0;send('skill',{i:2});
+  assert.ok(ally.blaze>0&&p.blaze>0);assert.equal(game.lotuses.length,1);
+  p.x=0;p.y=0;p.manual=null;m.dazed=0;
+  for(let n=0;n<Math.ceil(bloom.time/VK.dt)+1;n++){Object.assign(m,{x:game.lotuses[0]?.x??m.x,y:game.lotuses[0]?.y??m.y});game.step()}
+  assert.equal(game.lotuses.length,0);
+  assert.equal(game.events.filter(e=>e.type==='burst').length,1);
+  assert.ok(m.stun>0&&m.dazed>17);assert.ok(!(boss.stun>0));
+  // Soul reaver heals from damage dealt, from level 3.
+  p.hp=10;game.hurt(p,m,100);assert.equal(p.hp,14);
+  p.level=2;game.hurt(p,m,100);assert.equal(p.hp,14);
+});
+
+test('every discipline can finish a campaign using quest tracking',()=>{
+  for(const i of [0,1,2,3]){
     const {p,send,game}=setup(225);
     send('school',{i});
     for(let j=0;j<6;j++){

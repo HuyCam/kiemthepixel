@@ -1,6 +1,7 @@
+// Input, HUD, menus, solo saves and the co-op client.
 (() => {
   'use strict';
-  const {Game,View,skills,schools,npcs,stats,cost,sale,gearValue,quests,need,zone,nearest,dist,iconURL}=VK;
+  const {Game,View,skills,schools,embers,forms,reaver,bloom,skillOf,skillIcon,npcs,stats,cost,sale,gearValue,quests,need,zone,nearest,dist,iconURL}=VK;
   const $=s=>document.querySelector(s);
   const escape=text=>String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   const key='vankiem.solo.v1';
@@ -12,7 +13,7 @@
   }
   const solo=new Game(),hero=solo.add('solo',read(key));
   let lang=read('vankiem.lang')===1?1:0,sound=!!read('vankiem.sfx');
-  const me=hero,players=solo.players,enemies=solo.enemies;
+  let me=hero,players=solo.players,enemies=solo.enemies,party=null,joining=false;
   let view,screen='',lastNpc=null,log=[],audio=null,warned=false;
   const keys=new Set();
   const say=(vi,en)=>lang?en:vi;
@@ -35,7 +36,7 @@
     ['Mang tin về cho Lão Trúc','Return to Elder Trúc'],
     ['Diệt yêu quái để nhận thưởng','Defeat enemies for a bounty']
   ];
-  const weaponIcon=()=>['s0','spear','staff'][me.school];
+  const weaponIcon=()=>['s0','spear','staff','spear'][me.school];
   const gearName=slot=>slot===0?schools[me.school].name[lang]:slotNames[slot][lang];
   const slotNames=[['Vũ khí','Weapon'],['Áo','Robe'],['Ngọc','Charm']];
   const tierNames=[['Mộc','Ash'],['Hàn Thiết','Iron'],['Bích Thủy','Jade'],['Tử Vân','Amethyst'],['Thiên Long','Dragon']];
@@ -57,7 +58,7 @@
   function note(text,show=false) {
     log.push(text);if(log.length>50)log.shift();
     if(show)toast(text);
-    $('#log').innerHTML='<span>'+say('Nhật ký','Journal')+'</span>'+
+    $('#log').innerHTML='<span>'+say('Nhật ký','Journal')+(party?' · '+say('Kênh ','Room ')+(party.channel+1)+' · '+players.length+' online':'')+'</span>'+
       log.slice(-2).map(s=>'<span>'+escape(s)+'</span>').join('');
   }
   function store() {
@@ -86,6 +87,7 @@
       case 'quest':note(say('Hoàn thành • ','Complete • ')+chapters[e.old][lang],true);break;
       case 'drop':note((e.kept?say('Nhặt được ','Found '):say('Túi đầy • Đã bán ','Bag full • Sold '))+gearName(e.slot)+' '+tierNames[e.tier-1][lang],true);break;
       case 'death':close();note(say('Trọng thương • Đã về bến','Wounded • Returned to the village'),true);break;
+      case 'chat':note(e.name+' · '+e.text,true);if(screen==='history')panel('history');break;
       case 'locked':toast(say('Mở ở cấp ','Unlocks at level ')+e.level);break;
       case 'mana':toast(say('Không đủ nội lực','Not enough energy'));break;
       case 'forge':toast(say('Cường hóa thành công','Gear refined'));break;
@@ -94,10 +96,17 @@
   }
   function send(type,info={}) {
     const cmd={type,...info};
-    solo.command(hero,cmd);
-    for(const e of solo.events.splice(0))handle(e);
-    if(['school','buy','forge','equip','sell','rank','rename'].includes(type)&&screen)panel(screen);
+    if(party) {
+      if(party.queue.length<40)party.queue.push(cmd);
+      if(['school','form','buy','forge','equip','sell','rank','rename'].includes(type))party.refresh=true;
+    } else {
+      solo.command(hero,cmd);
+      for(const e of solo.events.splice(0))handle(e);
+      if(['school','form','buy','forge','equip','sell','rank','rename'].includes(type)&&screen)panel(screen);
+    }
   }
+  // The discipline shown in the skills panel. It can be read anywhere.
+  let tab=0;
   let regions=null,hover='';
   function attachHUD() {
     const trim=$('#trim');
@@ -108,14 +117,23 @@
       $('#'+id).style.cssText=regions?'left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+h+'px':'';
     }
   }
+  // The canvas HUD draws the place name, so party status travels with it.
+  function placeNames() {
+    if(!party)return zones;
+    return Object.fromEntries(Object.entries(zones).map(([id,names])=>
+      [id,names.map((name,i)=>name+' · '+['Kênh ','Room '][i]+(party.channel+1)+' ('+players.length+')')]));
+  }
   function hud() {
     const s=stats(me),q=me.quest,region=zone(me.x,me.y);
-    if($('#hero').dataset.school!==String(me.school)) {
-      $('#hero').dataset.school=me.school;
+    const style=me.school+'/'+(me.form||0);
+    if($('#hero').dataset.school!==style) {
+      $('#hero').dataset.school=style;
       $('.portrait img').src=iconURL('portrait'+(me.school||''));
-      $('#s0 img').src=iconURL(weaponIcon());
-      $('#s0').title=schools[me.school].attack[lang]+'  [1]';
-      $('#s0').setAttribute('aria-label',schools[me.school].attack[lang]);
+      for(let i=0;i<4;i++) {
+        const el=$('#s'+i),sk=skillOf(me,i),title=(i?sk.name:schools[me.school].attack)[lang];
+        el.querySelector('img').src=iconURL(skillIcon(me,i));
+        el.title=title+(i?' • '+sk.mp+' MP':'')+'  ['+['1','Q','E','R'][i]+']';el.setAttribute('aria-label',title);
+      }
     }
     const text=(sel,value)=>{const el=$(sel);if(el.textContent!==String(value))el.textContent=value};
     text('#name',me.name);text('#coins',me.coins);text('#level',me.level);
@@ -130,11 +148,11 @@
     const boss=enemies.find(e=>e.kind==='boss');
     text('#track',q===4&&boss?.hp===0?say('Hồi sinh sau ','Respawns in ')+Math.ceil(boss.respawn)+'s':
       me.seeking?say('■  Dừng tìm đường','■  Stop tracking'):say('➤  Tự tìm đường','➤  Track quest'));
-    text('#zone',zones[region][lang]);text('#safety',(region==='town'?say('Khu an toàn','Safe zone'):say('Vùng chiến đấu','Combat zone')));
+    text('#zone',zones[region][lang]);text('#safety',(region==='town'?say('Khu an toàn','Safe zone'):say('Vùng chiến đấu','Combat zone'))+(party?'  ·  '+players.length+' online':''));
     $('#safety').style.color=region==='town'?'var(--jade)':'#ffac7b';
     text('#coords',Math.round((me.x+416)/8)+' , '+Math.round((me.y+352)/8));
     for(let i=0;i<4;i++){
-      const el=$('#s'+i),level=skills[i].level,locked=level>me.level;
+      const el=$('#s'+i),level=skillOf(me,i).level,locked=level>me.level;
       el.classList.toggle('locked',locked);
       const display=el.querySelector('em');display.hidden=!locked&&!me.cd[i];
       display.textContent=locked?'Lv.'+level:me.cd[i].toFixed(1);
@@ -146,7 +164,7 @@
     $('#potion em').hidden=me.potionCD<=0;text('#potion em',Math.ceil(me.potionCD));
     text('#bag b',me.bag.length||'');text('#skills b',me.points?'+'+me.points:'');
     if(regions)VK.hud($('#trim').getContext('2d'),regions,me,{
-      lang,log,tasks,chapters,zones,radar:$('#radar'),hover,tracking:$('#track').textContent
+      lang,log,tasks,chapters,zones:placeNames(),radar:$('#radar'),hover,tracking:$('#track').textContent
     });
     if(screen==='map')view.map($('#atlas').getContext('2d'),me,players,enemies,true);
   }
@@ -183,10 +201,60 @@
   }
   function close() {
     screen='';$('#overlay').hidden=true;$('#body').innerHTML='';
-    store();
+    if(!party)store();
+  }
+  // Skills panel: one tab per discipline. The flame spear lists every technique as a card.
+  function arts() {
+    const mine=tab===me.school,town=me.x<270,shown={...me,school:tab},rank=i=>me.ranks[i];
+    const bonus=i=>Math.round((i?skillOf(shown,i).power:schools[tab].damage)*(1+.18*(rank(i)-1))*100)+'% ATK';
+    const up=i=>{
+      const sk=skillOf(shown,i),open=sk.level<=me.level;
+      return action('rank:'+i,open?'+1':'Lv.'+sk.level,true,!mine||!open||me.points<=0||rank(i)===5);
+    };
+    const head='<div class="buttons tabs">'+schools.map((school,i)=>action('school:'+i,school.name[lang],tab===i)).join('')+'</div>'+
+      '<p></p><p>'+schools[tab].description[lang]+'</p><small>'+
+      (mine?say('Đang dùng. Chỉ đổi môn phái trong làng, giữ nguyên trang bị và cấp chiêu.','In use. Switch in the village; gear and skill ranks are kept.'):
+        say('Chỉ đang xem. Về làng rồi chọn lại thẻ này để sử dụng.','Viewing only. Return to the village and pick this tab again to use it.'))+
+      '</small><h3>'+say('Chiêu thức','Techniques')+'</h3><p>'+say('Điểm tiềm năng','Skill points')+' • '+me.points+'</p>';
+    const foot='<p></p><small>'+say('Mỗi cấp nhân vật cho 1 điểm. Mỗi bậc cộng 18% sát thương cơ bản của chiêu.','Each level awards 1 point. Each rank adds 18% of the base skill damage.')+'</small>';
+    if(tab!==3)return head+skills.map((sk,i)=>
+      '<div class="row">'+icon(skillIcon(shown,i))+'<span><b>'+(i?sk.name[lang]:schools[tab].attack[lang])+' '+rank(i)+'/5</b><small>'+
+        (i?(lang?['','Piercing wave','Lotus area attack','Dragon area attack']:['','Kiếm khí xuyên địch','Liên hoa diện rộng','Long khí diện rộng'])[i]:schools[tab].name[lang])+
+        ' · '+bonus(i)+'</small><small>'+sk.cd+'s · '+sk.mp+' MP</small></span>'+up(i)+'</div>').join('')+foot;
+
+    const card=(pic,level,name,tag,text,meta,button='',cls='')=>
+      '<div class="tech '+cls+(me.level<level?' shut':'')+'">'+icon(pic)+'<span><small class="tag">'+tag+'</small><b>'+name+'</b><small>'+text+'</small>'+
+      (meta?'<small class="meta">'+meta+'</small>':'')+'</span>'+button+'</div>';
+    const cost=sk=>'CD '+sk.cd+'s · '+sk.mp+' '+say('nội lực','MP');
+    const lock=level=>me.level<level?say('Chưa mở','Locked')+' · Lv.'+level:say('Đã mở','Unlocked');
+    const own=[
+      say('Đâm thương lửa hình rồng, quét kẻ địch trước mặt.','A dragon of fire that sweeps the foes ahead.'),
+      say('Sóng lửa trồi lên theo đường thẳng, đẩy lùi quái thường.','Flames erupt in a line and push back lesser foes.'),
+      say('Sen lửa nở quanh người. Bạn và đồng đội ở gần +12% công trong 6 giây.','A lotus of fire around you. You and nearby allies gain 12% attack for 6 seconds.')];
+    const role=[say('[1] Chủ lực','[1] Main'),say('[Q] Chủ động','[Q] Active'),say('[E] Tổ đội','[E] Party')];
+    const list=embers.map((sk,i)=>card('f'+i,sk.level,sk.name[lang]+' '+rank(i)+'/5',role[i]+' · Lv.'+sk.level,own[i],
+      bonus(i)+' · '+cost(sk),up(i)));
+    const form=(sk,i)=>{
+      const on=(me.form===1?1:0)===i;
+      return card('f'+(3+i),sk.level,sk.name[lang]+' '+rank(3)+'/5',(i?say('Đơn thể','Single target'):say('Quần công','Area'))+' · '+cost(sk),
+        i?say('Ngọn thương lửa giáng vào một mục tiêu. Giảm 20% kháng hỏa và thiêu đốt 4 giây.','One huge spear of fire on a single foe. Cuts fire resistance by 20% and burns for 4 seconds.'):
+          say('Biển lửa quanh mục tiêu. Giảm 18% kháng hỏa và thiêu đốt 4 giây.','A field of fire around the target. Cuts fire resistance by 18% and burns for 4 seconds.'),
+        Math.round(sk.power*(1+.18*(rank(3)-1))*100)+'% ATK · [R]',
+        '<div class="pair">'+action('form:'+i,on?say('Đang chọn','Chosen'):say('Chọn','Choose'),on,on||!mine||!town)+(on?up(3):'')+'</div>',on?'on':'');
+    };
+    return head+list.join('')+
+      card('f5',bloom.level,bloom.name[lang],say('Kỹ năng cấp ','Level ')+bloom.level+say('',' skill')+' · '+lock(bloom.level),
+        say('Tiến hóa từ Hỏa Liên Phần Hoa. Vòng sen ở lại 4 giây và tích sát thương bạn gây ra bên trong. Khi tan, sen nổ 35% lượng đã tích (tối đa 220% công) và làm choáng 1.2 giây. Mỗi mục tiêu chỉ bị choáng lại sau 18 giây; Quỷ Vương miễn choáng.',
+          'Burning lotus evolves. Its ring stays for 4 seconds and stores the damage you deal inside. It then explodes for 35% of that (up to 220% ATK) and stuns for 1.2 seconds. A foe can be stunned again after 18 seconds; the Oni King is immune.'),
+        '',"",'evolved')+
+      card('f6',reaver.level,reaver.name[lang],say('Trấn phái · Nội tại','Signature · Passive')+' · '+lock(reaver.level),
+        say('Hút hồn kẻ địch: hồi sinh lực bằng 4% sát thương gây ra.','Drains the soul: heals you for 4% of the damage you deal.'),'')+
+      '<h3>'+say('Tuyệt học cấp ','Level ')+forms[0].level+say(' · 2 hình thái',' ultimate · 2 forms')+'</h3>'+forms.map(form).join('')+
+      '<small>'+say('Chọn một hình thái cho phím R. Chỉ đổi trong làng.','Choose one form for the R key. Change it in the village.')+'</small>'+foot;
   }
   function panel(id) {
     release();
+    if(id==='skills'&&screen!==id)tab=me.school;
     if(id!==screen)$('#body').scrollTop=0;
     screen=id;
     const s=stats(me);
@@ -203,16 +271,7 @@
           '<div class="buttons">'+action('visit:smith',say('Tìm thợ rèn','Visit smith'))+action('visit:herbalist',say('Mua thuốc','Visit herbalist'))+'</div>');
         break;
       case 'skills':
-        show(say('Võ học','Martial arts'),
-          '<div class="buttons">'+schools.map((school,index)=>action('school:'+index,school.name[lang],me.school===index,me.x>=270)).join('')+'</div>'+
-          '<p></p><p>'+schools[me.school].description[lang]+'</p><small>'+say('Chỉ đổi binh khí trong làng. Giữ nguyên phẩm chất và cấp rèn.','Switch weapons in the village. Tier and refinement are preserved.')+'</small><h3>'+say('Chiêu thức','Techniques')+'</h3><p>'+say('Điểm tiềm năng','Skill points')+' • '+me.points+'</p>'+
-          skills.map((sk,i)=>{
-            const unlocked=sk.level<=me.level;
-            return '<div class="row">'+icon(i?'s'+i:weaponIcon())+'<span><b>'+(i?sk.name[lang]:schools[me.school].attack[lang])+' '+me.ranks[i]+'/5</b><small>'+
-              (i?(lang?['','Piercing wave','Lotus area attack','Dragon area attack']:['','Kiếm khí xuyên địch','Liên hoa diện rộng','Long khí diện rộng'])[i]:schools[me.school].name[lang])+
-              ' · '+Math.round((i?sk.power:schools[me.school].damage)*(1+.18*(me.ranks[i]-1))*100)+'% ATK</small><small>'+sk.cd+'s · '+sk.mp+' MP</small></span>'+
-              action('rank:'+i,unlocked?'+1':'Lv.'+sk.level,true,!unlocked||me.points<=0||me.ranks[i]===5)+'</div>';
-          }).join('')+'<p></p><small>'+say('Mỗi cấp nhân vật cho 1 điểm. Mỗi bậc cộng 18% sát thương cơ bản của chiêu.','Each level awards 1 point. Each rank adds 18% of the base skill damage.')+'</small>');
+        show(say('Võ học','Martial arts'),arts());
         break;
       case 'npc': {
         const n=npcs.find(n=>n.id===lastNpc.npc);
@@ -241,16 +300,25 @@
           '<form id="rename"><input maxlength="16" required aria-label="Name" value="'+escape(me.name)+'"><button>'+say('Đổi tên','Rename')+'</button></form>'+
           '<div class="buttons">'+action('lang',lang?'Tiếng Việt':'English')+action('sound',say('Âm thanh','Sound')+' '+(sound?'ON':'OFF'))+
           action('zoom',say('Thu phóng','Zoom')+' '+Math.round(view.zoom*100)+'%')+'</div>'+
-          '<div class="buttons">'+action('history',say('Nhật ký','Journal'))+action('map',say('Bản đồ','Map'))+action('backup',say('Xuất tiến trình','Export save'))+action('restore',say('Nhập tiến trình','Import save'))+'</div>'+
+          '<div class="buttons">'+action('history',say('Nhật ký','Journal'))+action('map',say('Bản đồ','Map'))+action('party',say('Tổ đội','Co-op'),true)+(party?'':action('backup',say('Xuất tiến trình','Export save'))+action('restore',say('Nhập tiến trình','Import save')))+'</div>'+
           '<h3>'+say('Điều khiển','Controls')+'</h3><p>'+say('Chạm đất để đi, chạm người để trò chuyện hoặc đánh. Chạm nhiệm vụ để tự tìm đường. Vòng đỏ báo đòn đánh sắp tới.','Tap to move, talk or attack. Tap the quest to follow it. Step outside red circles before enemies strike.')+'</p>'+
-          '<small>WASD / ↑ ↓ ← → · '+say('Di chuyển','Move')+'　 F · '+say('Tương tác','Interact')+'<br>1 / Q / E / R · '+say('Chiêu thức','Skills')+'　 H · '+say('Thuốc','Potion')+'<br>J · '+say('Nhiệm vụ','Quest')+'　 Z · Auto　 T · '+say('Về làng','Home')+
+          '<small>WASD / ↑ ↓ ← → · '+say('Chạy','Run')+'　 F · '+say('Tương tác','Interact')+'<br>1 / Q / E / R · '+say('Chiêu thức','Skills')+'　 H · '+say('Thuốc','Potion')+'<br>J · '+say('Nhiệm vụ','Quest')+'　 Z · Auto　 T · '+say('Về làng','Home')+
           '<br>B · '+say('Túi đồ','Bag')+'　 K · '+say('Võ học','Skills')+'　 M · '+say('Bản đồ','Map')+'</small><h3>'+
-          (warned?say('Lưu trữ không khả dụng','Storage unavailable'):say('Chơi đơn • Tự lưu trên trình duyệt','Solo • Autosaves in this browser'))+'</h3>');
+          (party?say('Đang chơi tổ đội • Không tạm dừng','Co-op • Live world'):warned?say('Lưu trữ không khả dụng','Storage unavailable'):say('Chơi đơn • Tự lưu trên trình duyệt','Solo • Autosaves in this browser'))+'</h3>');
         break;
-      case 'history':
-        show(say('Nhật ký','Journal'),'<h3>'+say('Gần đây','Recent events')+'</h3>'+
+      case 'party':
+        show(say('Tổ đội','Co-op'),'<p>'+say('Mỗi kênh có tối đa 8 người. Hạ quái gần nhau để cùng nhận thưởng.','Up to 8 players per room. Fight near each other to share rewards.')+'</p>'+
+          '<p>'+say('Tiến trình tổ đội lưu riêng trong bộ nhớ máy chủ, mất khi máy chủ khởi động lại hoặc sau 4 giờ ngoại tuyến.','Co-op progress is separate and temporary. It expires after 4 hours offline or when the host restarts.')+'</p>'+
+          (party?'<p>'+players.map(p=>escape(p.name)+' (Lv. '+p.level+')').join(' · ')+'</p><div class="buttons">'+action('history',say('Trò chuyện','Chat'),true)+action('leave',say('Về chơi đơn','Return to solo'))+'</div>':
+          '<div class="buttons">'+[0,1,2].map(i=>action('join:'+i,say('Kênh ','Room ')+(i+1),true,joining)).join('')+'</div>'));
+        break;
+      case 'history': {
+        const draft=$('#chat input')?.value||'';
+        show(say('Nhật ký','Journal'),(party?'<form id="chat"><input required maxlength="100" value="'+escape(draft)+'" placeholder="'+say('Nhắn trong kênh…','Message room…')+'"><button>'+say('Gửi','Send')+'</button></form>':'')+
+          '<div class="buttons">'+action('party',say('Tổ đội','Co-op'))+'</div><h3>'+say('Gần đây','Recent events')+'</h3>'+
           log.slice().reverse().map(s=>'<p>'+escape(s)+'</p>').join(''));
         break;
+      }
     }
   }
   function backup() {
@@ -275,6 +343,50 @@
       view.effects=[];view.pos.clear();log=[];close();hud();welcome();
     }catch {toast(say('Bản lưu không hợp lệ','Cannot load this save'))}
   }
+  const sessions=new Map();
+  async function api(route,data,token) {
+    const res=await fetch('./party/'+route,{
+      method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(token||'')},
+      body:JSON.stringify(data),signal:AbortSignal.timeout(5500)
+    });
+    if(!res.ok)throw new Error(String(res.status));
+    return res.json();
+  }
+  function offline() {
+    const old=party;
+    party=null;keys.clear();
+    if(old)api('leave',{},old.token).catch(()=>{});
+    me=hero;players=solo.players;enemies=solo.enemies;log=[];
+    view.effects=[];close();note(say('Đã về chơi đơn','Back in solo mode'),true);hud();
+  }
+  async function sync(session) {
+    const actions=session.queue.splice(0,12);
+    const refresh=session.refresh;session.refresh=false;
+    try{
+      const state=await api('sync',{actions},session.token);
+      if(session!==party)return;
+      players=state.players;enemies=state.enemies;me=players.find(p=>p.id===session.id);
+      for(const e of state.events)handle(e);
+      if(refresh&&screen)panel(screen);
+      setTimeout(()=>{if(session===party)sync(session)},75);
+    } catch {
+      if(session===party){offline();toast(say('Mất kết nối tổ đội','Party disconnected'))}
+    }
+  }
+  async function join(channel) {
+    if(party||joining)return;
+    joining=true;panel('party');store();
+    try{
+      const info=await api('join',{channel,name:me.name},sessions.get(channel));
+      sessions.set(channel,info.token);
+      party={...info,channel,queue:[]};
+      close();log=[];view.effects=[];
+      note(say('Đã vào kênh ','Joined room ')+(channel+1),true);
+      sync(party);
+    }catch(e) {
+      toast(e.message==='409'?say('Kênh đầy','Room full'):say('Không tìm thấy máy chủ. Chạy npm start.','Party host unavailable. Run npm start.'));
+    }finally{joining=false;if(screen==='party')panel('party')}
+  }
   function go(point) {
     close();send('walk',point);view.event({...point,type:'walk'});
   }
@@ -282,7 +394,7 @@
     const [id,arg]=command.split(':'),i=Number(arg);
     switch(id) {
       case 'close':close();break;
-      case 'bag':case 'skills':case 'map':case 'options':case 'history':
+      case 'bag':case 'skills':case 'map':case 'options':case 'party':case 'history':
         if(screen===id)close();else panel(id);
         break;
       case 'visit':close();send('target',{i:arg});break;
@@ -301,7 +413,11 @@
         break;
       case 'auto':
         send(me.seeking?'stop':'auto');break;
-      case 'school':case 'equip':case 'sell':case 'rank':case 'forge':case 'buy':
+      case 'school':
+        tab=i;
+        if(me.x<270&&me.school!==i)send('school',{i});
+        panel('skills');break;
+      case 'form':case 'equip':case 'sell':case 'rank':case 'forge':case 'buy':
         send(id,{i});break;
       case 'lang':
         lang=1-lang;write('vankiem.lang',lang);log=[];setupHUD();panel('options');welcome();break;
@@ -310,6 +426,8 @@
       case 'sound':
         sound=!sound;write('vankiem.sfx',sound);
         unlockAudio();effect('heal');panel('options');break;
+      case 'join':join(i);break;
+      case 'leave':offline();break;
       case 'backup':backup();break;
       case 'restore': {
         const picker=document.createElement('input');
@@ -369,7 +487,7 @@
       const input=e.target.querySelector('input'),text=input.value.trim();
       if(!text)return;
       if(e.target.id==='rename')send('rename',{name:text});
-
+      if(e.target.id==='chat'){send('chat',{text});input.value=''}
     });
     window.addEventListener('keydown',e=>{
       if(e.ctrlKey||e.altKey||e.metaKey)return;
@@ -417,7 +535,7 @@
   function frame(time) {
     bank+=Math.min(.2,(time-lastTime)/1000);lastTime=time;
     while(bank>=VK.dt) {
-      if(!screen) {
+      if(!party&&!screen) {
         solo.step();for(const e of solo.events.splice(0))handle(e);
       }
       bank-=VK.dt;
@@ -437,7 +555,7 @@
       view=new View($('#world'),$('#labels'),$('#radar'));
       view.resize(innerWidth,innerHeight);regions=VK.layout(innerWidth,innerHeight);
       controls();welcome();setupHUD();store();
-      setInterval(store,4000);
+      setInterval(()=>{if(!party)store()},4000);
       view.draw(performance.now()/1000,me,players,enemies,lang);
       $('#loading').hidden=true;
       requestAnimationFrame(frame);
