@@ -110,10 +110,18 @@
       }
     }
   }
-  // Mountain breaker: two widening rows of fire that roll away from the caster.
+  // Mountain breaker: below the top rank, two widening rows of fire that roll away from the caster.
   // Each flame burns for .65 s and starts .035 s after the one before it.
   function wave(e,t) {
-    const a=Math.cos(e.angle),b=Math.sin(e.angle),out=[];
+    const out=[];
+    // At the top rank: five single lines that fan out.
+    if(e.lines)for(const [n,turn] of e.lines.entries())for(let j=n?2:0;j<8;j++) {
+      const f=(t-e.start-j*.035)/.65,a=Math.cos(e.angle+turn),b=Math.sin(e.angle+turn);
+      const d=20+j*13,off=j%2?2.5:-2.5;
+      if(f>=0&&f<1)out.push({x:e.x+a*d-b*off,y:e.y+b*d+a*off+3,f,flip:(j+n)%2===1,low:j<2});
+    }
+    if(e.lines)return out;
+    const a=Math.cos(e.angle),b=Math.sin(e.angle);
     for(let j=0;j<8;j++)for(const s of j?[-1,1]:[0]) {
       const f=(t-e.start-j*.035)/.65,d=20+j*13+(s>0?5:0),off=s*(5+j*1.9);
       if(f>=0&&f<1)out.push({x:e.x+a*d-b*off,y:e.y+b*d+a*off+3,f,flip:(j+(s>0))%2===1,low:j<2});

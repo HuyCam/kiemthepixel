@@ -53,6 +53,8 @@
   const cost=i=>30+i.plus*22;
   const sale=i=>8*i.tier+5*i.plus;
   const clean=(v,n)=>typeof v==='string'?v.replace(/[\p{C}<>]/gu,'').trim().slice(0,n):'';
+  // At the top rank Mountain breaker leaves in five lines: turns from the aim, in radians.
+  const fan=[0,-.6,.6,-1.2,1.2];
   function newHero(name='Lăng Vân') {
     return {name:clean(name,16)||'Lăng Vân',x:0,y:0,hp:205,mp:100,level:1,xp:0,coins:60,potions:5,
       school:0,quest:0,count:0,kills:0,bounties:0,gear:[0,1,2].map(slot=>({slot,tier:1,plus:0})),
@@ -119,6 +121,7 @@
       this.enemies=spawns.map((s,id)=>({...s,id,hp:monsters[s.kind].hp,face:-1,cd:0,respawn:0,charge:0,hit:0}));
       this.events=[];
       this.lotuses=[];
+      this.cheats=false;
       this.tick=0;
     }
     add(id,data) {
@@ -211,10 +214,11 @@
       const angle=target?Math.atan2(target.y-p.y,target.x-p.x):p.face===1?0:Math.PI;
       if(target)p.face=Math.cos(angle)>=0?1:-1;
       p.cd[i]=skill.cd;p.mp-=skill.mp;p.attack=.32;p.pending=null;
+      const lines=flame&&i===1&&p.ranks[1]===5?fan:[0];
       const s=stats(p);
       const spot=target||{x:p.x+Math.cos(angle)*90,y:p.y+Math.sin(angle)*90};
       this.event('cast',{id:p.id,x:p.x,y:p.y,i,angle,school:p.school,
-        ...(flame&&{form:p.form,tx:spot.x,ty:spot.y})});
+        ...(flame&&{form:p.form,tx:spot.x,ty:spot.y}),...(lines.length>1&&{lines})});
       if(flame&&i===2) {
         for(const ally of this.players)if(dist(ally,p)<=skill.reach)ally.blaze=6;
         if(p.level>=bloom.level) {
@@ -238,16 +242,23 @@
           const direction=Math.atan2(m.y-p.y,m.x-p.x);
           if(Math.cos(direction-angle)<.25)continue;
         }
+        let push=angle;
         if(i===1&&target!==m) {
+          // However many lines cross a foe, the cast hits it once.
           const dx=m.x-p.x,dy=m.y-p.y;
-          if(dx*Math.cos(angle)+dy*Math.sin(angle)<0 || Math.abs(dx*Math.sin(angle)-dy*Math.cos(angle))>(flame?34:19))continue;
+          const line=lines.find(turn=>{
+            const a=angle+turn;
+            return dx*Math.cos(a)+dy*Math.sin(a)>=0&&Math.abs(dx*Math.sin(a)-dy*Math.cos(a))<=(flame?34:19);
+          });
+          if(line===undefined)continue;
+          push+=line;
         }
         const crit=this.random()*100<s.crit;
         const power=i===0?schools[p.school].damage:skill.power;
         const amount=Math.round(s.atk*(p.blaze>0?1.12:1)*power*(crit?1.8:1)*(1+(p.ranks[i]-1)*.18)*(.9+.2*this.random()));
         this.hurt(p,m,amount,crit);
         if(!flame||m.hp<=0)continue;
-        if(i===1&&m.kind!=='boss')stride(m,Math.cos(angle)*22,Math.sin(angle)*22);
+        if(i===1&&m.kind!=='boss')stride(m,Math.cos(push)*22,Math.sin(push)*22);
         if(i===3)Object.assign(m,{sear:4,searBy:skill.sear,burn:4,burnNext:1,burnBy:p.id,burnHarm:Math.round(s.atk*.3)});
       }
       return true;
@@ -327,6 +338,17 @@
           if(Number.isInteger(i)&&skills[i]&&skillOf(p,i).level<=p.level&&p.points>0&&p.ranks[i]<5){
             p.ranks[i]++;p.points--;
           }
+          break;
+        case 'dev':
+          // Testing aids, refused unless the game was started in dev mode.
+          if(!this.cheats)break;
+          if(a.what==='points')p.points+=5;
+          if(a.what==='level'&&p.level<30) {
+            const gain=Math.min(5,30-p.level);
+            p.level+=gain;p.points+=gain;p.xp=0;p.hp=stats(p).hp;p.mp=stats(p).mp;
+            this.event('level',{id:p.id,level:p.level,x:p.x,y:p.y,points:gain});
+          }
+          if(a.what==='reset'){p.points+=p.ranks.reduce((n,r)=>n+r-1,0);p.ranks=[1,1,1,1]}
           break;
         case 'rename':p.name=clean(a.name,16)||p.name;break;
         case 'chat': {

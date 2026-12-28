@@ -11,7 +11,10 @@
   function write(k,v) {
     try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}
   }
+  // Set by `npm run dev`, never by `npm start` or a production build.
+  const dev=import.meta.env.MODE==='dev';
   const solo=new Game(),hero=solo.add('solo',read(key));
+  solo.cheats=dev;
   let lang=read('vankiem.lang')===1?1:0,sound=!!read('vankiem.sfx');
   let me=hero,players=solo.players,enemies=solo.enemies,party=null,joining=false;
   let view,screen='',lastNpc=null,log=[],audio=null,warned=false;
@@ -82,7 +85,7 @@
     if(['cast','heal','strike','drop','level','forge'].includes(e.type)&&(!e.x||dist(me,e)<220))effect(e.type);
     switch(e.type) {
       case 'talk':lastNpc=e;panel('npc');break;
-      case 'level':if(own)note(say('Lên cấp ','Level ')+e.level+say(' • +1 điểm võ học',' • +1 skill point'),true);break;
+      case 'level':if(own)note(say('Lên cấp ','Level ')+e.level+say(' • +'+(e.points||1)+' điểm võ học',' • +'+(e.points||1)+' skill point'+(e.points>1?'s':'')),true);break;
       case 'reward':note('+'+e.xp+' EXP   ·   +'+e.coins+say(' bạc',' silver'));break;
       case 'quest':note(say('Hoàn thành • ','Complete • ')+chapters[e.old][lang],true);break;
       case 'drop':note((e.kept?say('Nhặt được ','Found '):say('Túi đầy • Đã bán ','Bag full • Sold '))+gearName(e.slot)+' '+tierNames[e.tier-1][lang],true);break;
@@ -98,11 +101,11 @@
     const cmd={type,...info};
     if(party) {
       if(party.queue.length<40)party.queue.push(cmd);
-      if(['school','form','buy','forge','equip','sell','rank','rename'].includes(type))party.refresh=true;
+      if(['school','form','buy','forge','equip','sell','rank','rename','dev'].includes(type))party.refresh=true;
     } else {
       solo.command(hero,cmd);
       for(const e of solo.events.splice(0))handle(e);
-      if(['school','form','buy','forge','equip','sell','rank','rename'].includes(type)&&screen)panel(screen);
+      if(['school','form','buy','forge','equip','sell','rank','rename','dev'].includes(type)&&screen)panel(screen);
     }
   }
   // The discipline shown in the skills panel. It can be read anywhere.
@@ -215,7 +218,9 @@
       '<p></p><p>'+schools[tab].description[lang]+'</p><small>'+
       (mine?say('Đang dùng. Chỉ đổi môn phái trong làng, giữ nguyên trang bị và cấp chiêu.','In use. Switch in the village; gear and skill ranks are kept.'):
         say('Chỉ đang xem. Về làng rồi chọn lại thẻ này để sử dụng.','Viewing only. Return to the village and pick this tab again to use it.'))+
-      '</small><h3>'+say('Chiêu thức','Techniques')+'</h3><p>'+say('Điểm tiềm năng','Skill points')+' • '+me.points+'</p>';
+      '</small><h3>'+say('Chiêu thức','Techniques')+'</h3><p>'+say('Điểm tiềm năng','Skill points')+' • '+me.points+'</p>'+
+      (dev?'<div class="buttons">'+action('dev:points',say('DEV: +5 điểm','DEV: +5 points'))+action('dev:level',say('DEV: +5 cấp','DEV: +5 levels'),false,me.level>=30)+
+        action('dev:reset',say('DEV: Tẩy điểm','DEV: Reset ranks'),false,me.ranks.every(r=>r===1))+'</div>':'');
     const foot='<p></p><small>'+say('Mỗi cấp nhân vật cho 1 điểm. Mỗi bậc cộng 18% sát thương cơ bản của chiêu.','Each level awards 1 point. Each rank adds 18% of the base skill damage.')+'</small>';
     if(tab!==3)return head+skills.map((sk,i)=>
       '<div class="row">'+icon(skillIcon(shown,i))+'<span><b>'+(i?sk.name[lang]:schools[tab].attack[lang])+' '+rank(i)+'/5</b><small>'+
@@ -229,7 +234,7 @@
     const lock=level=>me.level<level?say('Chưa mở','Locked')+' · Lv.'+level:say('Đã mở','Unlocked');
     const own=[
       say('Đâm thương lửa hình rồng, quét kẻ địch trước mặt.','A dragon of fire that sweeps the foes ahead.'),
-      say('Sóng lửa trồi lên theo đường thẳng, đẩy lùi quái thường.','Flames erupt in a line and push back lesser foes.'),
+      say('Sóng lửa trồi lên theo đường thẳng, đẩy lùi quái thường. Bậc 5: tỏa ra 5 luồng lửa.','Flames erupt in a line and push back lesser foes. Rank 5: five lines of fire.'),
       say('Sen lửa nở quanh người. Bạn và đồng đội ở gần +12% công trong 6 giây.','A lotus of fire around you. You and nearby allies gain 12% attack for 6 seconds.')];
     const role=[say('[1] Chủ lực','[1] Main'),say('[Q] Chủ động','[Q] Active'),say('[E] Tổ đội','[E] Party')];
     const list=embers.map((sk,i)=>card('f'+i,sk.level,sk.name[lang]+' '+rank(i)+'/5',role[i]+' · Lv.'+sk.level,own[i],
@@ -419,6 +424,7 @@
         panel('skills');break;
       case 'form':case 'equip':case 'sell':case 'rank':case 'forge':case 'buy':
         send(id,{i});break;
+      case 'dev':send('dev',{what:arg});break;
       case 'lang':
         lang=1-lang;write('vankiem.lang',lang);log=[];setupHUD();panel('options');welcome();break;
       case 'zoom':

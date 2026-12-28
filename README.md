@@ -21,6 +21,14 @@ Open [http://127.0.0.1:8080](http://127.0.0.1:8080). It has the illustrated spri
 - Use **Esc → Xuất tiến trình** to export a solo save and **Nhập tiến trình** to import one.
 - `npm run build` writes a production version to `dist/`. `npm run preview` serves it with co-op.
 
+### Dev mode
+
+```sh
+npm run dev
+```
+
+Open [http://127.0.0.1:8081](http://127.0.0.1:8081). The **Võ học** panel gains three buttons: 5 free skill points, 5 levels (up to 30) and a reset that refunds every rank. Rooms on this server accept them too. `npm start` and production builds refuse them. The port differs, so dev saves stay apart from your real hero and both servers can run together. PORT can override it.
+
 ## Pixel configuration
 
 Reference sizes for the Vite edition. The code is the source of truth: characters and props are in `offline/src/atlas.js`, the camera is in `offline/src/view.js`, and the map is in `offline/src/world.js` and `offline/src/terrain.js`.
@@ -78,7 +86,7 @@ Thương Thiên Nhẫn uses `offline/assets/ember.png`, at the same pixel scale 
 | Running loop | 8 frames in row 0, 6 frames in the other rows (their last two columns are repeats) |
 | Drawn rows | South, south-east, west, north, north-west. The other three are mirrored |
 | E aura | Only while Hỏa Liên Phần Hoa is active (6 s). `offline/assets/aura.png`, 1512×268 px: 8 looping fire frames of 96×112 at y 0, the 80×80 halo at x 768, and 7 lotus circle frames of 216×156 at y 112, from bud to full bloom. `offline/src/aura.js` places them and draws the lightning and embers; the glowing outline is in `offline/src/atlas.js` |
-| Q fire | `offline/assets/fire.png`, 832×64 px: one row of 13 frames of 64×64, base of the flame at x 31, y 53. Frames 0–6 burst up, 7–12 die down. `wave` in `offline/src/view.js` places the flames |
+| Q fire | `offline/assets/fire.png`, 832×64 px: one row of 13 frames of 64×64, base of the flame at x 31, y 53. Frames 0–6 burst up, 7–12 die down. `wave` in `offline/src/view.js` places the flames: two widening rows, or five fanned lines at rank 5 |
 
 There is no walking animation. All heroes run at 168 world units per second.
 

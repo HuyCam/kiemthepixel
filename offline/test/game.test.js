@@ -176,6 +176,36 @@ test('a skill pressed during a normal attack waits for the swing, then casts onc
   }
 });
 
+test('at rank 5 Mountain breaker fans out in five lines and hits each foe once',()=>{
+  const cast=rank=>{
+    const game=new Game(),p=game.add('p',{...VK.newHero(),level:12,school:3,ranks:[1,rank,1,1]});
+    Object.assign(p,{x:310,y:-10});
+    game.enemies.forEach(m=>{m.x=9000});
+    // Straight ahead, then 34 and 69 degrees to each side, then behind.
+    const foes=[0,.6,-.6,1.2,-1.2,Math.PI].map((turn,i)=>
+      Object.assign(game.enemies[i],{x:p.x+(i?100:90)*Math.cos(turn),y:p.y+100*Math.sin(turn),hp:1e6,kind:'fox'}));
+    foes.forEach(m=>{assert.ok(open(m.x,m.y)&&visible(p,m))});
+    p.focus=foes[0].id;game.use(p,1);
+    const hits=game.events.filter(e=>e.type==='damage').length;
+    return {hit:foes.map(m=>m.hp<1e6),hits,lines:game.events.find(e=>e.type==='cast').lines};
+  };
+  const four=cast(4),five=cast(5);
+  assert.deepEqual(four.hit,[true,false,false,false,false,false]);assert.equal(four.lines,undefined);
+  assert.deepEqual(five.hit,[true,true,true,true,true,false]);assert.equal(five.hits,5);assert.equal(five.lines.length,5);
+});
+
+test('free points, levels and resets work only in dev mode',()=>{
+  const {game,p,send}=setup();
+  for(const what of ['points','level','reset'])send('dev',{what});
+  assert.equal(p.points,0);assert.equal(p.level,1);
+  game.cheats=true;
+  send('dev',{what:'points'});assert.equal(p.points,5);
+  send('rank',{i:1});send('dev',{what:'reset'});assert.equal(p.points,5);assert.deepEqual(p.ranks,[1,1,1,1]);
+  for(let n=0;n<9;n++)send('dev',{what:'level'});
+  assert.equal(p.level,30);assert.equal(p.points,34);
+  assert.equal(Game.prototype.cheats,undefined);assert.equal(save(p).level,30);
+});
+
 test('every discipline can finish a campaign using quest tracking',()=>{
   for(const i of [0,1,2,3]){
     const {p,send,game}=setup(225);

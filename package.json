@@ -8,6 +8,7 @@
   },
   "scripts": {
     "start": "vite",
+    "dev": "vite --config vite.dev.config.mjs --mode dev",
     "build": "vite build",
     "preview": "vite preview",
     "start:classic": "node server.js",
