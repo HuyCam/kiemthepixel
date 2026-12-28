@@ -77,7 +77,7 @@ Thương Thiên Nhẫn uses `offline/assets/ember.png`, at the same pixel scale 
 | Columns (from 0) | 0–7 standing, 8–15 running, 16–21 thrust, at the same speeds as the spear hero |
 | Running loop | 8 frames in row 0, 6 frames in the other rows (their last two columns are repeats) |
 | Drawn rows | South, south-east, west, north, north-west. The other three are mirrored |
-| Aura | Only while Hỏa Liên Phần Hoa is active (6 s). Fire, halo, lightning and embers drawn by `offline/src/aura.js` in the same sprite pixels; the glowing outline is in `offline/src/atlas.js`. The sheet has no aura in it |
+| E aura | Only while Hỏa Liên Phần Hoa is active (6 s). `offline/assets/aura.png`, 1512×268 px: 8 looping fire frames of 96×112 at y 0, the 80×80 halo at x 768, and 7 lotus circle frames of 216×156 at y 112, from bud to full bloom. `offline/src/aura.js` places them and draws the lightning and embers; the glowing outline is in `offline/src/atlas.js` |
 | Q fire | `offline/assets/fire.png`, 832×64 px: one row of 13 frames of 64×64, base of the flame at x 31, y 53. Frames 0–6 burst up, 7–12 die down. `wave` in `offline/src/view.js` places the flames |
 
 There is no walking animation. All heroes run at 168 world units per second.

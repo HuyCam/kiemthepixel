@@ -30,7 +30,8 @@
     },
     general:{general:[0,0,1720,515],face1:[0,415,100,515]},
     ember:{ember:[0,0,1848,545],face3:[0,445,100,545]},
-    fire:{fire:[0,0,832,64]}
+    fire:{fire:[0,0,832,64]},
+    aura:{aura:[0,0,1512,268]}
   };
   const cache=new Map(),assets=new Map();
   async function loadArt(loader) {
@@ -152,13 +153,17 @@
     g.drawImage(assets.get(cell.sheet).img,column*w,row*h,w,h,-cell.x,-cell.y,w,h);
     g.restore();
   }
+  // Part of an effect sheet at sprite scale, with its pivot (u, v) on (x, y).
+  function stamp(g,sheet,sx,sy,w,h,u,v,x,y,flip) {
+    g.save();g.translate(Math.round(x*2)/2,Math.round(y*2)/2);g.scale(flip?-.75:.75,.75);
+    g.drawImage(assets.get(sheet).img,sx,sy,w,h,-u,-v,w,h);g.restore();
+  }
   // One flame bursting from the ground: spark, burst, full height, then embers.
   // `f` runs from 0 to 1. A low flame never shows its five tallest frames.
   function fire(g,x,y,f,flip,low) {
     let column=Math.min(12,Math.floor(f*13));
     if(low&&column>3&&column<9)column=9;
-    g.save();g.translate(Math.round(x*2)/2,Math.round(y*2)/2);g.scale(flip?-.75:.75,.75);
-    g.drawImage(assets.get('fire').img,column*64,0,64,64,-31,-53,64,64);g.restore();
+    stamp(g,'fire',column*64,0,64,64,31,53,x,y,flip);
   }
   const sizes={
     gate:[80,98],sign:[23,17],tent:[67,76],
@@ -179,5 +184,5 @@
     if(p.type==='lotus')y+=.5*Math.sin(p.x+t*1.7);
     paint(g,p.type,p.x,y+1,h,w,flip);
   }
-  Object.assign(VK,{loadArt,art:{paint,object,figure,fire,heading,size,pose,has:key=>assets.has(key)}});
+  Object.assign(VK,{loadArt,art:{paint,object,figure,fire,stamp,heading,size,pose,has:key=>assets.has(key)}});
 })();

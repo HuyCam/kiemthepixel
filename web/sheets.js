@@ -6,4 +6,5 @@ import extras from '../offline/assets/extras.png';
 import general from '../offline/assets/general.png';
 import ember from '../offline/assets/ember.png';
 import fire from '../offline/assets/fire.png';
-VK.sheets={cast,places,garden,moves,extras,general,ember,fire};
+import aura from '../offline/assets/aura.png';
+VK.sheets={cast,places,garden,moves,extras,general,ember,fire,aura};

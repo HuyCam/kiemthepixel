@@ -1,50 +1,12 @@
-// The divine aura of Thương Thiên Nhẫn: a halo, a column of fire and crackling
-// lightning. Every mark is one sprite pixel (.75 world units), like the hero.
+// The divine aura of Thương Thiên Nhẫn: a halo, a wall of fire and crackling
+// lightning. Fire, halo and lotus circle are PixelLab art in assets/aura.png; the
+// lightning and embers are drawn here, one sprite pixel (.75 world units) a mark.
 (() => {
-  const {surface,pen,rng}=VK;
-  const W=104,H=112,CX=52,FOOT=98,size=.75,frames=24,rate=12,tau=2*Math.PI;
-  const head=52;
-  // Smooth noise that repeats every `loop` cells upward, so the fire loops too.
-  const random=rng(4107),grid=Array.from({length:16*48},()=>random());
-  function noise(x,y,loop) {
-    const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,ease=k=>k*k*(3-2*k);
-    const at=(a,b)=>grid[((a%16)+16)%16+16*(((b%loop)+loop)%loop)];
-    const top=at(i,j)*(1-ease(u))+at(i+1,j)*ease(u),low=at(i,j+1)*(1-ease(u))+at(i+1,j+1)*ease(u);
-    return top*(1-ease(v))+low*ease(v);
-  }
-  const heat=[[.12,'#a81f12a0'],[.27,'#e2481ab8'],[.44,'#ff8a22c0'],[.63,'#ffc53ab8'],[.84,'#fff0a0a8']];
-  let fire;
-  function burn() {
-    return Array.from({length:frames},(_,n)=>{
-      const g=surface(W,H),k=n/frames;
-      for(let py=0;py<H;py++)for(let px=0;px<W;px++) {
-        const up=FOOT-py,dx=px-CX;
-        if(up<-5)continue;
-        // Wide at the hips, drawn out to licking points above the head.
-        const wide=up<16?27+up*.38:35*Math.pow(Math.max(0,1-(up-16)/82),.42);
-        const lick=noise(px*.17,up*.085-k*12+48,12)*.68+noise(px*.34+7,up*.17-k*24+48,24)*.32;
-        const h=(1-(dx/(wide+.01))**2)*.92+(lick-.5)*(1.3+up*.014)-Math.max(0,up-34)*.0095-Math.max(0,-up)*.12;
-        const band=heat.findLast(([edge])=>h>edge);
-        if(band){g.fillStyle=band[1];g.fillRect(px,py,1,1)}
-      }
-      return g.canvas;
-    });
-  }
+  const {pen,rng,art}=VK;
+  const size=.75,rate=12;
   // The caller works in sprite pixels with the feet at (0, 0).
   function enter(g,x,y) {
     g.save();g.translate(Math.round(x*2)/2,Math.round(y*2)/2);g.scale(size,size);
-  }
-  function halo(g,t) {
-    const {dot}=pen(g);
-    for(let i=0;i<16;i++) {
-      const a=i*tau/16+t*.25,long=i%2?5:10+2*Math.sin(t*3+i);
-      for(let r=25;r<25+long;r++)dot(Math.cos(a)*r,-head+Math.sin(a)*r,r<28?'#fff3b0':'#ffc23c');
-    }
-    for(let i=0;i<150;i++) {
-      const a=i*tau/150,x=Math.cos(a),y=Math.sin(a);
-      dot(x*23,-head+y*23,'#ff9d2b');dot(x*22,-head+y*22,'#fff6c4');
-      dot(x*21,-head+y*21,'#ffcf4d');
-    }
   }
   // A forked bolt through the points of a jagged path; blue skin, white core.
   function bolt(g,pick,x,y,u,v,fork=true) {
@@ -77,15 +39,21 @@
   }
   // `power` runs from 0 to 1 while the aura flares up or dies down.
   function back(g,t,x,y,seed,power) {
-    fire||=burn();
     const {glow}=pen(g),beat=1+.07*Math.sin(t*4);
     g.save();g.globalAlpha=power;g.globalCompositeOperation='lighter';
     glow(x,y-26,66*beat,'#ff8a2a70');
     g.translate(x,y);g.scale(1,.42);glow(0,0,50*beat,'#ffb03a90');
     g.restore();
+    g.save();g.globalAlpha=power;
+    // Three fires side by side, each at its own point of the loop.
+    for(const [dx,dy,shift] of [[-17,0,3],[17,0,6],[0,-8,0]])
+      art.stamp(g,'aura',(Math.floor(t*rate+seed)+shift)%8*96,0,96,112,48,101,x+dx,y+dy,dx>0);
+    const halo=()=>art.stamp(g,'aura',768,0,80,80,40,40,x,y-39);
+    halo();
+    // The gold shines brighter and dimmer.
+    g.globalCompositeOperation='lighter';g.globalAlpha=power*(.22+.2*Math.sin(t*4));halo();
+    g.restore();
     enter(g,x,y);g.globalAlpha=power;
-    g.drawImage(fire[Math.floor(t*rate+seed*7)%frames],-CX,-FOOT);
-    halo(g,t);
     storm(g,t,seed,false);
     g.restore();
   }
@@ -101,5 +69,14 @@
     storm(g,t,seed,true);
     g.restore();
   }
-  VK.aura={back,front};
+  // The lotus circle on the ground: blooms in .45 s, breathes, then fades out.
+  function circle(g,t,x,y,age,life) {
+    const bloom=Math.floor(age/.45*7),frame=bloom<6?bloom:6-Math.floor(t*3)%2;
+    const show=Math.min(1,age*8,(life-age)*2),draw=()=>art.stamp(g,'aura',frame*216,112,216,156,108,78,x,y+2);
+    g.save();g.globalAlpha=Math.max(0,.92*show);draw();
+    g.globalCompositeOperation='lighter';
+    g.globalAlpha=Math.max(0,show*(.12+.1*Math.sin(t*5)+.6*Math.max(0,1-age*2)));draw();
+    g.restore();
+  }
+  VK.aura={back,front,circle};
 })();

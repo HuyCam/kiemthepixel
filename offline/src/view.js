@@ -83,22 +83,11 @@
       g.bezierCurveTo(...at(l*.45,w*1.25),...at(-w*.3,w*1.5),...at(-w*.35,0));g.fill();
     }
   }
-  function petals(g,r,open,spin,count=8) {
-    for(const [n,size,turn] of [[count,1,0],[count,.62,Math.PI/count]])for(let i=0;i<n;i++) {
-      const a=spin+turn+i*tau/n,x=Math.cos(a),y=Math.sin(a)*.72;
-      blaze(g,x*r*size*.3,y*r*size*.3,Math.atan2(y,x),Math.hypot(x,y)*r*size*.7*open,r*.13*size);
-    }
-  }
   // The flame spear's techniques, drawn from the caster's chest.
   function ember(g,e,f) {
     const {glow}=pen(g),a=Math.cos(e.angle),b=Math.sin(e.angle),fade=1-f*f*f;
     g.globalAlpha=fade;
-    if(e.i===2) {
-      const open=Math.min(1,f*2.2);
-      glow(0,8,84*open,'#ff6a1c80');
-      g.translate(0,10);petals(g,80,open,f*.5);
-      ring(g,0,0,80*open,58*open,'#ffd45c',2);
-    } else if(e.form===1) {
+    if(e.form===1) {
       // One great spear of fire that bursts on its target.
       const far=Math.max(40,Math.hypot(e.tx-e.x,e.ty-e.y)),k=Math.min(1,f*3.2);
       g.translate(0,-4);g.rotate(e.angle);
@@ -176,7 +165,7 @@
       if(e.type==='cast')this.headings.set(e.id,art.heading(e.angle));
       // From the cast itself, because teammates' buffs are not sent in co-op.
       if(flames&&e.i===2)this.blessed.set(e.id,performance.now()/1000+5.5);
-      if(duration)this.effects.push({...e,spear,start:performance.now()/1000,duration:flames?[.32,.9,.75,.95][e.i]:spear?.32:duration});
+      if(duration)this.effects.push({...e,spear,start:performance.now()/1000,duration:flames?[.32,.9,2,.95][e.i]:spear?.32:duration});
     }
     label(x,y,text,color='#fff1ce',size=13) {
       const u=this.ui;
@@ -193,6 +182,11 @@
         const {x,y,type}=e;
         if(type==='cast'&&e.school===3&&e.i===1)continue;
         if(below!==(type==='lotus'||type==='burst'||type==='cast'&&e.school===3&&e.i===2))continue;
+        if(type==='cast'&&e.school===3&&e.i===2) {
+          // From level 12 the lotus itself draws the circle, for longer.
+          if(!this.effects.some(o=>o.type==='lotus'&&o.x===x&&o.y===y&&Math.abs(o.start-e.start)<.2))aura.circle(g,t,x,y,t-e.start,e.duration);
+          continue;
+        }
         const f=clamp((t-e.start)/e.duration,0,1);
         if(type==='damage') {
           this.ui.globalAlpha=Math.min(1,(1-f)*3);
@@ -233,9 +227,7 @@
             }
           }
         } else if(type==='lotus') {
-          const open=Math.min(1,f*9);
-          g.globalAlpha=.5*Math.min(1,(1-f)*8);petals(g,e.radius,open*(.82+.1*Math.sin(t*7)),t*.35);
-          ring(g,0,0,e.radius*open,e.radius*.72*open,'#ffb03c',1.5);
+          aura.circle(g,t,0,0,t-e.start,e.duration);g.globalAlpha=1;
           ring(g,0,0,e.radius*f,e.radius*.72*f,'#fff0a0',1);
         } else if(type==='burst') {
           glow(0,0,e.radius,'#ff7a2ab0');star(g,0,-4,e.radius*(.5+.5*Math.sqrt(f)),burst);
