@@ -122,7 +122,7 @@
       this.tick=0;
     }
     add(id,data) {
-      const p=Object.assign({form:0},load(data),{id,blaze:0,face:1,cd:[0,0,0,0],potionCD:0,recallCD:0,hit:0,attack:0,rest:0});
+      const p=Object.assign({form:0},load(data),{id,blaze:0,queued:null,face:1,cd:[0,0,0,0],potionCD:0,recallCD:0,hit:0,attack:0,rest:0});
       stop(p);
       this.players.push(p);
       return p;
@@ -291,6 +291,8 @@
           if(p.mp<skill.mp){this.event('mana',{},p.id);break}
           const focus=this.enemies[p.focus];
           if(focus?.hp>0&&dist(p,focus)>reach(p,i))p.pending=i;
+          // Pressed during a swing: cast as soon as the swing allows it.
+          else if(p.attack>.18)p.queued=i;
           else this.use(p,i);
           break;
         }
@@ -339,6 +341,7 @@
     playerStep(p) {
       p.cd=p.cd.map(t=>Math.max(0,t-dt));
       for(const k of ['attack','rest','hit','potionCD','recallCD','blaze'])p[k]=Math.max(0,p[k]-dt);
+      if(p.queued!==null&&p.attack<=.18){const i=p.queued;p.queued=null;this.use(p,i)}
       const s=stats(p);
       p.mp=Math.min(s.mp,p.mp+dt*5);
       if(!p.rest||p.x<270)p.hp=Math.min(s.hp,p.hp+dt*s.hp*(p.x<270 ? .09 : .02));
@@ -414,6 +417,7 @@
             p.hp-=amount;p.hit=.2;p.rest=4;
             this.event('damage',{x:p.x,y:p.y,amount,player:true});
             if(p.hp<=0) {
+              p.queued=null;
               stop(p);p.x=0;p.y=0;p.hp=stats(p).hp;p.mp=stats(p).mp;
               this.event('death',{},p.id);
             }

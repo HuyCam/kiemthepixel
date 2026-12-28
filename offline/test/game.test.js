@@ -163,6 +163,19 @@ test('flame spear: levels, forms, burning, lotus explosion and party attack',()=
   p.level=2;game.hurt(p,m,100);assert.equal(p.hp,14);
 });
 
+test('a skill pressed during a normal attack waits for the swing, then casts once',()=>{
+  for(const school of [0,1,2,3]) {
+    const game=new Game(),p=game.add('p',{...VK.newHero(),level:12,school});
+    const m=game.enemies.find(m=>m.kind==='fox'),casts=()=>game.events.filter(e=>e.type==='cast').map(e=>e.i);
+    Object.assign(p,{x:306,y:32});Object.assign(m,{x:326,y:32,hp:1e6});
+    assert.ok(game.use(p,0));game.events.length=0;
+    const mp=p.mp;game.command(p,{type:'skill',i:2});
+    assert.deepEqual(casts(),[]);assert.equal(p.mp,mp);
+    for(let n=0;n<8;n++)game.step();
+    assert.deepEqual(casts(),[2]);assert.equal(p.queued,null);
+  }
+});
+
 test('every discipline can finish a campaign using quest tracking',()=>{
   for(const i of [0,1,2,3]){
     const {p,send,game}=setup(225);
