@@ -1,0 +1,368 @@
+// Deterministic 20 Hz simulation. There are no DOM or transport dependencies here.
+(() => {
+  const {clamp,dist,rng,open,path,visible,npcs,spawns,bounds}=VK;
+  const skills=[
+    {name:['Thanh Phong','Wind slash'],cd:.55,mp:0,level:1,reach:39,power:1},
+    {name:['Lưu Tinh','Star pierce'],cd:3,mp:12,level:1,reach:122,power:1.85},
+    {name:['Liên Hoa','Lotus wheel'],cd:5,mp:20,level:2,reach:78,power:2.4},
+    {name:['Long Ngâm','Dragon call'],cd:10,mp:36,level:4,reach:146,power:4}
+  ];
+  // Switching discipline at the village retains equipment, skill ranks and cooldowns.
+  const schools=[
+    {name:['Kiếm','Sword'],attack:['Thanh Phong','Wind slash'],range:39,damage:1,
+      description:['Đơn mục tiêu, thêm 10% chí mạng.','Single target. Adds 10% critical chance.']},
+    {name:['Thương','Spear'],attack:['Hoành Tảo','Pole sweep'],range:55,damage:.84,
+      description:['Quét nhiều mục tiêu trước mặt, thêm 4 thủ.','Sweeps a frontal arc and adds 4 defense.']},
+    {name:['Trượng','Staff'],attack:['Linh Quang','Spirit bolt'],range:96,damage:.74,
+      description:['Đánh tầm xa. Liên Hoa hồi 15% máu cho đồng đội và bản thân trong vùng.','Ranged bolts. Lotus heals you and nearby allies for 15% of max health.']}
+  ];
+  const quests=[
+    ['elder',1],['fox',4],['smith',1],['rogue',5],['boss',1],['elder',1],['any',10]
+  ];
+  const monsters={
+    fox:{name:['Hồ Ly','Mist fox'],hp:80,atk:8,speed:41,xp:26,coins:9,level:1},
+    rogue:{name:['Hắc Y','Brigand'],hp:170,atk:16,speed:49,xp:43,coins:15,level:3},
+    boss:{name:['Quỷ Vương','Oni King'],hp:1050,atk:27,speed:36,xp:220,coins:84,level:6}
+  };
+  const nearest=(a,arr)=>arr.reduce((v,b)=>!v||dist(a,b)<dist(a,v)?b:v,null);
+  const need=l=>60+40*(l-1);
+  const gearValue=i=>i.tier*2+i.plus;
+  const stats=p=>({
+    hp:150+p.level*25+gearValue(p.gear[1])*15,
+    mp:85+p.level*5+gearValue(p.gear[2])*5,
+    atk:12+p.level*3+gearValue(p.gear[0])*3,
+    def:Math.floor(p.level/2)+gearValue(p.gear[1])+(p.school===1?4:0),
+    crit:6+gearValue(p.gear[2])*3+(p.school===0?10:0)
+  });
+  const cost=i=>30+i.plus*22;
+  const sale=i=>8*i.tier+5*i.plus;
+  const clean=(v,n)=>typeof v==='string'?v.replace(/[\p{C}<>]/gu,'').trim().slice(0,n):'';
+  function newHero(name='Lăng Vân') {
+    return {name:clean(name,16)||'Lăng Vân',x:0,y:0,hp:205,mp:100,level:1,xp:0,coins:60,potions:5,
+      school:0,quest:0,count:0,kills:0,bounties:0,gear:[0,1,2].map(slot=>({slot,tier:1,plus:0})),
+      bag:[],ranks:[1,1,1,1],points:0};
+  }
+  function save(p) {
+    return JSON.parse(JSON.stringify(Object.fromEntries(Object.keys(newHero()).map(k=>[k,p[k]]))));
+  }
+  function load(data) {
+    const p = newHero();
+    if(!data)return p;
+    const validItem=i=>i && Number.isInteger(i.slot)&&i.slot>=0&&i.slot<=2&&
+      Number.isInteger(i.tier)&&i.tier>=1&&i.tier<=5&&Number.isInteger(i.plus)&&i.plus>=0&&i.plus<=5;
+    if(!Object.keys(p).every(k=>typeof p[k]==='number'?Number.isFinite(data[k]):data[k]!=null)
+      || !Array.isArray(data.gear)||data.gear.length!==3||!data.gear.every((i,j)=>validItem(i)&&i.slot===j)
+      || !Array.isArray(data.bag)||data.bag.length>24||!data.bag.every(validItem)
+      || !Array.isArray(data.ranks)||data.ranks.length!==4||!data.ranks.every(r=>Number.isInteger(r)&&r>=1&&r<=5)
+      || !Number.isInteger(data.school)||!schools[data.school]
+      || !Number.isInteger(data.quest)||!quests[data.quest]||!Number.isInteger(data.level)||data.level<1||data.level>30)
+      return p;
+    Object.assign(p,save(data));
+    if(!open(p.x,p.y)){p.x=0;p.y=0}
+    p.name=clean(p.name,16)||'Lăng Vân';
+    return p;
+  }
+  function objective(p,enemies) {
+    const kind=quests[p.quest][0];
+    return npcs.find(n=>n.id===kind) || nearest(p,enemies.filter(m=>m.hp>0&&(kind==='any'||m.kind===kind))) ||
+      nearest(p,enemies.filter(m=>kind==='any'||m.kind===kind));
+  }
+  function stride(unit,dx,dy) {
+    const n=Math.ceil(Math.hypot(dx,dy)/2);
+    for(let i=0;i<n;i++) {
+      const x=unit.x+dx/n,y=unit.y+dy/n;
+      if(open(x,y)){unit.x=x;unit.y=y}
+      else if(open(x,unit.y))unit.x=x;
+      else if(open(unit.x,y))unit.y=y;
+      else break;
+    }
+    if(Math.abs(dx)>.01)unit.face=Math.sign(dx);
+  }
+  function follow(unit,target,speed) {
+    const f=Math.min(1,speed/(dist(unit,target)||1));
+    stride(unit,(target.x-unit.x)*f,(target.y-unit.y)*f);
+  }
+  function stop(p) {
+    p.route=[];p.focus=null;p.auto=false;p.manual=null;p.seeking=false;p.pending=null;
+  }
+  function item(p,slot,tier) {
+    const drop={slot,tier,plus:0};
+    if(p.bag.length<24)p.bag.push(drop);
+    else {p.coins+=sale(drop);return false}
+    return true;
+  }
+  const reach=(p,i)=>i===0?schools[p.school].range:skills[i].reach;
+  const dt=.05;
+  class Game {
+    constructor(seed=Date.now()) {
+      this.random=rng(seed);
+      this.players=[];
+      this.enemies=spawns.map((s,id)=>({...s,id,hp:monsters[s.kind].hp,face:-1,cd:0,respawn:0,charge:0,hit:0}));
+      this.events=[];
+      this.tick=0;
+    }
+    add(id,data) {
+      const p=Object.assign(load(data),{id,face:1,cd:[0,0,0,0],potionCD:0,recallCD:0,hit:0,attack:0,rest:0});
+      stop(p);
+      this.players.push(p);
+      return p;
+    }
+    event(type,info={},to=null) {
+      this.events.push({type,...info,to});
+    }
+    grant(p,xp,coins) {
+      p.coins+=coins;
+      if(p.level<30)p.xp+=xp;
+      this.event('reward',{xp,coins},p.id);
+      while(p.level<30 && p.xp>=need(p.level)) {
+        p.xp-=need(p.level);p.level++;p.points++;
+        const s=stats(p);
+        p.hp=s.hp;p.mp=s.mp;
+        this.event('level',{id:p.id,level:p.level,x:p.x,y:p.y});
+      }
+      if(p.level===30)p.xp=0;
+    }
+    progress(p,kind) {
+      const [goal,total]=quests[p.quest];
+      if(goal!==kind && !(goal==='any' && monsters[kind]))return;
+      if(++p.count<total)return;
+      p.count=0;
+      const old=p.quest;
+      if(old===6)p.bounties++;else p.quest++;
+      if(old===2||old===5) {
+        const slot=old===2?0:2, tier=old===2?2:5;
+        const gear=p.gear[slot];
+        gear.tier=Math.max(gear.tier,tier);
+      }
+      this.grant(p,...[[20,20],[55,50],[35,30],[90,90],[125,120],[160,200],[60,50]][old]);
+      this.event('quest',{old},p.id);
+      if(p.seeking)stop(p);
+    }
+    kill(m) {
+      m.hp=0;m.respawn=m.kind==='boss'?30:12;m.charge=0;
+      for(const p of this.players) {
+        if(dist(m,p)>190 || p.x<270)continue;
+        const def=monsters[m.kind];
+        p.kills++;
+        this.grant(p,def.xp,def.coins);
+        this.progress(p,m.kind);
+        if(this.random()<.22)p.potions++;
+        if(m.kind==='boss'||p.kills%3===0||this.random()<.25) {
+          const slot=Math.floor(this.random()*3);
+          const tier=Math.min(5,({fox:1,rogue:2,boss:4})[m.kind]+(this.random()<.4?1:0));
+          const kept=item(p,slot,tier);
+          this.event('drop',{slot,tier,kept},p.id);
+        }
+        if(p.focus===m.id){p.focus=null;p.route=[];p.pending=null}
+      }
+    }
+    use(p,i) {
+      const skill=skills[i];
+      if(!skill||p.cd[i]>0||p.level<skill.level||p.mp<skill.mp||p.attack>.18)return false;
+      const inReach=this.enemies.filter(m=>p.x>=270&&m.hp>0&&dist(m,p)<=reach(p,i)&&visible(p,m));
+      const target=inReach.find(m=>m.id===p.focus)||nearest(p,inReach);
+      const angle=target?Math.atan2(target.y-p.y,target.x-p.x):p.face===1?0:Math.PI;
+      if(target)p.face=Math.cos(angle)>=0?1:-1;
+      p.cd[i]=skill.cd;p.mp-=skill.mp;p.attack=.32;p.pending=null;
+      const s=stats(p);
+      this.event('cast',{id:p.id,x:p.x,y:p.y,i,angle,school:p.school});
+      if(i===2 && p.school===2) {
+        for(const ally of this.players){
+          if(dist(ally,p)>skill.reach)continue;
+          const max=stats(ally).hp;
+          ally.hp=Math.min(max,ally.hp+Math.ceil(max*.15));
+          this.event('heal',{x:ally.x,y:ally.y});
+        }
+      }
+      for(const m of inReach) {
+        if(i===0&&target!==m) {
+          if(p.school!==1)continue;
+          const direction=Math.atan2(m.y-p.y,m.x-p.x);
+          if(Math.cos(direction-angle)<.25)continue;
+        }
+        if(i===1&&target!==m) {
+          const dx=m.x-p.x,dy=m.y-p.y;
+          if(dx*Math.cos(angle)+dy*Math.sin(angle)<0 || Math.abs(dx*Math.sin(angle)-dy*Math.cos(angle))>19)continue;
+        }
+        const crit=this.random()*100<s.crit;
+        const power=i===0?schools[p.school].damage:skill.power;
+        const amount=Math.round(s.atk*power*(crit?1.8:1)*(1+(p.ranks[i]-1)*.18)*(.9+.2*this.random()));
+        m.hp-=amount;m.hit=.17;m.aggro=p.id;
+        this.event('damage',{x:m.x,y:m.y,amount,crit});
+        if(m.hp<=0)this.kill(m);
+      }
+      return true;
+    }
+    command(p,a) {
+      if(!a||!p)return;
+      const i=a.i;
+      const near=id=>dist(p,npcs.find(n=>n.id===id))<=35;
+      const routeTo=t=>{p.route=path(p,t);p.focus=t.id??null;p.repath=.6};
+      switch(a.type) {
+        case 'walk':
+          if(!Number.isFinite(a.x)||!Number.isFinite(a.y))break;
+          stop(p);routeTo({x:clamp(a.x,bounds.left,bounds.right),y:clamp(a.y,bounds.top,bounds.bottom)});break;
+        case 'keys':
+          if(!Number.isFinite(a.x)||!Number.isFinite(a.y))break;
+          if(a.x||a.y){stop(p);p.manual={x:Math.sign(a.x),y:Math.sign(a.y)}}
+          else p.manual=null;
+          break;
+        case 'target': {
+          const t=npcs.find(n=>n.id===i)||this.enemies.find(m=>m.id===i&&m.hp>0);
+          if(t){stop(p);routeTo(t)}
+          break;
+        }
+        case 'guide': stop(p);p.seeking=true;routeTo(objective(p,this.enemies));break;
+        case 'auto': {
+          const enabled=!p.auto;
+          stop(p);p.auto=enabled;break;
+        }
+        case 'stop':stop(p);break;
+        case 'school':
+          if(Number.isInteger(i)&&schools[i]&&p.x<270)p.school=i;
+          break;
+        case 'skill': {
+          if(!Number.isInteger(i)||!skills[i])break;
+          if(p.level<skills[i].level){this.event('locked',{level:skills[i].level},p.id);break}
+          if(p.cd[i]>0)break;
+          if(p.mp<skills[i].mp){this.event('mana',{},p.id);break}
+          const focus=this.enemies[p.focus];
+          if(focus?.hp>0&&dist(p,focus)>reach(p,i))p.pending=i;
+          else this.use(p,i);
+          break;
+        }
+        case 'potion':
+          if(p.potions>0 && p.potionCD<=0 && p.hp<stats(p).hp) {
+            p.potions--;p.potionCD=4;p.hp=Math.min(stats(p).hp,p.hp+Math.round(stats(p).hp*.55));
+            this.event('heal',{x:p.x,y:p.y});
+          }
+          break;
+        case 'home':
+          if(p.recallCD<=0){stop(p);p.x=0;p.y=0;p.recallCD=15;this.event('heal',{x:0,y:0})}
+          break;
+        case 'buy':
+          if(near('herbalist')&&p.coins>=12){p.potions++;p.coins-=12;this.event('buy',{},p.id)}
+          break;
+        case 'forge':
+          if(Number.isInteger(i)&&p.gear[i]&&near('smith')&&p.gear[i].plus<5&&p.coins>=cost(p.gear[i])) {
+            p.coins-=cost(p.gear[i]);p.gear[i].plus++;this.event('forge',{},p.id);
+          }
+          break;
+        case 'equip':
+          if(Number.isInteger(i)&&p.bag[i]) {
+            const k=p.bag[i].slot;
+            [p.gear[k],p.bag[i]]=[p.bag[i],p.gear[k]];
+            p.hp=Math.min(stats(p).hp,p.hp);p.mp=Math.min(stats(p).mp,p.mp);
+          }
+          break;
+        case 'sell':
+          if(Number.isInteger(i)&&p.bag[i])p.coins+=sale(p.bag.splice(i,1)[0]);
+          break;
+        case 'rank':
+          if(Number.isInteger(i)&&skills[i]&&skills[i].level<=p.level&&p.points>0&&p.ranks[i]<5){
+            p.ranks[i]++;p.points--;
+          }
+          break;
+        case 'rename':p.name=clean(a.name,16)||p.name;break;
+        case 'chat': {
+          const text=clean(a.text,100);
+          if(text && (p.lastChat==null||this.tick-p.lastChat>=20)) {
+            this.event('chat',{name:p.name,text});p.lastChat=this.tick;
+          }
+          break;
+        }
+      }
+    }
+    playerStep(p) {
+      p.cd=p.cd.map(t=>Math.max(0,t-dt));
+      for(const k of ['attack','rest','hit','potionCD','recallCD'])p[k]=Math.max(0,p[k]-dt);
+      const s=stats(p);
+      p.mp=Math.min(s.mp,p.mp+dt*5);
+      if(!p.rest||p.x<270)p.hp=Math.min(s.hp,p.hp+dt*s.hp*(p.x<270 ? .09 : .02));
+      const x=p.x,y=p.y;
+      const speed=105*dt;
+      if(p.manual) {
+        const v=p.manual,scale=speed/Math.hypot(v.x,v.y);
+        stride(p,v.x*scale,v.y*scale);
+      } else {
+        let t=npcs.find(n=>n.id===p.focus)||this.enemies[p.focus];
+        if(t?.hp===0) {
+          p.focus=null;t=null;p.route=[];p.pending=null;
+        }
+        if(!t&&(p.auto||p.seeking)) {
+          t=p.seeking?objective(p,this.enemies):nearest(p,this.enemies.filter(m=>m.hp>0));
+          if(t){p.focus=t.id;p.repath=0}
+        }
+        p.repath-=dt;
+        const range=reach(p,p.pending??0);
+        if(t && typeof t.id==='string' && dist(p,t)<28 && visible(p,t)) {
+          const before=p.quest;
+          stop(p);this.progress(p,t.id);
+          this.event('talk',{npc:t.id,before},p.id);
+        } else if(t && t.kind && t.hp>0 && p.x>=270 && dist(p,t)<range && visible(p,t)) {
+          p.route=[];
+          if((p.auto||p.seeking)&&p.hp<s.hp*.48)this.command(p,{type:'potion'});
+          const sequence=p.pending!==null?[p.pending,0]:p.auto||p.seeking?[3,2,1,0]:[0];
+          for(const i of sequence)if(this.use(p,i))break;
+        } else {
+          if(t && p.repath<=0){
+            p.route=path(p,t);p.repath=.6;
+          }
+          if(p.route.length){
+            follow(p,p.route[0],speed);
+            if(dist(p,p.route[0])<.3)p.route.shift();
+          }
+        }
+      }
+      p.moving=dist(p,{x,y})>.1;
+    }
+    enemyStep(m) {
+      const def=monsters[m.kind],home=spawns[m.id];
+      if(m.hp<=0) {
+        m.respawn-=dt;
+        if(m.respawn<=0)Object.assign(m,home,{hp:def.hp,aggro:null,cd:0,charge:0,hit:0,moving:false});
+        return;
+      }
+      m.hit=Math.max(0,m.hit-dt);m.cd-=dt;
+      const boss=m.kind==='boss';
+      const targets=this.players.filter(p=>p.x>=270&&dist(p,home)<177);
+      const target=targets.find(p=>p.id===m.aggro)||nearest(m,targets);
+      const x=m.x,y=m.y;
+      if(m.charge>0) {
+        m.charge-=dt;
+        if(m.charge<=0){
+          const radius=m.burst?74:boss?44:32;
+          this.event('strike',{x,y,radius});
+          for(const p of targets) {
+            if(dist(m,p)>radius||!visible(m,p))continue;
+            const amount=Math.max(2,Math.round(def.atk*(m.burst?2:1)-stats(p).def));
+            p.hp-=amount;p.hit=.2;p.rest=4;
+            this.event('damage',{x:p.x,y:p.y,amount,player:true});
+            if(p.hp<=0) {
+              stop(p);p.x=0;p.y=0;p.hp=stats(p).hp;p.mp=stats(p).mp;
+              this.event('death',{},p.id);
+            }
+          }
+        }
+      } else if(target && (dist(m,target)<(boss?120:66)||target.id===m.aggro) && visible(m,target)) {
+        m.aggro=target.id;m.face=target.x>x?1:-1;
+        if(dist(m,target)>(boss?32:21))follow(m,target,def.speed*dt);
+        else if(m.cd<=0){
+          m.burst=boss && (m.hits=(m.hits||0)+1)%3===0;
+          m.charge=m.burst?1.05:.4;m.cd=m.burst?2.3:1.4;
+        }
+      } else {
+        m.aggro=null;
+        if(dist(m,home)>1)follow(m,home,def.speed*dt);
+        if(this.tick%20===0)m.hp=Math.min(def.hp,m.hp+2);
+      }
+      m.moving=dist(m,{x,y})>.1;
+    }
+    step() {
+      this.tick++;
+      for(const p of this.players)this.playerStep(p);
+      for(const m of this.enemies)this.enemyStep(m);
+    }
+  }
+  Object.assign(VK,{Game,skills,schools,monsters,quests,newHero,save,stats,gearValue,cost,sale,objective,need,nearest,dt});
+})();

@@ -1,0 +1,11 @@
+{
+  "name": "van-kiem",
+  "version": "0.1.0",
+  "private": true,
+  "description": "An original browser wuxia adventure in the village of Bến Hoa Đăng",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
+  }
+}
