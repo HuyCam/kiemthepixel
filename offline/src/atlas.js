@@ -31,7 +31,8 @@
     general:{general:[0,0,1720,515],face1:[0,415,100,515]},
     ember:{ember:[0,0,1848,545],face3:[0,445,100,545]},
     fire:{fire:[0,0,832,64]},
-    aura:{aura:[0,0,1512,268]}
+    aura:{aura:[0,0,1512,268]},
+    demon:{demon:[0,0,1336,320]}
   };
   const cache=new Map(),assets=new Map();
   async function loadArt(loader) {
