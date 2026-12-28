@@ -6,6 +6,7 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/*.test.js"
+    "build:offline": "node offline/embed.cjs",
+    "test": "node --test test/*.test.js offline/test/*.test.js"
   }
 }

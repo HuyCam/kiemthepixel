@@ -1,0 +1,146 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+require('../src/world.js');
+require('../src/game.js');
+
+const {open,visible,path,spawns,npcs,Game,save,stats,need,cost,sale}=VK;
+function setup(seed=27) {
+  const game=new Game(seed);
+  const p=game.add('solo');
+  const send=(type,fields={})=>game.command(p,{type,...fields});
+  const advance=n=>{for(let i=0;i<n;i++)game.step()};
+  return {game,p,send,advance};
+}
+
+test('every NPC, enemy and boss is on reachable ground',()=>{
+  for(const point of [...npcs,...spawns]){
+    assert.ok(open(point.x,point.y));
+    let pos={x:0,y:0};
+    for(const next of path(pos,point)){
+      assert.ok(visible(pos,next));pos=next;
+    }
+    assert.equal(pos.x,point.x);assert.equal(pos.y,point.y);
+  }
+  assert.ok(open(200,0));assert.ok(!open(200,72));assert.ok(!open(-142,166));
+});
+
+test('walking to water stops on shore and manual movement cancels a route',()=>{
+  const {p,send,advance}=setup();
+  send('walk',{x:-142,y:166});advance(100);
+  assert.ok(open(p.x,p.y));assert.ok(VK.dist(p,{x:-142,y:166})>40);
+  send('guide');assert.ok(p.seeking);
+  send('keys',{x:1,y:0});assert.equal(p.seeking,false);assert.equal(p.route.length,0);
+  advance(60);assert.ok(open(p.x,p.y));send('keys',{x:0,y:0});assert.equal(p.manual,null);
+});
+
+test('all story objectives and a repeatable bounty work without teleporting',()=>{
+  const {game,p,send}=setup();
+  for(let i=0;i<=6;i++){
+    assert.equal(p.quest,i);
+    send('guide');
+    for(let n=0;n<1200&&p.seeking;n++) {
+      game.step();assert.ok(open(p.x,p.y));
+    }
+    assert.equal(p.seeking,false);
+    assert.equal(p.quest,Math.min(6,i+1));
+  }
+  assert.equal(p.gear[0].tier,2);assert.equal(p.gear[2].tier,5);
+  assert.equal(p.bounties,1);assert.ok(p.level>=6);assert.ok(p.kills>=20);
+  assert.ok(game.events.some(e=>e.type==='talk'&&e.npc==='smith'));
+});
+
+test('skill locks, costs, cooldowns, rank points and monster respawn',()=>{
+  const {game,p,send,advance}=setup();
+  const m=game.enemies[0];p.x=m.x-20;p.y=m.y;
+  send('skill',{i:3});assert.equal(p.cd[3],0);
+  const mp=p.mp;send('skill',{i:1});
+  assert.equal(p.mp,mp-12);const hp=m.hp;
+  advance(5);send('skill',{i:1});assert.equal(m.hp,hp);
+  game.grant(p,need(1),0);assert.equal(p.level,2);
+  send('rank',{i:2});assert.equal(p.points,0);assert.equal(p.ranks[2],2);
+  send('rank',{i:2});assert.equal(p.ranks[2],2);
+  m.hp=1;send('skill',{i:0});assert.equal(m.hp,0);
+  send('home');advance(242);assert.equal(m.hp,VK.monsters.fox.hp);
+});
+
+test('potion, buying and refining obey distance, cost and cooldown',()=>{
+  const {p,send}=setup();
+  p.hp=1;send('potion');assert.ok(p.hp>1);send('potion');assert.equal(p.potions,4);
+  send('buy');send('forge',{i:0});assert.equal(p.coins,60);
+  Object.assign(p,{x:-146,y:24});send('buy');assert.equal(p.coins,48);assert.equal(p.potions,5);
+  Object.assign(p,{x:51,y:109});const price=cost(p.gear[0]),atk=stats(p).atk;
+  send('forge',{i:0});assert.equal(p.coins,48-price);assert.ok(stats(p).atk>atk);
+  send('forge',{i:0});assert.equal(p.gear[0].plus,1);
+});
+
+test('bag swaps, selling, save roundtrip and invalid save recovery',()=>{
+  const {p,send,game}=setup();
+  p.bag.push({slot:1,tier:4,plus:1});
+  const first=p.gear[1];
+  send('equip',{i:0});assert.equal(p.bag[0],first);
+  send('sell',{i:0});assert.equal(p.coins,60+sale(first));assert.equal(p.bag.length,0);
+  send('auto');const data=save(p);
+  assert.equal(data.auto,undefined);
+  const reload=game.add('again',data);
+  assert.deepEqual(save(reload),data);
+  reload.gear[1].tier=3;assert.equal(data.gear[1].tier,4);
+  assert.deepEqual(save(game.add('corrupt',{...data,gear:[]})),VK.newHero());
+});
+
+test('two nearby players share a kill, distant players do not',()=>{
+  const {game,p,send}=setup();
+  const friend=game.add('friend'),far=game.add('far'),m=game.enemies[0];
+  for(const u of [p,friend]){u.x=m.x-15;u.y=m.y;u.quest=1}
+  m.hp=1;send('skill',{i:0});
+  assert.equal(friend.xp,p.xp);assert.equal(p.count,1);assert.equal(friend.count,1);
+  assert.equal(far.xp,0);assert.equal(far.kills,0);
+});
+
+test('death cancels training and restores the hero in town',()=>{
+  const {game,p,send,advance}=setup();const m=game.enemies[16];
+  p.x=m.x;p.y=m.y;p.hp=1;p.potions=0;m.charge=.05;
+  send('auto');advance(1);
+  assert.equal(p.auto,false);assert.equal(p.x,0);assert.equal(p.y,0);assert.equal(p.hp,stats(p).hp);
+});
+
+test('disciplines change the weapon, reach, cleave and party healing',()=>{
+  const {game,p,send}=setup();
+  const a=game.enemies[0],b=game.enemies[1],ally=game.add('ally');
+  const bladeDefense=stats(p).def;
+  send('school',{i:1});assert.equal(stats(p).def,bladeDefense+4);
+  p.x=a.x-47;p.y=a.y;b.x=a.x;b.y=a.y+10;
+  send('skill',{i:0});assert.ok(a.hit>0&&b.hit>0);
+  send('school',{i:2});assert.equal(p.school,1);
+  send('home');send('school',{i:2});assert.equal(p.school,2);
+  for(let i=0;i<4;i++)game.step(); // Let the previous swing finish.
+  p.level=2;ally.hp=5;
+  send('skill',{i:2});assert.ok(ally.hp>5);assert.equal(save(p).school,2);
+});
+
+test('all three disciplines can finish a campaign using quest tracking',()=>{
+  for(const i of [0,1,2]){
+    const {p,send,game}=setup(225);
+    send('school',{i});
+    for(let j=0;j<6;j++){
+      send('guide');
+      for(let n=0;n<1200 && p.seeking;n++)game.step();
+      assert.equal(p.quest,j+1,'school '+i+', step '+j);
+    }
+  }
+});
+
+test('desktop HUD regions fit the play area and do not overlap',()=>{
+  require('../src/hud.js');
+  for(const [w,h] of [[935,590],[1124,793],[1280,720],[1920,1080]]){
+    const regions=VK.layout(w,h);
+    for(const [id,[x,y,a,b]] of Object.entries(regions)) {
+      assert.ok(x>=0 && y>=0 && x+a<=w && y+b<=h,id);
+      for(const [key,[u,v,c,d]] of Object.entries(regions)) {
+        if(key===id)continue;
+        assert.ok(x+a<=u||y+b<=v||u+c<=x||v+d<=y,id+' overlaps '+key);
+      }
+    }
+  }
+  assert.equal(VK.layout(430,820),null);
+});
