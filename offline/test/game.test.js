@@ -201,9 +201,10 @@ test('free points, levels and resets work only in dev mode',()=>{
   game.cheats=true;
   send('dev',{what:'points'});assert.equal(p.points,5);
   send('rank',{i:1});send('dev',{what:'reset'});assert.equal(p.points,5);assert.deepEqual(p.ranks,[1,1,1,1]);
-  for(let n=0;n<9;n++)send('dev',{what:'level'});
-  assert.equal(p.level,30);assert.equal(p.points,34);
-  assert.equal(Game.prototype.cheats,undefined);assert.equal(save(p).level,30);
+  for(let n=0;n<4;n++)send('dev',{what:'level'});
+  assert.equal(p.level,21);send('dev',{what:'max'});send('dev',{what:'level'});
+  assert.equal(p.level,120);assert.equal(p.points,124);
+  assert.equal(Game.prototype.cheats,undefined);assert.equal(save(p).level,120);
 });
 
 test('every discipline can finish a campaign using quest tracking',()=>{
@@ -231,4 +232,106 @@ test('desktop HUD regions fit the play area and do not overlap',()=>{
     }
   }
   assert.equal(VK.layout(430,820),null);
+});
+
+// A level 120 heavenly spear with one foe in reach on open ground.
+function king(learned={}) {
+  const all=setup(),{game,p,send}=all;
+  game.cheats=true;send('school',{i:1});send('dev',{what:'max'});
+  for(const [i,r] of Object.entries(learned))p.heaven[i-4]=r;
+  game.enemies.forEach(m=>{m.hp=0;m.respawn=1e6});
+  const foes=[0,1,2,3].map(n=>Object.assign(game.enemies[n],{x:350+n*4,y:-8+n*4,hp:1e7}));
+  Object.assign(p,{x:320,y:-8,mp:1e6});p.hp=stats(p).hp;game.random=()=>.5;
+  return {...all,foes};
+}
+
+const seconds=(advance,n)=>advance(Math.round(n/.05));
+
+test('each heavenly skill opens at its level and has its own top rank',()=>{
+  const {game,p,send}=setup();send('school',{i:1});
+  assert.equal(VK.schools[1].name[0],'Thương Thiên Vương');
+  assert.deepEqual(VK.heaven.map(s=>[s.level,s.max]),[[10,20],[20,10],[30,10],[40,20],[50,20],[60,10],[70,20],[80,20],[90,20],[100,10],[110,10],[120,10]]);
+  p.points=99;send('rank',{i:4});assert.equal(p.heaven[0],0);
+  p.level=10;for(let n=0;n<25;n++)send('rank',{i:4});
+  assert.equal(p.heaven[0],20);assert.equal(p.points,79);
+  send('rank',{i:5});send('rank',{i:16});send('rank',{i:'map'});assert.equal(p.points,79);
+  send('school',{i:0});send('rank',{i:4});assert.equal(p.points,79);
+});
+
+test('any learned skill goes on any key, per discipline, and swaps with the old one',()=>{
+  const {game,p,send}=king({4:1,8:1});
+  const binds=()=>VK.bindsOf(p);
+  assert.deepEqual(binds(),[0,1,2,3]);
+  send('bind',{i:4,slot:0});send('bind',{i:8,slot:1});assert.deepEqual(binds(),[4,8,2,3]);
+  send('bind',{i:3,slot:0});assert.deepEqual(binds(),[3,8,2,4]);
+  // Not learned, passive, or not a key.
+  for(const a of [{i:6,slot:1},{i:5,slot:1},{i:4,slot:4},{i:4,slot:'x'},{i:'4',slot:1},{i:99,slot:1},{}])send('bind',a);
+  assert.deepEqual(binds(),[3,8,2,4]);
+  p.cd.fill(0);p.attack=0;send('skill',{i:1});assert.ok(p.cd[8]>0);assert.equal(p.cd[1],0);
+  const copy=game.add('copy',JSON.parse(JSON.stringify(save(p))));
+  assert.deepEqual(copy.binds,{1:[3,8,2,4]});assert.deepEqual(copy.heaven,p.heaven);
+  p.x=0;send('school',{i:3});assert.deepEqual(binds(),[0,1,2,3]);
+  send('bind',{i:4,slot:0});send('bind',{i:3,slot:0});assert.deepEqual(binds(),[3,1,2,0]);
+  assert.deepEqual(save(p).binds[1],[3,8,2,4]);
+});
+
+test('a damaged skill list or key layout is dropped without losing the hero',()=>{
+  const {game,p}=king({4:3});
+  const base=save(p);
+  for(const binds of [{1:[4,4,2,3]},{1:[5,1,2,3]},{1:[8,1,2,3]},{0:[4,1,2,3]},{9:[1,0,2,3]},'x',{1:null}]) {
+    const back=save(game.add('x',{...base,binds}));
+    assert.equal(back.level,120);assert.equal(back.binds,undefined);
+  }
+  for(const heaven of [[1],Array(12).fill(99),Array(12).fill(-1),'x'])
+    assert.equal(save(game.add('x',{...base,heaven})).heaven,undefined);
+  // Saves from before the heavenly skills keep their exact shape.
+  const old=save(game.add('new'));assert.ok(!('heaven' in old)&&!('binds' in old));
+});
+
+test('heavenly strikes hit 2 and 3 foes, chain 5 and 10 blows, and hold a foe still',()=>{
+  const struck=(i,time=0)=>{
+    const {game,p,foes,advance}=king({[i]:1});
+    let hits=0;const hurt=game.hurt;game.hurt=(...a)=>{hits++;return hurt.apply(game,a)};
+    assert.ok(game.use(p,i));if(time)seconds(advance,time);
+    return {hits,p,foes,hurtFoes:foes.filter(m=>m.hp<1e7).length};
+  };
+  assert.equal(struck(4).hits,2);assert.equal(struck(8).hits,3);
+  const {p,foes}=struck(6);assert.ok(foes.some(m=>m.stun>=1.5));assert.ok(p.x<350);
+  for(const [i,blows,reach] of [[12,5,1],[14,10,1.3]]) {
+    const {game,p:hero,foes:near,advance}=king({[i]:1});
+    near.slice(1).forEach(m=>m.hp=0);near[0].stun=99;
+    let hits=0;const hurt=game.hurt;game.hurt=(...a)=>{hits++;return hurt.apply(game,a)};
+    hero.manual=true;assert.ok(game.use(hero,i));seconds(advance,reach);
+    assert.equal(hits,blows,'skill '+i);
+  }
+});
+
+test('passives raise the stats, and only for the heavenly spear',()=>{
+  const plain=king(),full=king({5:10,7:20,11:20,13:10});
+  const a=stats(plain.p),b=stats(full.p);
+  assert.equal(b.atk,Math.round(a.atk*1.6));assert.equal(b.hp,Math.round(a.hp*1.5));assert.equal(b.crit,a.crit+20);
+  full.p.x=0;full.send('school',{i:2});plain.p.x=0;plain.send('school',{i:2});
+  assert.deepEqual(stats(full.p),stats(plain.p));
+  const {game,p,foes}=king({11:20});p.hp=100;game.random=()=>.1;
+  game.strike(p,foes[0],1);const healed=p.hp;assert.ok(healed>100);
+  game.strike(p,foes[0],1);assert.equal(p.hp,healed);
+});
+
+test('thunder wakes at a quarter of health: immune, then sturdy and furious, then resting',()=>{
+  const {game,p}=king({9:10}),max=stats(p).hp;
+  game.wound(p,Math.ceil(max*.8));
+  assert.ok(p.ward>0&&p.guard>p.ward);assert.equal(p.wardCD,40);
+  const hp=p.hp;game.wound(p,1e6);assert.equal(p.hp,hp);
+  p.ward=0;const fury=p.fury;game.wound(p,100);assert.equal(p.hp,hp-60);assert.ok(p.fury>fury);
+  p.guard=0;p.ward=0;p.hp=max*.3;game.wound(p,max*.1);assert.equal(p.ward,0);
+});
+
+test('party buffs reach allies and fade',()=>{
+  const {game,p,advance}=king({10:20,15:10});
+  const ally=game.add('ally');Object.assign(ally,{x:p.x+20,y:p.y});
+  const might=game.might(ally);
+  assert.ok(game.use(p,10));assert.ok(Math.abs(game.might(ally)-might*1.25)<1e-9);
+  p.attack=0;assert.ok(game.use(p,15));const hp=ally.hp;game.wound(ally,100);assert.equal(ally.hp,hp-60);
+  game.enemies.forEach(m=>m.hp=0);seconds(advance,9);assert.equal(ally.march,0);assert.ok(ally.zeal>0);
+  seconds(advance,23);assert.equal(game.might(ally),might);
 });

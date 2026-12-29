@@ -78,5 +78,5 @@
     g.globalAlpha=Math.max(0,show*(.12+.1*Math.sin(t*5)+.6*Math.max(0,1-age*2)));draw();
     g.restore();
   }
-  VK.aura={back,front,circle};
+  VK.aura={back,front,circle,bolt};
 })();

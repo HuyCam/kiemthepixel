@@ -20,13 +20,49 @@
   ];
   const reaver={name:['Lệ Ma Đoạt Hồn','Soul reaver'],level:3,drain:.04};
   const bloom={name:['Hỏa Liên Phần Thiên','Heaven-burning lotus'],level:12,time:4,share:.35,cap:2.2,stun:1.2,rest:18};
-  const skillOf=(p,i)=>p.school!==3?skills[i]:i===3?forms[p.form===1?1:0]:embers[i];
+  // Thương Thiên Vương, after the spear path of Kiếm Thế. Each skill opens at its level
+  // and is learned with a skill point; `max` is its top rank. Ids follow the four
+  // shared skills, so heaven[0] is skill 4. A strike hurts, a buff helps, and a
+  // skill with neither `power` nor `time` works by itself.
+  const heaven=[
+    {name:['Hồi Phong Lạc Nhạn','Whirlwind goosefall'],level:10,max:20,cd:.8,mp:5,reach:62,power:1.25,targets:2},
+    {name:['Thương Vương Thương Pháp','Spear king mastery'],level:20,max:10},
+    {name:['Đoạn Hồn Thích','Soul-severing charge'],level:30,max:10,cd:8,mp:18,reach:130,power:1.8,dash:true},
+    {name:['Tĩnh Tâm Quyết','Still heart'],level:40,max:20},
+    {name:['Dương Quang Tam Điệp','Threefold sunlight'],level:50,max:20,cd:1.6,mp:10,reach:66,power:1.8,targets:3},
+    {name:['Kinh Lôi Phá Thiên','Heaven-breaking thunder'],level:60,max:10},
+    {name:['Thiên Vương Chiến Ý','Heavenly king war spirit'],level:70,max:20,cd:25,mp:45,reach:160,time:30},
+    {name:['Thiên Canh Chiến Khí','Heavenly battle aura'],level:80,max:20},
+    {name:['Truy Tinh Trục Nguyệt','Chasing stars and moon'],level:90,max:20,cd:5,mp:30,reach:76,power:.9,hits:5,every:.15},
+    {name:['Huyết Chiến Bát Phương','Blood war on all sides'],level:100,max:10},
+    {name:['Bôn Lôi Toàn Long Thương','Thunder dragon spear'],level:110,max:10,cd:18,mp:70,reach:100,power:.75,hits:10,every:.1,around:true},
+    {name:['Hoành Hành Vô Kỵ','Unbridled march'],level:120,max:10,cd:40,mp:60,reach:160,time:8}
+  ];
+  const cap=120;
+  const first=4;
+  // What each rank gives. The skills panel shows the same numbers.
+  const gift={
+    mastery:r=>.03*r,hold:r=>1.5+.1*r,vigor:r=>.02*r,
+    ward:r=>1+.1*r,fury:r=>.1+.02*r,wardRest:r=>60-2*r,
+    zeal:r=>.05+.01*r,zealCrit:r=>.5*r,
+    keen:r=>.5*r,mend:r=>r?.1+.01*r:0,
+    war:r=>.03*r,warCrit:r=>r,warVigor:r=>.01*r,
+    march:r=>.2+.02*r
+  };
+  // Rank of a heavenly skill. They only work for the spear they belong to.
+  const learned=(p,k)=>p.school===1?p.heaven?.[k]||0:0;
+  const skillOf=(p,i)=>p.school===1&&i>=first?heaven[i-first]:p.school!==3?skills[i]:i===3?forms[p.form===1?1:0]:embers[i];
+  const rankOf=(p,i)=>i<first?p.ranks[i]:learned(p,i-first);
+  const topRank=i=>i<first?5:heaven[i-first].max;
+  // Skills that can sit on a key, and the four chosen for 1, Q, E and R.
+  const castable=(school,i)=>Number.isInteger(i)&&i>=0&&(i<first||school===1&&!!(heaven[i-first]?.power||heaven[i-first]?.time));
+  const bindsOf=p=>p.binds?.[p.school]||[0,1,2,3];
   // Switching discipline at the village retains equipment, skill ranks and cooldowns.
   const schools=[
     {name:['Kiếm','Sword'],attack:['Thanh Phong','Wind slash'],range:39,damage:1,
       description:['Đơn mục tiêu, thêm 10% chí mạng.','Single target. Adds 10% critical chance.']},
-    {name:['Thương','Spear'],attack:['Liệt Hỏa Thương','Blazing Spear'],range:55,damage:.84,
-      description:['Quét nhiều mục tiêu trước mặt, thêm 4 thủ.','Sweeps a frontal arc and adds 4 defense.']},
+    {name:['Thương Thiên Vương','Heavenly King Spear'],attack:['Liệt Hỏa Thương','Blazing Spear'],range:55,damage:.84,
+      description:['Ngoại công cận chiến, ra đòn nhanh, sinh lực dồi dào. Đòn thường quét nhiều mục tiêu trước mặt, thêm 4 thủ.','Fast, sturdy melee. The basic attack sweeps a frontal arc and adds 4 defense.']},
     {name:['Trượng','Staff'],attack:['Linh Quang','Spirit bolt'],range:96,damage:.74,
       description:['Đánh tầm xa. Liên Hoa hồi 15% máu cho đồng đội và bản thân trong vùng.','Ranged bolts. Lotus heals you and nearby allies for 15% of max health.']},
     {name:['Thương Thiên Nhẫn','Flame Spear'],attack:embers[0].name,range:58,damage:.9,
@@ -41,14 +77,15 @@
     boss:{name:['Quỷ Vương','Oni King'],hp:1050,atk:27,speed:36,xp:220,coins:84,level:6}
   };
   const nearest=(a,arr)=>arr.reduce((v,b)=>!v||dist(a,b)<dist(a,v)?b:v,null);
-  const need=l=>60+40*(l-1);
+  // Past level 30 every level costs the same.
+  const need=l=>60+40*(Math.min(l,30)-1);
   const gearValue=i=>i.tier*2+i.plus;
   const stats=p=>({
-    hp:150+p.level*25+gearValue(p.gear[1])*15,
+    hp:Math.round((150+p.level*25+gearValue(p.gear[1])*15)*(1+gift.vigor(learned(p,3))+gift.warVigor(learned(p,9)))),
     mp:85+p.level*5+gearValue(p.gear[2])*5,
-    atk:12+p.level*3+gearValue(p.gear[0])*3,
+    atk:Math.round((12+p.level*3+gearValue(p.gear[0])*3)*(1+gift.mastery(learned(p,1))+gift.war(learned(p,9)))),
     def:Math.floor(p.level/2)+gearValue(p.gear[1])+(p.school===1?4:0),
-    crit:6+gearValue(p.gear[2])*3+(p.school===0?10:0)
+    crit:6+gearValue(p.gear[2])*3+(p.school===0?10:0)+gift.keen(learned(p,7))+gift.warCrit(learned(p,9))
   });
   const cost=i=>30+i.plus*22;
   const sale=i=>8*i.tier+5*i.plus;
@@ -64,6 +101,9 @@
     const kept=JSON.parse(JSON.stringify(Object.fromEntries(Object.keys(newHero()).map(k=>[k,p[k]]))));
     // Only written when changed, so saves made before this choice existed stay valid.
     if(p.form===1)kept.form=1;
+    if(p.heaven?.some(r=>r>0))kept.heaven=[...p.heaven];
+    const binds=Object.entries(p.binds||{}).filter(([,b])=>b.some((id,i)=>id!==i));
+    if(binds.length)kept.binds=Object.fromEntries(binds.map(([s,b])=>[s,[...b]]));
     return kept;
   }
   function load(data) {
@@ -76,9 +116,16 @@
       || !Array.isArray(data.bag)||data.bag.length>24||!data.bag.every(validItem)
       || !Array.isArray(data.ranks)||data.ranks.length!==4||!data.ranks.every(r=>Number.isInteger(r)&&r>=1&&r<=5)
       || !Number.isInteger(data.school)||!schools[data.school]
-      || !Number.isInteger(data.quest)||!quests[data.quest]||!Number.isInteger(data.level)||data.level<1||data.level>30)
+      || !Number.isInteger(data.quest)||!quests[data.quest]||!Number.isInteger(data.level)||data.level<1||data.level>cap)
       return p;
-    Object.assign(p,save(data));
+    // A damaged skill list or key layout is dropped without losing the hero.
+    const {heaven:ranks,binds,...rest}=data;
+    if(Array.isArray(ranks)&&ranks.length===heaven.length&&
+      ranks.every((r,k)=>Number.isInteger(r)&&r>=0&&r<=heaven[k].max&&(!r||heaven[k].level<=data.level)))rest.heaven=ranks;
+    if(binds&&typeof binds==='object')rest.binds=Object.fromEntries(Object.entries(binds).filter(([s,b])=>
+      schools[s]&&Array.isArray(b)&&b.length===4&&new Set(b).size===4&&
+      b.every(i=>castable(Number(s),i)&&(i<first||rest.heaven?.[i-first]>0))));
+    Object.assign(p,save(rest));
     if(!open(p.x,p.y)){p.x=0;p.y=0}
     p.name=clean(p.name,16)||'Lăng Vân';
     return p;
@@ -112,6 +159,7 @@
     else {p.coins+=sale(drop);return false}
     return true;
   }
+  const front=(p,m,angle)=>Math.cos(Math.atan2(m.y-p.y,m.x-p.x)-angle);
   const reach=(p,i)=>i===0?schools[p.school].range:skillOf(p,i).reach;
   const dt=.05;
   class Game {
@@ -125,7 +173,8 @@
       this.tick=0;
     }
     add(id,data) {
-      const p=Object.assign({form:0},load(data),{id,blaze:0,queued:null,face:1,cd:[0,0,0,0],potionCD:0,recallCD:0,hit:0,attack:0,rest:0});
+      const p=Object.assign({form:0,heaven:heaven.map(()=>0),binds:{}},load(data),{id,blaze:0,queued:null,face:1,cd:Array(first+heaven.length).fill(0),
+        zeal:0,zealRank:0,march:0,marchRank:0,ward:0,guard:0,fury:0,wardCD:0,mendCD:0,chain:null,potionCD:0,recallCD:0,hit:0,attack:0,rest:0});
       stop(p);
       this.players.push(p);
       return p;
@@ -135,15 +184,15 @@
     }
     grant(p,xp,coins) {
       p.coins+=coins;
-      if(p.level<30)p.xp+=xp;
+      if(p.level<cap)p.xp+=xp;
       this.event('reward',{xp,coins},p.id);
-      while(p.level<30 && p.xp>=need(p.level)) {
+      while(p.level<cap && p.xp>=need(p.level)) {
         p.xp-=need(p.level);p.level++;p.points++;
         const s=stats(p);
         p.hp=s.hp;p.mp=s.mp;
         this.event('level',{id:p.id,level:p.level,x:p.x,y:p.y});
       }
-      if(p.level===30)p.xp=0;
+      if(p.level===cap)p.xp=0;
     }
     progress(p,kind) {
       const [goal,total]=quests[p.quest];
@@ -189,7 +238,42 @@
         for(const z of this.lotuses)if(z.owner===p.id&&dist(z,m)<=z.r)z.harm[m.id]=(z.harm[m.id]||0)+amount;
         if(p.level>=reaver.level&&p.hp>0)p.hp=Math.min(stats(p).hp,p.hp+amount*reaver.drain);
       }
+      // Heavenly battle aura: a hit may restore 2% of maximum health, twice a second at most.
+      if(learned(p,7)&&p.hp>0&&p.mendCD<=0&&this.random()<gift.mend(learned(p,7))) {
+        const max=stats(p).hp;
+        p.hp=Math.min(max,p.hp+max*.02);p.mendCD=.5;
+      }
       if(m.hp<=0)this.kill(m);
+    }
+    // Attack from passing effects: burning lotus, war spirit and the fury of a wounded king.
+    might(p) {
+      return (p.blaze>0?1.12:1)*(p.zeal>0?1+gift.zeal(p.zealRank):1)*(p.guard>0?1+p.fury:1);
+    }
+    strike(p,m,power) {
+      const s=stats(p),crit=this.random()*100<s.crit+(p.zeal>0?gift.zealCrit(p.zealRank):0);
+      this.hurt(p,m,Math.round(s.atk*this.might(p)*power*(crit?1.8:1)*(.9+.2*this.random())),crit);
+    }
+    // Wounds a hero takes. Heaven-breaking thunder wakes once health falls to a quarter.
+    wound(p,amount) {
+      if(p.ward>0)return;
+      const max=stats(p).hp;
+      if(p.march>0)amount*=1-gift.march(p.marchRank);
+      if(p.chain?.around)amount*=.2;
+      if(p.guard>0)amount*=.6;
+      amount=Math.max(1,Math.round(amount));
+      p.hp-=amount;p.hit=.2;p.rest=4;
+      this.event('damage',{x:p.x,y:p.y,amount,player:true});
+      const r=learned(p,5);
+      if(p.guard>0)p.fury=Math.min(.6,p.fury+amount/max);
+      else if(r&&p.wardCD<=0&&p.hp>0&&p.hp<=max*.25) {
+        p.ward=gift.ward(r);p.guard=p.ward+6;p.fury=gift.fury(r);p.wardCD=gift.wardRest(r);
+        this.event('ward',{id:p.id,x:p.x,y:p.y});
+      }
+      if(p.hp<=0) {
+        p.queued=null;p.chain=null;
+        stop(p);p.x=0;p.y=0;p.hp=stats(p).hp;p.mp=stats(p).mp;
+        this.event('death',{},p.id);
+      }
     }
     lotusStep() {
       for(const z of this.lotuses)z.left-=dt;
@@ -206,9 +290,58 @@
         }
       }
     }
+    // The heavenly spear's own skills; `use` has already checked level, mana and cooldown.
+    unleash(p,i,skill,rank) {
+      const power=(skill.power||0)*(1+(rank-1)*.05);
+      p.cd[i]=skill.cd;p.mp-=skill.mp;p.attack=.32;p.pending=null;
+      if(skill.time) {
+        const state=i-first===6?'zeal':'march';
+        for(const ally of this.players)if(dist(ally,p)<=skill.reach){ally[state]=skill.time;ally[state+'Rank']=rank}
+        this.event('cast',{id:p.id,x:p.x,y:p.y,i,angle:p.face===1?0:Math.PI,school:1});
+        return true;
+      }
+      const foes=this.enemies.filter(m=>p.x>=270&&m.hp>0&&dist(m,p)<=skill.reach&&visible(p,m)).sort((a,b)=>dist(a,p)-dist(b,p));
+      const target=foes.find(m=>m.id===p.focus)||foes[0];
+      const angle=target?Math.atan2(target.y-p.y,target.x-p.x):p.face===1?0:Math.PI;
+      if(target)p.face=Math.cos(angle)>=0?1:-1;
+      const from={x:p.x,y:p.y},cast={id:p.id,...from,i,angle,school:1};
+      if(skill.hits) {
+        p.chain={i,left:skill.hits,next:0,angle,power,around:!!skill.around};
+        this.event('cast',cast);
+        return true;
+      }
+      if(skill.dash) {
+        const far=target?Math.max(0,dist(p,target)-24):90;
+        stride(p,Math.cos(angle)*far,Math.sin(angle)*far);
+        this.event('cast',{...cast,tx:p.x,ty:p.y});
+        if(!target)return true;
+        this.strike(p,target,power);
+        if(target.hp>0&&target.kind!=='boss')target.stun=Math.max(target.stun||0,gift.hold(rank));
+        return true;
+      }
+      const hit=target?[target,...foes.filter(m=>m!==target&&front(p,m,angle)>.25)].slice(0,skill.targets):[];
+      this.event('cast',{...cast,marks:hit.map(m=>[m.x,m.y])});
+      for(const m of hit)this.strike(p,m,power);
+      return true;
+    }
+    // A flurry lands one blow after another, wherever the hero stands by then.
+    chainStep(p) {
+      const c=p.chain,skill=skillOf(p,c.i);
+      if(p.school!==1||p.x<270){p.chain=null;return}
+      p.attack=Math.max(p.attack,.2);
+      c.next-=dt;
+      if(c.next>.001)return;
+      c.next+=skill.every;c.left--;
+      for(const m of this.enemies) {
+        if(m.hp<=0||dist(m,p)>skill.reach||!visible(p,m)||!c.around&&dist(m,p)>12&&front(p,m,c.angle)<.4)continue;
+        this.strike(p,m,c.power);
+      }
+      if(c.left<=0)p.chain=null;
+    }
     use(p,i) {
       const skill=skillOf(p,i),flame=p.school===3;
-      if(!skill||p.cd[i]>0||p.level<skill.level||p.mp<skill.mp||p.attack>.18)return false;
+      if(!skill||p.cd[i]>0||p.level<skill.level||p.mp<skill.mp||p.attack>.18||p.chain)return false;
+      if(i>=first){const rank=rankOf(p,i);return rank>0&&this.unleash(p,i,skill,rank)}
       const inReach=this.enemies.filter(m=>p.x>=270&&m.hp>0&&dist(m,p)<=reach(p,i)&&visible(p,m));
       const target=inReach.find(m=>m.id===p.focus)||nearest(p,inReach);
       const angle=target?Math.atan2(target.y-p.y,target.x-p.x):p.face===1?0:Math.PI;
@@ -253,15 +386,23 @@
           if(line===undefined)continue;
           push+=line;
         }
-        const crit=this.random()*100<s.crit;
-        const power=i===0?schools[p.school].damage:skill.power;
-        const amount=Math.round(s.atk*(p.blaze>0?1.12:1)*power*(crit?1.8:1)*(1+(p.ranks[i]-1)*.18)*(.9+.2*this.random()));
-        this.hurt(p,m,amount,crit);
+        this.strike(p,m,(i===0?schools[p.school].damage:skill.power)*(1+(p.ranks[i]-1)*.18));
         if(!flame||m.hp<=0)continue;
         if(i===1&&m.kind!=='boss')stride(m,Math.cos(push)*22,Math.sin(push)*22);
         if(i===3)Object.assign(m,{sear:4,searBy:skill.sear,burn:4,burnNext:1,burnBy:p.id,burnHarm:Math.round(s.atk*.3)});
       }
       return true;
+    }
+    press(p,i) {
+      const skill=skillOf(p,i);
+      if(p.level<skill.level)return this.event('locked',{level:skill.level},p.id);
+      if(p.cd[i]>0)return;
+      if(p.mp<skill.mp)return this.event('mana',{},p.id);
+      const focus=this.enemies[p.focus];
+      if(skill.power&&focus?.hp>0&&dist(p,focus)>reach(p,i))p.pending=i;
+      // Pressed during a swing: cast as soon as the swing allows it.
+      else if(p.attack>.18||p.chain)p.queued=i;
+      else this.use(p,i);
     }
     command(p,a) {
       if(!a||!p)return;
@@ -294,17 +435,20 @@
         case 'form':
           if((i===0||i===1)&&p.school===3&&p.x<270)p.form=i;
           break;
+        case 'bind': {
+          // Puts skill `i` on a key. If another key has it, the two trade places.
+          const binds=[...bindsOf(p)],slot=a.slot;
+          if(!castable(p.school,i)||rankOf(p,i)<1||!Number.isInteger(slot)||slot<0||slot>3)break;
+          const old=binds.indexOf(i);
+          if(old>=0)binds[old]=binds[slot];
+          binds[slot]=i;p.binds={...p.binds,[p.school]:binds};
+          break;
+        }
         case 'skill': {
-          if(!Number.isInteger(i)||!skills[i])break;
-          const skill=skillOf(p,i);
-          if(p.level<skill.level){this.event('locked',{level:skill.level},p.id);break}
-          if(p.cd[i]>0)break;
-          if(p.mp<skill.mp){this.event('mana',{},p.id);break}
-          const focus=this.enemies[p.focus];
-          if(focus?.hp>0&&dist(p,focus)>reach(p,i))p.pending=i;
-          // Pressed during a swing: cast as soon as the swing allows it.
-          else if(p.attack>.18)p.queued=i;
-          else this.use(p,i);
+          // `slot` counts the keys 1, Q, E, R; the hero's own layout says which skill it is.
+          const slot=i;
+          if(!Number.isInteger(slot)||slot<0||slot>3)break;
+          this.press(p,bindsOf(p)[slot]);
           break;
         }
         case 'potion':
@@ -335,20 +479,26 @@
           if(Number.isInteger(i)&&p.bag[i])p.coins+=sale(p.bag.splice(i,1)[0]);
           break;
         case 'rank':
-          if(Number.isInteger(i)&&skills[i]&&skillOf(p,i).level<=p.level&&p.points>0&&p.ranks[i]<5){
-            p.ranks[i]++;p.points--;
+          if(Number.isInteger(i)&&i>=0&&skillOf(p,i)?.level<=p.level&&p.points>0&&rankOf(p,i)<topRank(i)){
+            if(i<first)p.ranks[i]++;else p.heaven[i-first]++;
+            p.points--;
           }
           break;
         case 'dev':
           // Testing aids, refused unless the game was started in dev mode.
           if(!this.cheats)break;
           if(a.what==='points')p.points+=5;
-          if(a.what==='level'&&p.level<30) {
-            const gain=Math.min(5,30-p.level);
+          if((a.what==='level'||a.what==='max')&&p.level<cap) {
+            const gain=Math.min(a.what==='max'?cap:5,cap-p.level);
             p.level+=gain;p.points+=gain;p.xp=0;p.hp=stats(p).hp;p.mp=stats(p).mp;
             this.event('level',{id:p.id,level:p.level,x:p.x,y:p.y,points:gain});
           }
-          if(a.what==='reset'){p.points+=p.ranks.reduce((n,r)=>n+r-1,0);p.ranks=[1,1,1,1]}
+          if(a.what==='reset'){
+            p.points+=p.ranks.reduce((n,r)=>n+r-1,0)+p.heaven.reduce((n,r)=>n+r,0);
+            p.ranks=[1,1,1,1];p.heaven=heaven.map(()=>0);
+            // Forgotten skills leave their keys.
+            const {1:_,...others}=p.binds;p.binds=others;
+          }
           break;
         case 'rename':p.name=clean(a.name,16)||p.name;break;
         case 'chat': {
@@ -362,8 +512,9 @@
     }
     playerStep(p) {
       p.cd=p.cd.map(t=>Math.max(0,t-dt));
-      for(const k of ['attack','rest','hit','potionCD','recallCD','blaze'])p[k]=Math.max(0,p[k]-dt);
-      if(p.queued!==null&&p.attack<=.18){const i=p.queued;p.queued=null;this.use(p,i)}
+      for(const k of ['attack','rest','hit','potionCD','recallCD','blaze','zeal','march','ward','guard','wardCD','mendCD'])p[k]=Math.max(0,p[k]-dt);
+      if(p.chain)this.chainStep(p);
+      if(p.queued!==null&&p.attack<=.18&&!p.chain){const i=p.queued;p.queued=null;this.use(p,i)}
       const s=stats(p);
       p.mp=Math.min(s.mp,p.mp+dt*5);
       if(!p.rest||p.x<270)p.hp=Math.min(s.hp,p.hp+dt*s.hp*(p.x<270 ? .09 : .02));
@@ -390,7 +541,11 @@
         } else if(t && t.kind && t.hp>0 && p.x>=270 && dist(p,t)<range && visible(p,t)) {
           p.route=[];
           if((p.auto||p.seeking)&&p.hp<s.hp*.48)this.command(p,{type:'potion'});
-          const sequence=p.pending!==null?[p.pending,0]:p.auto||p.seeking?[3,2,1,0]:[0];
+          // The skill on key 1 leads every attack. Training uses all four keys, R first,
+          // and renews a buff only when it is about to end.
+          const binds=bindsOf(p),spent=i=>!skillOf(p,i).time||p[i-first===6?'zeal':'march']<1;
+          const sequence=p.pending!==null?[p.pending,0]:p.auto||p.seeking?[...[...binds].reverse().filter(spent),0]:
+            skillOf(p,binds[0]).time?[0]:[binds[0],0];
           for(const i of sequence)if(this.use(p,i))break;
         } else {
           if(t && p.repath<=0){
@@ -435,14 +590,7 @@
           this.event('strike',{x,y,radius});
           for(const p of targets) {
             if(dist(m,p)>radius||!visible(m,p))continue;
-            const amount=Math.max(2,Math.round(def.atk*(m.burst?2:1)-stats(p).def));
-            p.hp-=amount;p.hit=.2;p.rest=4;
-            this.event('damage',{x:p.x,y:p.y,amount,player:true});
-            if(p.hp<=0) {
-              p.queued=null;
-              stop(p);p.x=0;p.y=0;p.hp=stats(p).hp;p.mp=stats(p).mp;
-              this.event('death',{},p.id);
-            }
+            this.wound(p,Math.max(2,Math.round(def.atk*(m.burst?2:1)-stats(p).def)));
           }
         }
       } else if(target && (dist(m,target)<(boss?120:66)||target.id===m.aggro) && visible(m,target)) {
@@ -466,5 +614,5 @@
       if(this.lotuses.length)this.lotusStep();
     }
   }
-  Object.assign(VK,{Game,skills,schools,embers,forms,reaver,bloom,skillOf,monsters,quests,newHero,save,stats,gearValue,cost,sale,objective,need,nearest,dt});
+  Object.assign(VK,{Game,skills,schools,embers,forms,reaver,bloom,skillOf,heaven,gift,cap,rankOf,topRank,castable,bindsOf,monsters,quests,newHero,save,stats,gearValue,cost,sale,objective,need,nearest,dt});
 })();

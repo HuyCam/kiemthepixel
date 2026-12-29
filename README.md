@@ -27,7 +27,7 @@ Open [http://127.0.0.1:8080](http://127.0.0.1:8080). It has the illustrated spri
 npm run dev
 ```
 
-Open [http://127.0.0.1:8081](http://127.0.0.1:8081). The **Võ học** panel gains three buttons: 5 free skill points, 5 levels (up to 30) and a reset that refunds every rank. Rooms on this server accept them too. `npm start` and production builds refuse them. The port differs, so dev saves stay apart from your real hero and both servers can run together. PORT can override it.
+Open [http://127.0.0.1:8081](http://127.0.0.1:8081). The **Võ học** panel gains four buttons: 5 free skill points, 5 levels, straight to level 120, and a reset that refunds every rank. Rooms on this server accept them too. `npm start` and production builds refuse them. The port differs, so dev saves stay apart from your real hero and both servers can run together. PORT can override it.
 
 ## Pixel configuration
 
@@ -151,7 +151,26 @@ The token is saved in your own Claude Code settings, outside this repository. Ne
 
 - Press **J** or tap the quest card to approach Elder Trúc. Once the conversation opens, choose the next objective to follow it, or leave to explore on your own.
 - Press **Esc** or choose **Cài đặt** in the bottom right, then **English** to switch languages.
-- Press **K** in the village to try the sword, spear, staff or Thương Thiên Nhẫn (flame spear). Each changes your basic attack. The spear can strike several foes at once. The staff turns Lotus into a team heal as well as an attack. The flame spear has its own skills: from level 12 its lotus stores damage and explodes, and at level 15 **R** has two forms to choose from in the village.
+- Press **K** in the village to try the sword, Thương Thiên Vương (heavenly spear), staff or Thương Thiên Nhẫn (flame spear). Each changes your basic attack. The heavenly spear can strike several foes at once. The staff turns Lotus into a team heal as well as an attack. The flame spear has its own skills: from level 12 its lotus stores damage and explodes, and at level 15 **R** has two forms to choose from in the village.
+- In the same panel, press **1**, **Q**, **E** or **R** under a skill to put it on that key. Two skills trade places if the key is taken. Each discipline remembers its own layout. Attacks lead with the skill on **1**, and auto-training uses all four.
+- The highest level is 120. Thương Thiên Vương learns 12 more skills on the way, one point per rank:
+
+| Level | Skill | Ranks | Kind | Effect |
+| --- | --- | --- | --- | --- |
+| 10 | Hồi Phong Lạc Nhạn | 20 | Active | Fast strike on 2 foes ahead |
+| 20 | Thương Vương Thương Pháp | 10 | Passive | Attack +3% per rank |
+| 30 | Đoạn Hồn Thích | 10 | Active | Charge that holds a foe still; the boss is immune |
+| 40 | Tĩnh Tâm Quyết | 20 | Passive | Health +2% per rank (the game has no poison to shorten) |
+| 50 | Dương Quang Tam Điệp | 20 | Active | Fast strike on 3 foes ahead |
+| 60 | Kinh Lôi Phá Thiên | 10 | Passive | At 25% health: brief immunity, then 40% less damage and rising attack for 6 s |
+| 70 | Thiên Vương Chiến Ý | 20 | Party buff | Attack and critical chance for 30 s |
+| 80 | Thiên Canh Chiến Khí | 20 | Passive | Critical chance, and hits may restore 2% health |
+| 90 | Truy Tinh Trục Nguyệt | 20 | Active | 5 rapid thrusts ahead |
+| 100 | Huyết Chiến Bát Phương | 10 | Passive | Attack, critical chance and health |
+| 110 | Bôn Lôi Toàn Long Thương | 10 | Active | 10 blows to all sides, 80% less damage taken meanwhile |
+| 120 | Hoành Hành Vô Kỵ | 10 | Party buff | Less damage taken for 8 s |
+
+The skills, their levels and top ranks follow the spear path of Kiếm Thế; the numbers are this game's own and sit in `heaven` and `gift` in `offline/src/game.js`. Their effects are drawn by `offline/src/king.js`.
 - Step out of red circles before enemies strike. After the final story objective you can hunt repeatable bounties and improve your equipment at the forge.
 
 Solo progress saves locally every four seconds and when the page is hidden or closed. Browser storage for local files varies. For a consistent save location, use the same browser and server address below each time. Moving between a local file and a hosted page starts a separate save.
@@ -177,12 +196,12 @@ The host binds to loopback by default. To play on a trusted home network, bind t
 | WASD or arrow keys | Run manually and cancel guided movement |
 | F | Approach the nearest NPC or enemy |
 | J | Follow or stop the current quest objective |
-| 1 or Space | Basic attack |
-| Q / E / R | Piercing wave, Lotus, Dragon call |
+| 1 or Space | Basic attack, or the skill you put on 1 |
+| Q / E / R | Piercing wave, Lotus, Dragon call, or whatever you put there |
 | H | Use a healing potion |
 | Z | Toggle auto-training or stop guided combat |
 | B / C | Inspect stats, equip or sell gear |
-| K | Change discipline in town and spend skill points |
+| K | Change discipline in town, spend skill points and choose the key of each skill |
 | M | Open the world map and select a destination |
 | T | Recall to the village |
 | Enter | Journal and room chat |

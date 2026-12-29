@@ -1,7 +1,7 @@
 // Input, HUD, menus, solo saves and the co-op client.
 (() => {
   'use strict';
-  const {Game,View,skills,schools,embers,forms,reaver,bloom,skillOf,skillIcon,npcs,stats,cost,sale,gearValue,quests,need,zone,nearest,dist,iconURL}=VK;
+  const {Game,View,skills,schools,embers,forms,reaver,bloom,heaven,gift,cap,skillOf,rankOf,topRank,castable,bindsOf,skillIcon,npcs,stats,cost,sale,gearValue,quests,need,zone,nearest,dist,iconURL}=VK;
   const $=s=>document.querySelector(s);
   const escape=text=>String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   const key='vankiem.solo.v1';
@@ -40,7 +40,7 @@
     ['Diệt yêu quái để nhận thưởng','Defeat enemies for a bounty']
   ];
   const weaponIcon=()=>['s0','spear','staff','spear'][me.school];
-  const gearName=slot=>slot===0?schools[me.school].name[lang]:slotNames[slot][lang];
+  const gearName=slot=>slot===0?(me.school%2?['Thương','Spear']:schools[me.school].name)[lang]:slotNames[slot][lang];
   const slotNames=[['Vũ khí','Weapon'],['Áo','Robe'],['Ngọc','Charm']];
   const tierNames=[['Mộc','Ash'],['Hàn Thiết','Iron'],['Bích Thủy','Jade'],['Tử Vân','Amethyst'],['Thiên Long','Dragon']];
   const colors=['#dee7dc','#9ef6a4','#71ceff','#db9cff','#ffc45b'];
@@ -101,11 +101,11 @@
     const cmd={type,...info};
     if(party) {
       if(party.queue.length<40)party.queue.push(cmd);
-      if(['school','form','buy','forge','equip','sell','rank','rename','dev'].includes(type))party.refresh=true;
+      if(['school','form','buy','forge','equip','sell','rank','rename','dev','bind'].includes(type))party.refresh=true;
     } else {
       solo.command(hero,cmd);
       for(const e of solo.events.splice(0))handle(e);
-      if(['school','form','buy','forge','equip','sell','rank','rename','dev'].includes(type)&&screen)panel(screen);
+      if(['school','form','buy','forge','equip','sell','rank','rename','dev','bind'].includes(type)&&screen)panel(screen);
     }
   }
   // The discipline shown in the skills panel. It can be read anywhere.
@@ -128,14 +128,14 @@
   }
   function hud() {
     const s=stats(me),q=me.quest,region=zone(me.x,me.y);
-    const style=me.school+'/'+(me.form||0);
+    const binds=bindsOf(me),style=me.school+'/'+(me.form||0)+'/'+binds;
     if($('#hero').dataset.school!==style) {
       $('#hero').dataset.school=style;
       $('.portrait img').src=iconURL('portrait'+(me.school||''));
       for(let i=0;i<4;i++) {
-        const el=$('#s'+i),sk=skillOf(me,i),title=(i?sk.name:schools[me.school].attack)[lang];
-        el.querySelector('img').src=iconURL(skillIcon(me,i));
-        el.title=title+(i?' • '+sk.mp+' MP':'')+'  ['+['1','Q','E','R'][i]+']';el.setAttribute('aria-label',title);
+        const el=$('#s'+i),id=binds[i],sk=skillOf(me,id),title=(id?sk.name:schools[me.school].attack)[lang];
+        el.querySelector('img').src=iconURL(skillIcon(me,id));
+        el.title=title+(id?' • '+sk.mp+' MP':'')+'  ['+['1','Q','E','R'][i]+']';el.setAttribute('aria-label',title);
       }
     }
     const text=(sel,value)=>{const el=$(sel);if(el.textContent!==String(value))el.textContent=value};
@@ -145,7 +145,7 @@
       if(cls!=='.xp')text(cls+' b',Math.ceil(value)+' / '+total);
       else text('.xp b','EXP  '+value+' / '+total+'  ('+Math.floor(100*value/total)+'%)');
     }
-    meter('.red',me.hp,s.hp);meter('.cyan',me.mp,s.mp);meter('.xp',me.level===30?need(30):me.xp,need(me.level));
+    meter('.red',me.hp,s.hp);meter('.cyan',me.mp,s.mp);meter('.xp',me.level===cap?need(cap):me.xp,need(me.level));
     text('#chapter',chapters[q][lang]);text('#task',tasks[q][lang]);
     text('#counter',quests[q][1]>1?me.count+'/'+quests[q][1]:'');
     const boss=enemies.find(e=>e.kind==='boss');
@@ -155,10 +155,10 @@
     $('#safety').style.color=region==='town'?'var(--jade)':'#ffac7b';
     text('#coords',Math.round((me.x+416)/8)+' , '+Math.round((me.y+352)/8));
     for(let i=0;i<4;i++){
-      const el=$('#s'+i),level=skillOf(me,i).level,locked=level>me.level;
+      const el=$('#s'+i),cd=me.cd[binds[i]],level=skillOf(me,binds[i]).level,locked=level>me.level;
       el.classList.toggle('locked',locked);
-      const display=el.querySelector('em');display.hidden=!locked&&!me.cd[i];
-      display.textContent=locked?'Lv.'+level:me.cd[i].toFixed(1);
+      const display=el.querySelector('em');display.hidden=!locked&&!cd;
+      display.textContent=locked?'Lv.'+level:cd.toFixed(1);
     }
     const auto=me.auto||me.seeking;
     $('#auto').classList.toggle('on',auto);
@@ -206,46 +206,76 @@
     screen='';$('#overlay').hidden=true;$('#body').innerHTML='';
     if(!party)store();
   }
+  // What each heavenly skill does at rank `r`, from the same numbers as the rules.
+  const pct=v=>Math.round(v*100)+'%';
+  const deeds=[
+    ()=>say('Ra thương cực nhanh, đánh 2 mục tiêu trước mặt.','A very fast thrust that strikes 2 foes ahead.'),
+    r=>say('Thương pháp nhập môn. Tăng '+pct(gift.mastery(r))+' công.','Basic spear mastery. Attack +'+pct(gift.mastery(r))+'.'),
+    r=>say('Xung kích tới mục tiêu và khiến nó bất động '+gift.hold(r).toFixed(1)+' giây. Quỷ Vương không bị bất động.','Charges a foe and holds it still for '+gift.hold(r).toFixed(1)+' seconds. The Oni King is immune.'),
+    r=>say('Tâm tĩnh khí hòa. Tăng '+pct(gift.vigor(r))+' sinh lực tối đa.','A calm heart. Maximum health +'+pct(gift.vigor(r))+'.'),
+    ()=>say('Ba luồng thương như nắng, đánh 3 mục tiêu trước mặt.','Three thrusts like sunbeams that strike 3 foes ahead.'),
+    r=>say('Khi sinh lực còn 25%: miễn mọi sát thương '+gift.ward(r).toFixed(1)+' giây, rồi giảm 40% sát thương trong 6 giây. Công tăng '+pct(gift.fury(r))+' và tăng thêm khi trúng đòn. Hồi lại sau '+gift.wardRest(r)+' giây.','At 25% health: immune to all damage for '+gift.ward(r).toFixed(1)+' seconds, then 40% less damage for 6 seconds. Attack +'+pct(gift.fury(r))+', and more with every wound. Ready again after '+gift.wardRest(r)+' seconds.'),
+    r=>say('Bạn và đồng đội ở gần +'+pct(gift.zeal(r))+' công, +'+gift.zealCrit(r)+'% chí mạng trong 30 giây.','You and nearby allies gain +'+pct(gift.zeal(r))+' attack and +'+gift.zealCrit(r)+'% critical chance for 30 seconds.'),
+    r=>say('+'+gift.keen(r)+'% chí mạng. Mỗi đòn trúng có '+pct(gift.mend(r))+' cơ hội hồi 2% sinh lực.','Critical chance +'+gift.keen(r)+'%. Each hit has a '+pct(gift.mend(r))+' chance to restore 2% health.'),
+    ()=>say('Đâm liên tiếp 5 thương cực nhanh vào kẻ địch phía trước.','Five lightning-fast thrusts at every foe ahead.'),
+    r=>say('Tăng toàn bộ năng lực thương pháp: +'+pct(gift.war(r))+' công, +'+gift.warCrit(r)+'% chí mạng, +'+pct(gift.warVigor(r))+' sinh lực.','Raises all spear ability: attack +'+pct(gift.war(r))+', critical chance +'+gift.warCrit(r)+'%, health +'+pct(gift.warVigor(r))+'.'),
+    ()=>say('Đánh liền 10 chiêu như sét vào mọi kẻ địch xung quanh. Trong lúc ra chiêu giảm 80% sát thương phải chịu.','Ten blows like lightning at every foe around you. You take 80% less damage meanwhile.'),
+    r=>say('Vòng sáng hộ thể: bạn và đồng đội ở gần giảm '+pct(gift.march(r))+' sát thương phải chịu trong 8 giây.','A protective ring: you and nearby allies take '+pct(gift.march(r))+' less damage for 8 seconds.')
+  ];
   // Skills panel: one tab per discipline. The flame spear lists every technique as a card.
   function arts() {
-    const mine=tab===me.school,town=me.x<270,shown={...me,school:tab},rank=i=>me.ranks[i];
+    const mine=tab===me.school,town=me.x<270,shown={...me,school:tab},rank=i=>rankOf(shown,i);
+    // Four small buttons put a skill on a key; the lit one is where it sits now.
+    const keys=i=>{
+      if(!castable(tab,i))return '';
+      const at=bindsOf(shown).indexOf(i);
+      return '<span class="keys">'+['1','Q','E','R'].map((key,slot)=>
+        action('bind:'+i+'-'+slot,key,at===slot,!mine||rank(i)<1).replace('<button','<button aria-label="'+escape(say('Gán phím ','Put on key ')+key)+'" aria-pressed="'+(at===slot)+'"')).join('')+'</span>';
+    };
     const bonus=i=>Math.round((i?skillOf(shown,i).power:schools[tab].damage)*(1+.18*(rank(i)-1))*100)+'% ATK';
     const up=i=>{
       const sk=skillOf(shown,i),open=sk.level<=me.level;
-      return action('rank:'+i,open?'+1':'Lv.'+sk.level,true,!mine||!open||me.points<=0||rank(i)===5);
+      return action('rank:'+i,open?'+1':'Lv.'+sk.level,true,!mine||!open||me.points<=0||rank(i)===topRank(i));
     };
     const head='<div class="buttons tabs">'+schools.map((school,i)=>action('school:'+i,school.name[lang],tab===i)).join('')+'</div>'+
       '<p></p><p>'+schools[tab].description[lang]+'</p><small>'+
       (mine?say('Đang dùng. Chỉ đổi môn phái trong làng, giữ nguyên trang bị và cấp chiêu.','In use. Switch in the village; gear and skill ranks are kept.'):
         say('Chỉ đang xem. Về làng rồi chọn lại thẻ này để sử dụng.','Viewing only. Return to the village and pick this tab again to use it.'))+
-      '</small><h3>'+say('Chiêu thức','Techniques')+'</h3><p>'+say('Điểm tiềm năng','Skill points')+' • '+me.points+'</p>'+
-      (dev?'<div class="buttons">'+action('dev:points',say('DEV: +5 điểm','DEV: +5 points'))+action('dev:level',say('DEV: +5 cấp','DEV: +5 levels'),false,me.level>=30)+
-        action('dev:reset',say('DEV: Tẩy điểm','DEV: Reset ranks'),false,me.ranks.every(r=>r===1))+'</div>':'');
-    const foot='<p></p><small>'+say('Mỗi cấp nhân vật cho 1 điểm. Mỗi bậc cộng 18% sát thương cơ bản của chiêu.','Each level awards 1 point. Each rank adds 18% of the base skill damage.')+'</small>';
+      '</small><h3>'+say('Chiêu thức','Techniques')+'</h3><p>'+say('Điểm tiềm năng','Skill points')+' • '+me.points+'</p><small>'+say('Bấm 1, Q, E hoặc R dưới mỗi chiêu để gán phím. Đánh thường dùng chiêu ở phím 1 trước.','Press 1, Q, E or R under a skill to put it on that key. Attacks lead with the skill on key 1.')+'</small>'+
+      (dev?'<div class="buttons">'+action('dev:points',say('DEV: +5 điểm','DEV: +5 points'))+action('dev:level',say('DEV: +5 cấp','DEV: +5 levels'),false,me.level>=cap)+
+        action('dev:max',say('DEV: Cấp '+cap,'DEV: Level '+cap),false,me.level>=cap)+
+        action('dev:reset',say('DEV: Tẩy điểm','DEV: Reset ranks'),false,me.ranks.every(r=>r===1)&&!me.heaven.some(r=>r))+'</div>':'');
+    const foot='<p></p><small>'+say('Mỗi cấp nhân vật cho 1 điểm. '+(tab===1?'Bốn chiêu chung: mỗi bậc cộng 18% sát thương cơ bản. Chiêu Thiên Vương: học bằng 1 điểm, mỗi bậc sau cộng 5%.':'Mỗi bậc cộng 18% sát thương cơ bản của chiêu.')+'','Each level awards 1 point. '+(tab===1?'The four shared skills gain 18% base damage a rank. Heavenly skills take 1 point to learn and gain 5% a rank after that.':'Each rank adds 18% of the base skill damage.')+'')+'</small>';
+    const card=(pic,level,name,tag,text,meta,button='',cls='',dock='')=>
+      '<div class="tech '+cls+(me.level<level?' shut':'')+'">'+icon(pic)+'<span><small class="tag">'+tag+'</small><b>'+name+'</b><small>'+text+'</small>'+
+      (meta?'<small class="meta">'+meta+'</small>':'')+dock+'</span>'+button+'</div>';
+    const cost=sk=>'CD '+sk.cd+'s · '+sk.mp+' '+say('nội lực','MP');
+    const crown=()=>'<h3>'+say('Võ công Thiên Vương','Heavenly king arts')+'</h3>'+heaven.map((sk,k)=>{
+      const i=k+4,r=rank(i),kind=sk.power?say('Chủ động','Active'):sk.time?say('Hỗ trợ tổ đội','Party buff'):say('Bị động','Passive');
+      const hits=(sk.hits?sk.hits+' × ':'')+Math.round(sk.power*(1+.05*(Math.max(1,r)-1))*100)+'% ATK · ';
+      return card('k'+k,sk.level,sk.name[lang]+' '+r+'/'+sk.max,kind+' · Lv.'+sk.level,deeds[k](Math.max(1,r)),
+        sk.cd?(sk.power?hits:'')+cost(sk):'',up(i),'',keys(i));
+    }).join('');
     if(tab!==3)return head+skills.map((sk,i)=>
       '<div class="row">'+icon(skillIcon(shown,i))+'<span><b>'+(i?sk.name[lang]:schools[tab].attack[lang])+' '+rank(i)+'/5</b><small>'+
         (i?(lang?['','Piercing wave','Lotus area attack','Dragon area attack']:['','Kiếm khí xuyên địch','Liên hoa diện rộng','Long khí diện rộng'])[i]:schools[tab].name[lang])+
-        ' · '+bonus(i)+'</small><small>'+sk.cd+'s · '+sk.mp+' MP</small></span>'+up(i)+'</div>').join('')+foot;
+        ' · '+bonus(i)+'</small><small>'+sk.cd+'s · '+sk.mp+' MP</small>'+keys(i)+'</span>'+up(i)+'</div>').join('')+(tab===1?crown():'')+foot;
 
-    const card=(pic,level,name,tag,text,meta,button='',cls='')=>
-      '<div class="tech '+cls+(me.level<level?' shut':'')+'">'+icon(pic)+'<span><small class="tag">'+tag+'</small><b>'+name+'</b><small>'+text+'</small>'+
-      (meta?'<small class="meta">'+meta+'</small>':'')+'</span>'+button+'</div>';
-    const cost=sk=>'CD '+sk.cd+'s · '+sk.mp+' '+say('nội lực','MP');
     const lock=level=>me.level<level?say('Chưa mở','Locked')+' · Lv.'+level:say('Đã mở','Unlocked');
     const own=[
       say('Đâm thương lửa hình rồng, quét kẻ địch trước mặt.','A dragon of fire that sweeps the foes ahead.'),
       say('Sóng lửa trồi lên theo đường thẳng, đẩy lùi quái thường. Bậc 5: tỏa ra 5 luồng lửa.','Flames erupt in a line and push back lesser foes. Rank 5: five lines of fire.'),
       say('Sen lửa nở quanh người. Bạn và đồng đội ở gần +12% công trong 6 giây.','A lotus of fire around you. You and nearby allies gain 12% attack for 6 seconds.')];
-    const role=[say('[1] Chủ lực','[1] Main'),say('[Q] Chủ động','[Q] Active'),say('[E] Tổ đội','[E] Party')];
+    const role=[say('Chủ lực','Main'),say('Chủ động','Active'),say('Tổ đội','Party')];
     const list=embers.map((sk,i)=>card('f'+i,sk.level,sk.name[lang]+' '+rank(i)+'/5',role[i]+' · Lv.'+sk.level,own[i],
-      bonus(i)+' · '+cost(sk),up(i)));
+      bonus(i)+' · '+cost(sk),up(i),'',keys(i)));
     const form=(sk,i)=>{
       const on=(me.form===1?1:0)===i;
       return card('f'+(3+i),sk.level,sk.name[lang]+' '+rank(3)+'/5',(i?say('Đơn thể','Single target'):say('Quần công','Area'))+' · '+cost(sk),
         i?say('Ngọn thương lửa giáng vào một mục tiêu. Giảm 20% kháng hỏa và thiêu đốt 4 giây.','One huge spear of fire on a single foe. Cuts fire resistance by 20% and burns for 4 seconds.'):
           say('Biển lửa quanh mục tiêu. Giảm 18% kháng hỏa và thiêu đốt 4 giây.','A field of fire around the target. Cuts fire resistance by 18% and burns for 4 seconds.'),
-        Math.round(sk.power*(1+.18*(rank(3)-1))*100)+'% ATK · [R]',
-        '<div class="pair">'+action('form:'+i,on?say('Đang chọn','Chosen'):say('Chọn','Choose'),on,on||!mine||!town)+(on?up(3):'')+'</div>',on?'on':'');
+        Math.round(sk.power*(1+.18*(rank(3)-1))*100)+'% ATK',
+        '<div class="pair">'+action('form:'+i,on?say('Đang chọn','Chosen'):say('Chọn','Choose'),on,on||!mine||!town)+(on?up(3):'')+'</div>',on?'on':'',on?keys(3):'');
     };
     return head+list.join('')+
       card('f5',bloom.level,bloom.name[lang],say('Kỹ năng cấp ','Level ')+bloom.level+say('',' skill')+' · '+lock(bloom.level),
@@ -255,7 +285,7 @@
       card('f6',reaver.level,reaver.name[lang],say('Trấn phái · Nội tại','Signature · Passive')+' · '+lock(reaver.level),
         say('Hút hồn kẻ địch: hồi sinh lực bằng 4% sát thương gây ra.','Drains the soul: heals you for 4% of the damage you deal.'),'')+
       '<h3>'+say('Tuyệt học cấp ','Level ')+forms[0].level+say(' · 2 hình thái',' ultimate · 2 forms')+'</h3>'+forms.map(form).join('')+
-      '<small>'+say('Chọn một hình thái cho phím R. Chỉ đổi trong làng.','Choose one form for the R key. Change it in the village.')+'</small>'+foot;
+      '<small>'+say('Chọn một hình thái để dùng. Chỉ đổi trong làng.','Choose the form to use. Change it in the village.')+'</small>'+foot;
   }
   function panel(id) {
     release();
@@ -424,6 +454,10 @@
         panel('skills');break;
       case 'form':case 'equip':case 'sell':case 'rank':case 'forge':case 'buy':
         send(id,{i});break;
+      case 'bind': {
+        const [skill,slot]=arg.split('-').map(Number);
+        send('bind',{i:skill,slot});break;
+      }
       case 'dev':send('dev',{what:arg});break;
       case 'lang':
         lang=1-lang;write('vankiem.lang',lang);log=[];setupHUD();panel('options');welcome();break;
@@ -444,7 +478,7 @@
       default:
         if(/^s[0-3]$/.test(id)) {
           const k=Number(id[1]);
-          if(k===0&&me.focus===null&&!me.manual) {
+          if(k===0&&me.focus===null&&!me.manual&&skillOf(me,bindsOf(me)[0]).power) {
             const target=nearest(me,enemies.filter(m=>m.hp>0&&dist(me,m)<110));
             if(target){send('target',{i:target.id});break}
           }

@@ -1,5 +1,5 @@
 (() => {
-  const {art,ground,pen,surface,rail,propSprite,props,npcs,monsters,objective,river,dist,rng,bounds,clamp,aura}=VK;
+  const {art,ground,pen,surface,rail,propSprite,props,npcs,monsters,objective,river,dist,rng,bounds,clamp,aura,king}=VK;
   const tau=2*Math.PI;
   const round=Math.round;
   function ring(g,x,y,rx,ry,c,w=1,start=0,end=tau) {
@@ -195,14 +195,16 @@
       return this.hits.find(t=>Math.abs(t.x-point.x)<20&&point.y<t.y+7&&point.y>t.y-t.h);
     }
     event(e) {
-      const duration={cast:.35,damage:.8,level:1.1,strike:.3,heal:.75,walk:.55,lotus:4,burst:.6}[e.type];
+      const duration={cast:.35,damage:.8,level:1.1,strike:.3,heal:.75,walk:.55,lotus:4,burst:.6,ward:1.2}[e.type];
       const flames=e.type==='cast'&&e.school===3;
       // `spear` marks a lunge. Its pose always lasts .32 s, the flames may last longer.
-      const spear=flames||e.type==='cast'&&e.i===0&&e.school===1;
+      const royal=e.type==='cast'&&e.school===1&&e.i>=4,skill=royal&&VK.heaven[e.i-4];
+      const spear=flames||e.type==='cast'&&e.i===0&&e.school===1||royal&&!!skill.power;
       if(e.type==='cast')this.headings.set(e.id,art.heading(e.angle));
       // From the cast itself, because teammates' buffs are not sent in co-op.
       if(flames&&e.i===2)this.blessed.set(e.id,performance.now()/1000+5.5);
-      if(duration)this.effects.push({...e,spear,start:performance.now()/1000,duration:flames?[.32,.9,2,e.form===1?1.6:2.3][e.i]:spear?.32:duration});
+      if(duration)this.effects.push({...e,spear,start:performance.now()/1000,royal,flurry:skill?.every,pose:skill?.hits*skill?.every||.32,
+        duration:royal?king.lasts[e.i-4]:flames?[.32,.9,2,e.form===1?1.6:2.3][e.i]:spear?.32:duration});
     }
     label(x,y,text,color='#fff1ce',size=13) {
       const u=this.ui;
@@ -218,6 +220,7 @@
       for(const e of this.effects){
         const {x,y,type}=e;
         if(type==='cast'&&e.school===3&&e.i===1)continue;
+        if(e.royal){king[below?'ground':'draw'](g,t,e);continue}
         if(below!==(type==='lotus'||type==='burst'||type==='cast'&&e.school===3&&e.i===2||ultimate(e)))continue;
         if(ultimate(e)) {
           if(e.form!==1)crater(g,t,e);
@@ -233,6 +236,7 @@
           continue;
         }
         const f=clamp((t-e.start)/e.duration,0,1);
+        if(type==='ward'){king.bell(g,t,x,y,f);continue}
         if(type==='damage') {
           this.ui.globalAlpha=Math.min(1,(1-f)*3);
           this.label(x+Math.sin(e.start*3)*6,y-34-f*25,(e.player?'−':'')+e.amount+(e.crit?'!':''),
@@ -378,7 +382,7 @@
             oval(x,y,rad,rad,'#fd331947');ring(g,x,y,rad,rad,'#ff8850',1.5);
           }
           const cast=(costume==='spear'||costume==='flame')&&
-            this.effects.findLast(e=>e.spear&&e.id===u.id&&t<e.start+.32);
+            this.effects.findLast(e=>e.spear&&e.id===u.id&&t<e.start+e.pose);
           // The flame spear warrior burns like a god for 6 s after casting Burning lotus.
           // The aura flares up in .2 s and dies down over the last half second.
           const was=this.auras.get(u.id)||0;
@@ -386,8 +390,9 @@
           if(!monster)this.auras.set(u.id,divine);
           const seed=divine?[...String(u.id)].reduce((n,c)=>(n*31+c.charCodeAt())%97,0):0;
           if(divine)aura.back(g,t,x,y,seed,divine);
-          art.figure(g,costume,u,t,x,y,cast&&{angle:cast.angle,f:clamp((t-cast.start)/.32,0,1)},this.headings.get(u.id),divine);
+          art.figure(g,costume,u,t,x,y,cast&&{angle:cast.angle,f:cast.flurry?.22+.54*((t-cast.start)/cast.flurry%1):clamp((t-cast.start)/.32,0,1)},this.headings.get(u.id),divine);
           if(divine)aura.front(g,t,x,y,seed,divine);
+          if(!monster)king.buffs(g,t,x,y,u);
           if(u.burn>0)for(let i=0;i<4;i++) {
             const rise=(t*1.6+i*.27)%1;
             blaze(g,x+Math.sin(i*2.4)*(boss?15:8),y-2-rise*h*.55,-Math.PI/2+Math.sin(t*9+i)*.25,(boss?17:11)*(1-rise*.6),3);

@@ -207,3 +207,7 @@ h2{font-size:22px;color:var(--gold);margin:0}
 #body .tech.evolved{margin-left:22px;border-color:#b9852f}
 #body .tech.on{border-color:#ffb35c;box-shadow:inset 0 0 12px #ff7a2a40}
 #body .tech .pair{display:flex;flex-direction:column;gap:6px;flex:none}
+/* Keys a skill can sit on. */
+#body .keys{display:flex;gap:4px;margin-top:6px}
+#body .keys button{min-width:32px;padding:4px 0;font-size:12px;line-height:1.3}
+@media(max-width:600px){#body .keys button{min-width:38px;padding:7px 0}}

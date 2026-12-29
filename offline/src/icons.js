@@ -41,7 +41,30 @@
     if(/^f[0-6]$/.test(id)) {
       box(0,0,32,32,'#1d0b0b');glow(16,17,20,'#a02a12');
     }
+    // Heavenly spear skills: gold on night blue.
+    const beam=(x,y,u,v,w=2)=>{line(x,y,u,v,'#a8641a',w+2);line(x,y,u,v,'#ffd84f',w);line(x,y,u,v,white,1);box(u-1,v-1,3,3,white)};
+    const bolt=(x,y,s=1)=>poly([x+4*s,y,x-4*s,y+11*s,x,y+11*s,x-4*s,y+21*s,x+6*s,y+8*s,x+1*s,y+8*s],'#ffe98a');
+    const halo=(r,c,w=2)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.arc(16,16,r,0,7);g.stroke()};
+    if(/^k\d+$/.test(id)) {
+      box(0,0,32,32,'#0c1530');glow(16,16,20,'#3357a8');
+    }
     switch(id) {
+      case 'k0':beam(4,26,27,13);beam(4,28,18,4);break;
+      case 'k1':halo(12,gold);lance(5,28,23,9);break;
+      case 'k2':for(const y of [9,15,21])line(1,y+6,12,y,'#5de4ee',2);beam(8,24,27,7,3);
+        for(const [u,v] of [[24,2],[30,5],[30,13]])box(u,v,2,2,white);break;
+      case 'k3':oval(16,20,11,5,'#2c7d72');oval(16,18,8,4,'#54cdb4');poly([16,26,5,14,8,8,13,8,16,12,19,8,24,8,27,14],'#e2483a');box(10,11,3,3,'#ffb0a0');break;
+      case 'k4':oval(9,23,7,7,'#d98a1c');oval(9,23,5,5,gold);beam(10,22,28,20);beam(10,22,25,8);beam(10,22,12,3);break;
+      case 'k5':halo(13,gold,3);bolt(15,5);break;
+      case 'k6':box(9,5,2,24,gold);poly([11,5,27,8,23,13,27,18,11,17],'#e2483a');for(const y of [8,11,14])box(13,y,8,1,'#ffe98a');box(16,8,2,7,'#ffe98a');oval(10,4,2,2,white);break;
+      case 'k7':for(let i=0;i<8;i++){const a=i*.7854;line(16+Math.cos(a)*7,16+Math.sin(a)*7,16+Math.cos(a)*13,16+Math.sin(a)*13,gold,2)}
+        oval(16,16,6,6,'#d98a1c');oval(16,16,4,4,white);break;
+      case 'k8':oval(22,9,7,7,'#f1ecd0');oval(25,7,6,6,'#0f1b3c');for(let i=0;i<4;i++)beam(2+i*5,29,9+i*6,15+i%2*3,1);
+        for(const [u,v] of [[5,5],[10,10],[4,14]]){box(u,v-1,1,3,white);box(u-1,v,3,1,white)}break;
+      case 'k9':for(let i=0;i<8;i++){const a=i*.7854;beam(16+Math.cos(a)*3,16+Math.sin(a)*3,16+Math.cos(a)*13,16+Math.sin(a)*13,1)}
+        oval(16,16,4,4,'#c22a2a');break;
+      case 'k10':halo(13,'#5de4ee');bolt(9,4,.9);bolt(23,8,.9);beam(5,28,18,10);break;
+      case 'k11':halo(13,'#4a7fd8',2);oval(16,16,9,9,'#2f8f86');oval(16,16,8,8,'#7fe0c4');oval(14,13,3,2,white);oval(16,16,3,3,'#12305c');for(let i=0;i<8;i++){const a=i*.7854;box(15+Math.cos(a)*13,15+Math.sin(a)*13,3,3,i%2?'#9fd4ff':white)}break;
       case 'f0':
         for(let i=0;i<22;i++){const x=4+i,y=27-i+Math.sin(i*.75)*5;box(x-1,y-1,5,5,i%3?'#e8481a':'#8e1c10');box(x,y,3,3,'#ff9b2b')}
         lance(4,28,24,8);break;
@@ -118,7 +141,7 @@
     if(!data.has(id))data.set(id,icon(id).toDataURL());
     return data.get(id);
   }
-  // The icon in each action slot depends on the discipline, and on the chosen form.
-  const skillIcon=(p,i)=>p.school===3?'f'+(i===3&&p.form===1?4:i):i?'s'+i:['s0','spear','staff'][p.school];
+  // The icon of a skill depends on the discipline, and on the chosen form.
+  const skillIcon=(p,i)=>p.school===1&&i>=4?'k'+(i-4):p.school===3?'f'+(i===3&&p.form===1?4:i):i?'s'+i:['s0','spear','staff'][p.school];
   Object.assign(VK,{icon,iconURL,skillIcon});
 })();

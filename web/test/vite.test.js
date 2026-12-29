@@ -86,3 +86,21 @@ test('both spear heroes turn to all eight directions and mirror only the missing
     assert.equal(column({}),0);
   });
 });
+
+test('heavenly skill effects draw at every age, even a moment before the cast',()=>{
+  require('../../offline/src/game.js');require('../../offline/src/paint.js');
+  require('../../offline/src/aura.js');require('../../offline/src/king.js');
+  let marks=0;
+  const g=new Proxy({},{set:()=>true,get:(_,key)=>key==='createRadialGradient'
+    ?(...a)=>{assert.ok(a.every(Number.isFinite)&&a[5]>=0);return {addColorStop(){}}}
+    :(...a)=>{marks++;for(const n of a)if(typeof n==='number')assert.ok(Number.isFinite(n),key);
+      if(key==='ellipse')assert.ok(a[2]>=0&&a[3]>=0,'negative radius')}});
+  VK.heaven.forEach((skill,k)=>{
+    if(!VK.castable(1,k+4))return;
+    const duration=VK.king.lasts[k],e={i:k+4,x:0,y:0,angle:1,start:10,duration,tx:40,ty:9,marks:[[30,4]]};
+    assert.ok(duration>0,skill.name[1]);marks=0;
+    for(const t of [9.97,10,10.05,10+duration/2,10+duration]){VK.king.ground(g,t,e);VK.king.draw(g,t,e)}
+    assert.ok(marks>50,skill.name[1]);
+  });
+  for(const t of [0,.5,1])VK.king.bell(g,t,0,0,t);
+});

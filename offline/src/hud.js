@@ -1,7 +1,7 @@
 // Desktop lacquer panels. Each drawn control has a real HTML button with
 // identical bounds. Compact screens use the responsive HTML layout directly.
 (() => {
-  const {surface,pen,icon,skillIcon,stats,skillOf,schools,need,zone,quests}=VK;
+  const {surface,pen,icon,skillIcon,stats,skillOf,bindsOf,cap,schools,need,zone,quests}=VK;
   const cache=new Map();
   const ivory='#fff0cd',gold='#ffda80',brass='#be9456',shade='#100c0b';
   const slots=['s0','s1','s2','s3','potion','auto'];
@@ -93,7 +93,7 @@
     label(schools[p.school].name[lang],x+66,y+43,12,'#e4cfb5','left',118);
     label(String(p.coins),x+242,y+43,12,ivory,'right',69);
     badge('coin',x+Math.max(145,221-String(p.coins).length*8),y+35,15);
-    const xp=need(p.level),value=p.level===30?xp:p.xp;
+    const xp=need(p.level),value=p.level===cap?xp:p.xp;
     meter(x+14,y+59,p.hp,s.hp,Math.ceil(p.hp)+' / '+s.hp,['#952921','#db5242']);
     meter(x+14,y+77,p.mp,s.mp,Math.ceil(p.mp)+' / '+s.mp,['#273e86','#4a76c6']);
     meter(x+14,y+95,value,xp,'EXP '+value+' / '+xp+'   ('+Math.floor(100*value/xp)+'%)',['#946524','#efb842']);
@@ -127,13 +127,13 @@
     });
     [x,y]=pos.s0;plaque(x-13,y-11,358,72);
     slots.forEach((id,i)=>{
-      const [x,y,a,b]=pos[id],isSkill=i<4,locked=isSkill&&p.level<skillOf(p,i).level;
-      const cd=isSkill?p.cd[i]:i===4?p.potionCD:0;
+      const [x,y,a,b]=pos[id],isSkill=i<4,bound=bindsOf(p)[i],locked=isSkill&&p.level<skillOf(p,bound).level;
+      const cd=isSkill?p.cd[bound]:i===4?p.potionCD:0;
       trim(x-1,y-1,a+2,a+2,['#6c4b29','#211912']);
-      badge(isSkill?skillIcon(p,i):id,x,y,a);
+      badge(isSkill?skillIcon(p,bound):id,x,y,a);
       if(locked||cd>0){
         box(x,y,a,b,locked?'#0b0a0be0':'#0c070599');
-        label(locked?'Lv.'+skillOf(p,i).level:cd.toFixed(1),x+a/2,y+29,12,locked?'#c1a991':ivory,'center');
+        label(locked?'Lv.'+skillOf(p,bound).level:cd.toFixed(1),x+a/2,y+29,12,locked?'#c1a991':ivory,'center');
       }
       smallTag(x-1,y-2,17,['1','Q','E','R','H','Z'][i]);
       if(i===4)smallTag(x+28,y+33,22,p.potions,ivory);
