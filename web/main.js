@@ -23,4 +23,6 @@ import './sheets.js';
 import '../offline/src/icons.js';
 import '../offline/src/view.js';
 import '../offline/src/hud.js';
-import './client.js';
+// The training ground is for `npm run dev` alone: a build holds none of it.
+if(import.meta.env.MODE==='dev')await import('./dev.js');
+await import('./client.js');

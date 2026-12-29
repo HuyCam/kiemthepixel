@@ -143,4 +143,5 @@
     }
   }
   Object.assign(VK,{ground,rail,left,top});
+  Object.assign(VK.maps.ferry,{ground,left,top});
 })();

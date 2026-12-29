@@ -7,12 +7,15 @@
 | File | Role |
 | --- | --- |
 | `web/index.html` | The page: canvases `world`, `labels`, `trim`, `radar`, and HUD buttons |
-| `web/main.js` | Imports everything in the required order |
+| `web/main.js` | Imports everything in the required order; in dev mode also `web/dev.js` |
+| `web/dev.js`, `web/training.js`, `web/training.css` | Dev mode only: loads the training ground, and its panel |
 | `web/sheets.js` | Imports the PNG files and sets `VK.sheets` (id → URL) |
 | `web/client.js` | Start-up, main loop, input, HTML panels, translation, sound, local storage |
 | `offline/style.css` | All styles |
 | `offline/src/world.js` | Map shape, roads, water, props, villagers, spawn points, walkability, `path`, `visible`. Creates the global `VK` |
 | `offline/src/game.js` | All rules and numbers: skills, combat, enemies, quests, gear, saves. No DOM |
+| `offline/src/maps/training.js` | Dev mode only: the map and ground of Sân Luyện |
+| `offline/src/siege/catalog.js`, `training.js` | Dev mode only: everything that can be spawned; the commands and scenes of the training ground |
 | `offline/src/paint.js` | `surface` (new canvas) and `pen` (`box`, `line`, `oval`, `poly`, `glow`…) |
 | `offline/src/terrain.js` | Paints the ground once |
 | `offline/src/scenery.js` | `propSprite`: walls and camp fires, the props without sheet art |
@@ -33,7 +36,7 @@
 
 Each file is a closure that adds its exports to one global, `VK`. Most files read what they need from `VK` when they load, so the import order in `web/main.js` matters:
 
-`world → game → paint → terrain → scenery → atlas → aura → flame → king → dragon → sword → sects/registry → sects/* → sheets → icons → view → hud → client`
+`world → game → paint → terrain → scenery → atlas → aura → flame → king → dragon → sword → sects/registry → sects/* → sheets → icons → view → hud → (dev mode: maps/training → siege/catalog → siege/training → web/training) → client`
 
 A new drawing file goes after `atlas.js` and before `view.js`. Tests load the same files with `require`, in the same order.
 
@@ -117,8 +120,12 @@ Storage belongs to one address, so ports 8080 and 8081 have separate heroes. The
 
 ## Map
 
+`VK.makeMap(def)` builds a map object of any size with `bounds`, `start`, `props`, `spawns`, `npcs`, `open`, `visible`, `path`, `zone` and two questions: `peaceful(x, y)` (no fighting, discipline may change) and `heals(x, y)`. `new Game(seed, map)` and `new View(…, map)` take one; the default is `VK.maps.ferry`. The rules never read a map from a global. `VK.open`, `VK.path` and the like still exist and mean the ferry. The rest of this section describes the ferry.
+
+Enemies are found by id with `game.foe(id)`, never by their place in the list. `game.spawn(kind, {x, y}, extra)` adds one and `game.remove(id)` takes one away. Reach is measured to a foe's edge with `VK.gap(a, m)`, by the `body` radius of its type. The flags `immune` and `large` in `monsters` replace checks for the boss.
+
 The playable area is x −416 to 1120, y −352 to 352. y grows downwards. `zone(x, y)` returns `town`, `grove`, `camp` or `shrine`. `open` says whether a point can be walked on, `visible` whether a straight line is free, and `path` finds a route on an 8-unit grid. Props with a width block both movement and attacks. Placement uses seeded random numbers: adding a prop early in `world.js` can change the seeds, and so the look, of all later ones.
 
 ## Dev mode
 
-`npm run dev` sets `game.cheats` and gives the Oni King 52,500 health. The skills panel (**K**) gains buttons for points, levels, a reset and no cooldowns. `npm start` and builds refuse these commands.
+`npm run dev` sets `game.cheats` and opens the training ground, which neither reads nor writes `vankiem.solo.v1`; saved scenes are in `vankiem.dev.scenes`. Dev commands that `game.js` does not know go to `VK.training.command`. **A new unit appears in the panel by being added to `catalog.js`.** With `?map=ferry` the present game opens, and the Oni King has 52,500 health there. The skills panel (**K**) gains buttons for points, levels, a reset and no cooldowns. `npm start` and builds refuse these commands.

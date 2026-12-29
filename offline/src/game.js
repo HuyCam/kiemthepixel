@@ -1,6 +1,6 @@
 // Deterministic 20 Hz simulation. There are no DOM or transport dependencies here.
 (() => {
-  const {clamp,dist,rng,open,path,visible,npcs,spawns,bounds}=VK;
+  const {clamp,dist,rng}=VK;
   const skills=[
     {name:['Thanh Phong','Wind slash'],cd:.55,mp:0,level:1,reach:39,power:1},
     {name:['Lưu Tinh','Star pierce'],cd:3,mp:12,level:1,reach:122,power:1.85},
@@ -200,11 +200,21 @@
   const quests=[
     ['elder',1],['fox',4],['smith',1],['rogue',5],['boss',1],['elder',1],['any',10]
   ];
+  // `body` is the radius a hero's reach is measured to. `immune` types cannot be stunned, pushed
+  // or pulled, `large` ones are drawn big. A foe notices at `sight`, walks up to `stand`, strikes
+  // within `blow` (every third time within `burst`) and rises after `respawn` seconds. `drop` is
+  // the tier of its gear (none: no loot and no quest progress), `sure` that it always leaves some.
   const monsters={
-    fox:{name:['Hồ Ly','Mist fox'],hp:80,atk:8,speed:41,xp:26,coins:9,level:1},
-    rogue:{name:['Hắc Y','Brigand'],hp:170,atk:16,speed:49,xp:43,coins:15,level:3},
-    boss:{name:['Quỷ Vương','Oni King'],hp:1050,atk:27,speed:36,xp:220,coins:84,level:6}
+    fox:{name:['Hồ Ly','Mist fox'],hp:80,atk:8,speed:41,xp:26,coins:9,level:1,body:0,sight:66,stand:21,blow:32,respawn:12,drop:1},
+    rogue:{name:['Hắc Y','Brigand'],hp:170,atk:16,speed:49,xp:43,coins:15,level:3,body:0,sight:66,stand:21,blow:32,respawn:12,drop:2},
+    boss:{name:['Quỷ Vương','Oni King'],hp:1050,atk:27,speed:36,xp:220,coins:84,level:6,body:0,sight:120,stand:32,blow:44,burst:74,respawn:30,drop:4,sure:true,immune:true,large:true},
+    dummy:{name:['Hình Nhân','Training dummy'],hp:1000,atk:0,speed:0,xp:0,coins:0,level:1,body:0,respawn:12,behavior:'dummy'}
   };
+  const typeOf=m=>monsters[m.kind];
+  const topOf=m=>m.max??typeOf(m).hp;
+  const bodyOf=m=>typeOf(m).body||0;
+  // Distance from `a` to the edge of foe `m`: what every reach of a hero is measured against.
+  const gap=(a,m)=>Math.max(0,dist(a,m)-bodyOf(m));
   // Dev mode gives Quỷ Vương 50 times the health, to try skills on.
   const toughen=()=>{monsters.boss.hp=52500};
   const nearest=(a,arr)=>arr.reduce((v,b)=>!v||dist(a,b)<dist(a,v)?b:v,null);
@@ -273,8 +283,9 @@
     }
     return next;
   }
-  function load(data) {
+  function load(data,map=VK.maps.ferry) {
     const p = newHero();
+    p.x=map.start.x;p.y=map.start.y;
     if(!data)return p;
     data=refit(data);
     const validItem=i=>i && Number.isInteger(i.slot)&&i.slot>=0&&i.slot<=2&&
@@ -302,29 +313,31 @@
       schools[s]&&Array.isArray(b)&&b.length===4&&
       b.every((i,k)=>i===null?s==='1'||!!sects[s]:b.indexOf(i)===k&&castable(Number(s),i)&&(layout(Number(s)).includes(i)||rankOf({...rest,school:Number(s)},i)>0))));
     Object.assign(p,save(rest));
-    if(!open(p.x,p.y)){p.x=0;p.y=0}
+    if(!map.open(p.x,p.y)){p.x=map.start.x;p.y=map.start.y}
     p.name=clean(p.name,16)||'Lăng Vân';
     return p;
   }
-  function objective(p,enemies) {
-    const kind=quests[p.quest][0];
-    return npcs.find(n=>n.id===kind) || nearest(p,enemies.filter(m=>m.hp>0&&(kind==='any'||m.kind===kind))) ||
-      nearest(p,enemies.filter(m=>kind==='any'||m.kind===kind));
+  // Where the quest leads on this map, or null where there is nothing to lead to.
+  function objective(p,enemies,map=VK.maps.ferry) {
+    if(!map.quests)return null;
+    const kind=quests[p.quest][0],wanted=m=>kind==='any'?!!typeOf(m).drop:m.kind===kind;
+    return map.npcs.find(n=>n.id===kind) || nearest(p,enemies.filter(m=>m.hp>0&&wanted(m))) ||
+      nearest(p,enemies.filter(wanted));
   }
-  function stride(unit,dx,dy) {
+  function stride(map,unit,dx,dy) {
     const n=Math.ceil(Math.hypot(dx,dy)/2);
     for(let i=0;i<n;i++) {
       const x=unit.x+dx/n,y=unit.y+dy/n;
-      if(open(x,y)){unit.x=x;unit.y=y}
-      else if(open(x,unit.y))unit.x=x;
-      else if(open(unit.x,y))unit.y=y;
+      if(map.open(x,y)){unit.x=x;unit.y=y}
+      else if(map.open(x,unit.y))unit.x=x;
+      else if(map.open(unit.x,y))unit.y=y;
       else break;
     }
     if(Math.abs(dx)>.01)unit.face=Math.sign(dx);
   }
-  function follow(unit,target,speed) {
+  function follow(map,unit,target,speed) {
     const f=Math.min(1,speed/(dist(unit,target)||1));
-    stride(unit,(target.x-unit.x)*f,(target.y-unit.y)*f);
+    stride(map,unit,(target.x-unit.x)*f,(target.y-unit.y)*f);
   }
   function stop(p) {
     p.route=[];p.focus=null;p.auto=false;p.manual=null;p.seeking=false;p.pending=null;
@@ -341,17 +354,67 @@
   const reach=(p,i)=>i===0?schools[p.school].range:skillOf(p,i).reach*spanOf(p,skillOf(p,i));
   const dt=.05;
   class Game {
-    constructor(seed=Date.now()) {
+    constructor(seed=Date.now(),map=VK.maps.ferry) {
       this.random=rng(seed);
+      this.map=map;
       this.players=[];
-      this.enemies=spawns.map((s,id)=>({...s,id,hp:monsters[s.kind].hp,face:-1,cd:0,respawn:0,charge:0,hit:0}));
+      this.enemies=[];
+      this.nextId=0;
+      for(const {x,y,kind,...extra} of map.spawns)this.spawn(kind,{x,y},extra);
+      this.loot=[];
+      this.lootId=0;
+      this.frozen=false;
+      this.stepping=false;
       this.events=[];
       this.lotuses=[];
       this.cheats=false;
       this.tick=0;
     }
+    foe(id) {
+      return this.enemies.find(m=>m.id===id);
+    }
+    // Ids are never given out twice, so whatever remembers one cannot take a newcomer for it.
+    spawn(kind,{x,y},extra={}) {
+      const m={x,y,kind,id:this.nextId++,hp:extra.max??monsters[kind].hp,face:-1,cd:0,respawn:0,charge:0,hit:0,home:{x,y,kind},...extra};
+      this.enemies.push(m);
+      return m;
+    }
+    remove(id) {
+      const m=this.foe(id);
+      if(!m)return;
+      // As good as dead at once; during a step the list is only cut at its end.
+      m.hp=0;m.once=true;
+      for(const p of this.players) {
+        if(p.focus===id){p.focus=null;p.route=[];p.pending=null}
+        if(p.effigy?.target===id)p.effigy.target=null;
+      }
+      if(!this.stepping)this.sweep();
+    }
+    // Takes out the dead that do not rise again, keeping the array itself.
+    sweep() {
+      const list=this.enemies;
+      let n=0;
+      for(const m of list)if(!(m.once&&m.hp<=0))list[n++]=m;
+      list.length=n;
+    }
+    drop(thing) {
+      const lying={...thing,id:this.lootId++};
+      this.loot.push(lying);
+      return lying;
+    }
+    // A hero picks up what lies at their feet. Gear stays there while the bag is full.
+    gather(p) {
+      for(let n=0;n<this.loot.length;n++) {
+        const thing=this.loot[n],{x,y,slot,tier,plus=0,give}=thing;
+        if(dist(p,thing)>16||!give&&p.bag.length>=24)continue;
+        if(give)p[give]+=thing.n;
+        else p.bag.push({slot,tier,plus});
+        this.loot.splice(n--,1);
+        this.event('loot',{x,y,...(give?{give,n:thing.n}:{slot,tier,plus})},p.id);
+      }
+    }
     add(id,data) {
-      const p=Object.assign({form:0,elixirs:0,heaven:heaven.map(()=>0),palms:palms.map(()=>0),swords:swords.map(()=>0),binds:{}},load(data),{id,blaze:0,queued:null,face:1,cd:Array(ids).fill(0),
+      const p=Object.assign({form:0,elixirs:0,heaven:heaven.map(()=>0),palms:palms.map(()=>0),swords:swords.map(()=>0),binds:{}},load(data,this.map),{id,blaze:0,queued:null,face:1,cd:Array(ids).fill(0),
         zeal:0,zealRank:0,march:0,marchRank:0,ward:0,wardRank:0,mendCD:0,chain:null,hosts:[],dragons:[],eager:false,potionCD:0,elixirCD:0,recallCD:0,hit:0,attack:0,rest:0,
         halo:0,haloRank:0,haloNext:0,veil:0,veilRank:0,iceCD:0,acts:[],effigy:null,shade:0});
       p.arts=Object.fromEntries(Object.values(sects).map(s=>[s.key,artsOf(p,s)]));
@@ -391,36 +454,42 @@
       if(p.seeking)stop(p);
     }
     kill(m,killer) {
-      m.hp=0;m.respawn=m.kind==='boss'?30:12;m.charge=0;
+      const def=typeOf(m);
+      m.hp=0;m.respawn=def.respawn??12;m.charge=0;
       // A kill from hiding keeps the hero hidden a little longer.
       const hide=killer?.veil>0&&sects[10].skills[2];
       if(hide)killer.veil=Math.min(hide.most,killer.veil+hide.extend);
       for(const p of this.players) {
         // Whoever rises from this spot later is not the one the effigy was made for.
         if(p.effigy?.target===m.id)p.effigy.target=null;
-        if(dist(m,p)>190 || p.x<270)continue;
-        const def=monsters[m.kind];
-        p.kills++;
-        this.grant(p,def.xp,def.coins);
-        this.progress(p,m.kind);
-        if(this.random()<.22)p.potions++;
-        if(m.kind==='boss'||p.kills%3===0||this.random()<.25) {
-          const slot=Math.floor(this.random()*3);
-          const tier=Math.min(5,({fox:1,rogue:2,boss:4})[m.kind]+(this.random()<.4?1:0));
-          const kept=item(p,slot,tier);
-          this.event('drop',{slot,tier,kept},p.id);
+        if(gap(p,m)>190 || this.map.peaceful(p.x,p.y))continue;
+        // A dummy gives nothing and counts for nothing.
+        if(def.drop) {
+          p.kills++;
+          this.grant(p,def.xp,def.coins);
+          if(this.map.quests)this.progress(p,m.kind);
+          if(this.random()<.22)p.potions++;
+          if(def.sure||p.kills%3===0||this.random()<.25) {
+            const slot=Math.floor(this.random()*3);
+            const tier=Math.min(5,def.drop+(this.random()<.4?1:0));
+            const kept=item(p,slot,tier);
+            this.event('drop',{slot,tier,kept},p.id);
+          }
         }
         if(p.focus===m.id){p.focus=null;p.route=[];p.pending=null}
       }
     }
     // Every wound a hero deals goes through here, including burns and explosions.
-    hurt(p,m,amount,crit=false,kind) {
+    // `via` names what did it (a skill id or an effect), for the training ground's measures.
+    hurt(p,m,amount,crit=false,kind,via=kind) {
       const fire=p.school===3;
       if(fire&&m.sear>0)amount=Math.round(amount*(1+m.searBy));
       m.hp-=amount;m.hit=.17;m.aggro=p.id;
-      this.event('damage',{x:m.x,y:m.y,amount,crit,...(kind&&{kind})});
+      this.event('damage',{x:m.x,y:m.y,amount,crit,...(kind&&{kind}),...(this.cheats&&{foe:m.id,via})});
+      // An endless foe has taken the whole blow, and stands whole again instead of falling.
+      if(m.endless&&m.hp<=0)m.hp=topOf(m);
       if(fire) {
-        for(const z of this.lotuses)if(z.owner===p.id&&dist(z,m)<=z.r)z.harm[m.id]=(z.harm[m.id]||0)+amount;
+        for(const z of this.lotuses)if(z.owner===p.id&&gap(z,m)<=z.r)z.harm[m.id]=(z.harm[m.id]||0)+amount;
         if(p.level>=reaver.level&&p.hp>0)p.hp=Math.min(stats(p).hp,p.hp+amount*reaver.drain);
       }
       // Heavenly battle aura: a hit may restore 2% of maximum health, twice a second at most.
@@ -432,7 +501,7 @@
       // The straw effigy: part of every wound dealt near it is felt again by the one it stands for.
       // An echo is never echoed, and nothing is sent from the village.
       const doll=p.effigy;
-      if(doll&&kind!=='echo'&&p.x>=270&&dist(m,doll)<=doll.radius) {
+      if(doll&&kind!=='echo'&&!this.map.peaceful(p.x,p.y)&&gap(doll,m)<=doll.radius) {
         const cursed=this.enemies.find(o=>o.id===doll.target&&o.hp>0);
         if(cursed)this.hurt(p,cursed,Math.max(1,Math.round(amount*doll.share)),false,'echo');
       }
@@ -441,9 +510,9 @@
     might(p) {
       return (p.blaze>0?1.12:1)*(p.zeal>0?1+gift.zeal(p.zealRank):1)*(p.halo>0?1+gift.halo(p.haloRank):1)*(p.veil>0?1+gift.veil(p.veilRank):1);
     }
-    strike(p,m,power) {
+    strike(p,m,power,via) {
       const s=stats(p),crit=this.random()*100<s.crit+(p.zeal>0?gift.zealCrit(p.zealRank):0);
-      this.hurt(p,m,Math.round(s.atk*this.might(p)*power*(crit?1.8:1)*(.9+.2*this.random())),crit);
+      this.hurt(p,m,Math.round(s.atk*this.might(p)*power*(crit?1.8:1)*(.9+.2*this.random())),crit,undefined,via);
       // Hidden dragon: a hit may set the foe alight. It never replaces another hero's fire.
       const kindle=gift.kindle(trained(p,3));
       if(kindle&&m.hp>0&&!(m.burn>0&&m.burnBy!==p.id)&&this.random()<kindle) {
@@ -452,10 +521,11 @@
       }
       // Wudang nine suns: a hit may stun. The foe then has a rest, and the Oni King is immune.
       const jolt=gift.jolt(honed(p,3));
-      if(jolt&&m.hp>0&&m.kind!=='boss'&&!(m.dazed>0)&&this.random()<jolt){m.stun=swords[3].stun;m.dazed=swords[3].rest}
+      if(jolt&&m.hp>0&&!typeOf(m).immune&&!(m.dazed>0)&&this.random()<jolt){m.stun=swords[3].stun;m.dazed=swords[3].rest}
     }
     // Wounds a hero takes, from foe `m` if there is one.
     wound(p,amount,m) {
+      if(p.immortal)return;
       const dodge=gift.dodge(trained(p,3)),repel=gift.repel(trained(p,7));
       if(dodge&&this.random()<dodge){this.event('dodge',{x:p.x,y:p.y});return}
       if(p.march>0)amount*=1-gift.march(p.marchRank);
@@ -468,14 +538,14 @@
       this.event('damage',{x:p.x,y:p.y,amount,player:true});
       if(p.hp<=0) {
         p.queued=p.chain=null;p.hosts=[];p.dragons=[];this.lapse(p);
-        stop(p);p.x=0;p.y=0;p.hp=stats(p).hp;p.mp=stats(p).mp;
+        stop(p);p.x=this.map.start.x;p.y=this.map.start.y;p.hp=stats(p).hp;p.mp=stats(p).mp;
         this.event('death',{},p.id);
       } else if(repel&&m?.hp>0&&this.random()<repel) {
         // Eighteen robe tumbles: the attacker is thrown back. The Oni King stands firm.
         this.event('repel',{x:p.x,y:p.y});
-        if(m.kind!=='boss') {
+        if(!typeOf(m).immune) {
           const a=Math.atan2(m.y-p.y,m.x-p.x);
-          stride(m,Math.cos(a)*40,Math.sin(a)*40);m.charge=0;
+          stride(this.map,m,Math.cos(a)*40,Math.sin(a)*40);m.charge=0;
         }
       } else this.shatter(p);
     }
@@ -488,9 +558,9 @@
         if(!p)continue;
         this.event('burst',{x:z.x,y:z.y,radius:z.r});
         for(const m of this.enemies) {
-          if(m.hp<=0||!z.harm[m.id]||dist(z,m)>z.r)continue;
-          this.hurt(p,m,Math.max(1,Math.round(Math.min(z.harm[m.id]*bloom.share,stats(p).atk*bloom.cap))));
-          if(m.hp>0&&m.kind!=='boss'&&!(m.dazed>0)){m.stun=bloom.stun;m.dazed=bloom.rest}
+          if(m.hp<=0||!z.harm[m.id]||gap(z,m)>z.r)continue;
+          this.hurt(p,m,Math.max(1,Math.round(Math.min(z.harm[m.id]*bloom.share,stats(p).atk*bloom.cap))),false,undefined,'burst');
+          if(m.hp>0&&!typeOf(m).immune&&!(m.dazed>0)){m.stun=bloom.stun;m.dazed=bloom.rest}
         }
       }
     }
@@ -504,7 +574,7 @@
         this.event('cast',{id:p.id,x:p.x,y:p.y,i,angle:p.face===1?0:Math.PI,school:p.school});
         return true;
       }
-      const foes=this.enemies.filter(m=>p.x>=270&&m.hp>0&&dist(m,p)<=skill.reach&&visible(p,m)).sort((a,b)=>dist(a,p)-dist(b,p));
+      const foes=this.enemies.filter(m=>!this.map.peaceful(p.x,p.y)&&m.hp>0&&gap(p,m)<=skill.reach&&this.map.visible(p,m)).sort((a,b)=>dist(a,p)-dist(b,p));
       const target=foes.find(m=>m.id===p.focus)||foes[0];
       const angle=target?Math.atan2(target.y-p.y,target.x-p.x):p.face===1?0:Math.PI;
       if(target)p.face=Math.cos(angle)>=0?1:-1;
@@ -517,15 +587,15 @@
     palm(p,i,skill,rank) {
       const power=skill.power*(1+(rank-1)*.05);
       p.cd[i]=skill.cd;p.mp-=skill.mp;p.attack=.32;p.pending=null;
-      const foes=this.enemies.filter(m=>p.x>=270&&m.hp>0&&dist(m,p)<=skill.reach&&visible(p,m)).sort((a,b)=>dist(a,p)-dist(b,p));
+      const foes=this.enemies.filter(m=>!this.map.peaceful(p.x,p.y)&&m.hp>0&&gap(p,m)<=skill.reach&&this.map.visible(p,m)).sort((a,b)=>dist(a,p)-dist(b,p));
       const target=foes.find(m=>m.id===p.focus)||foes[0];
       const angle=target?Math.atan2(target.y-p.y,target.x-p.x):p.face===1?0:Math.PI;
       if(target)p.face=Math.cos(angle)>=0?1:-1;
       const spot=target||{x:p.x+Math.cos(angle)*90,y:p.y+Math.sin(angle)*90};
       this.event('cast',{id:p.id,x:p.x,y:p.y,i,angle,school:p.school,tx:spot.x,ty:spot.y});
       if(skill.stun)for(const m of foes) {
-        this.strike(p,m,power);
-        if(m.hp>0&&m.kind!=='boss'&&!(m.dazed>0)){m.stun=gift.daze(rank)+gift.grip(trained(p,6));m.dazed=8}
+        this.strike(p,m,power,i);
+        if(m.hp>0&&!typeOf(m).immune&&!(m.dazed>0)){m.stun=gift.daze(rank)+gift.grip(trained(p,6));m.dazed=8}
       }
       else p.dragons.push({i,x:skill.area?spot.x:p.x,y:skill.area?spot.y:p.y,angle,power,age:0,landed:0,struck:{},target:target?.id});
       return true;
@@ -548,7 +618,7 @@
     // The skills of the five later sects; `use` has already checked level, mana and cooldown.
     sectSkill(p,i,skill,rank) {
       const sect=sects[p.school],k=i-sect.first,far=reach(p,i);
-      const foes=this.enemies.filter(m=>p.x>=270&&m.hp>0&&dist(m,p)<=far&&visible(p,m)).sort((a,b)=>dist(a,p)-dist(b,p));
+      const foes=this.enemies.filter(m=>!this.map.peaceful(p.x,p.y)&&m.hp>0&&gap(p,m)<=far&&this.map.visible(p,m)).sort((a,b)=>dist(a,p)-dist(b,p));
       const target=foes.find(m=>m.id===p.focus)||foes[0];
       // The effigy needs someone to stand for, and the shadow a stored charge.
       if(skill.effigy&&!target||skill.charged&&!(p.shade>0))return false;
@@ -570,8 +640,8 @@
         return true;
       }
       if(skill.effigy) {
-        if(target.kind!=='boss'){target.held=skill.hold;target.charge=0}
-        const side=target.x>=p.x?1:-1,x=[22,-22].map(d=>target.x+d*side).find(x=>open(x,target.y))??target.x;
+        if(!typeOf(target).immune){target.held=skill.hold;target.charge=0}
+        const side=target.x>=p.x?1:-1,x=[22,-22].map(d=>target.x+d*side).find(x=>this.map.open(x,target.y))??target.x;
         p.effigy={x,y:target.y,target:target.id,left:skill.effigy,share:gift.echo(rank),radius:skill.radius};
         this.tell(p,'effigy',{i,k,x,y:target.y,tx:target.x,ty:target.y,target:target.id,time:skill.effigy,hold:skill.hold,radius:skill.radius});
         return true;
@@ -583,15 +653,15 @@
         ...(fan&&{spread:[-1,.6,-.2,.2,-.6,1].map(n=>n*fan)})});
       return true;
     }
-    // Drags every foe but the Oni King to just outside the hero's body. A foe in reach is in plain
+    // Drags every foe that is not immune to just outside the hero's body. A foe in reach is in plain
     // sight, so the straight way to the hero crosses no wall.
     pull(p,i,k,skill,foes) {
       const moved=[];
       for(const m of foes) {
-        const d=dist(p,m);
-        if(m.kind==='boss'||d<=skill.pull)continue;
+        const d=dist(p,m),stay=skill.pull+bodyOf(m);
+        if(typeOf(m).immune||d<=stay)continue;
         const x0=m.x,y0=m.y;
-        stride(m,(p.x-x0)*(1-skill.pull/d),(p.y-y0)*(1-skill.pull/d));
+        stride(this.map,m,(p.x-x0)*(1-stay/d),(p.y-y0)*(1-stay/d));
         m.charge=0;
         moved.push({id:m.id,x0,y0,x:m.x,y:m.y});
       }
@@ -599,7 +669,7 @@
     }
     // What a blow of a sect skill leaves on a foe that lived through it.
     afflict(p,m,skill,angle) {
-      const s=stats(p),boss=m.kind==='boss';
+      const s=stats(p);
       if(skill.poison) {
         if(!(m.venom>0))m.venomNext=1;
         Object.assign(m,{venom:poison.time,venomBy:p.id,venomHarm:Math.round(s.atk*poison.share*(1+gives(p,'venom')))});
@@ -608,25 +678,25 @@
         if(!(m.mark>0))Object.assign(m,{markWalk:0,markWait:0,markX:m.x,markY:m.y});
         Object.assign(m,{mark:skill.mark,markBy:p.id,markHarm:Math.round(s.atk*skill.markShare),markStep:skill.markStep,markEvery:skill.markWait});
       }
-      if(boss)return;
+      if(typeOf(m).immune)return;
       if(skill.stun&&!(m.dazed>0)){m.stun=skill.stun;m.dazed=8}
-      if(skill.push){stride(m,Math.cos(angle)*skill.push,Math.sin(angle)*skill.push);m.charge=0}
+      if(skill.push){stride(this.map,m,Math.cos(angle)*skill.push,Math.sin(angle)*skill.push);m.charge=0}
       if(skill.slow){m.slow=skill.slowFor;m.slowBy=skill.slow}
     }
     // Blows of a sect skill that are still to come.
     actStep(p,a) {
       const skill=sects[p.school].skills[a.k],far=skill.reach*spanOf(p,skill);
       const done=()=>{p.acts=p.acts.filter(o=>o!==a)};
-      const seen=struck=>struck.map(m=>({id:m.id,x:m.x,y:m.y,boss:m.kind==='boss'}));
+      const seen=struck=>struck.map(m=>({id:m.id,x:m.x,y:m.y,boss:!!typeOf(m).large}));
       // Whether a foe stands on a line that starts at `from`, up to `long` and no wider than the lane.
       const along=(from,angle,long,m)=>{
-        const c=Math.cos(angle),s=Math.sin(angle),x=m.x-from.x,y=m.y-from.y,ahead=x*c+y*s;
-        return ahead>=-12&&ahead<=long&&Math.abs(y*c-x*s)<=skill.lane&&visible(from,m);
+        const c=Math.cos(angle),s=Math.sin(angle),x=m.x-from.x,y=m.y-from.y,ahead=x*c+y*s,b=bodyOf(m);
+        return ahead>=-12-b&&ahead<=long+b&&Math.abs(y*c-x*s)<=skill.lane+b&&this.map.visible(from,m);
       };
       const blow=(struck,angle)=>{
         for(const m of struck) {
           if(m.hp<=0)continue;
-          this.strike(p,m,a.power);
+          this.strike(p,m,a.power,a.i);
           if(m.hp>0)this.afflict(p,m,skill,angle);
         }
       };
@@ -635,12 +705,12 @@
         // A wave leaves from where the hero stands and flies on alone.
         if(!a.flying) {
           if(a.age<skill.delay-.001)return;
-          if(p.x<270)return done();
+          if(this.map.peaceful(p.x,p.y))return done();
           a.flying=true;a.x=p.x;a.y=p.y;
           this.tell(p,'blow',{i:a.i,k:a.k,n:0,x:a.x,y:a.y,angle:a.angle,reach:far,lane:skill.lane,pace:skill.pace,struck:[]});
         }
         const head=Math.min(far,skill.pace*(a.age-skill.delay));
-        const struck=p.x<270?[]:this.enemies.filter(m=>m.hp>0&&!a.struck[m.id]&&along(a,a.angle,head,m));
+        const struck=this.map.peaceful(p.x,p.y)?[]:this.enemies.filter(m=>m.hp>0&&!a.struck[m.id]&&along(a,a.angle,head,m));
         for(const m of struck)a.struck[m.id]=true;
         blow(struck,a.angle);
         if(head>=far)done();
@@ -649,10 +719,10 @@
       if(a.age<(skill.delay||0)+(skill.every||0)*a.landed-.001)return;
       const n=a.landed++,angle=a.angle+(a.spread?.[n]||0),area=skill.area&&skill.area*spanOf(p,skill);
       const spot=area?{x:a.x,y:a.y}:{x:p.x,y:p.y};
-      const near=skill.beam?m=>along(p,angle,far,m):area?m=>dist(m,spot)<=area:
-        m=>dist(m,p)<=far&&visible(p,m)&&(skill.cone===undefined||dist(m,p)<=12||front(p,m,angle)>=skill.cone);
+      const near=skill.beam?m=>along(p,angle,far,m):area?m=>gap(spot,m)<=area:
+        m=>gap(p,m)<=far&&this.map.visible(p,m)&&(skill.cone===undefined||gap(p,m)<=12||front(p,m,angle)>=skill.cone);
       // Nothing lands while the hero is in the village.
-      const struck=p.x<270?[]:this.enemies.filter(m=>m.hp>0&&near(m));
+      const struck=this.map.peaceful(p.x,p.y)?[]:this.enemies.filter(m=>m.hp>0&&near(m));
       this.tell(p,'blow',{i:a.i,k:a.k,n,x:spot.x,y:spot.y,angle,tx:a.x,ty:a.y,reach:far,
         ...(area&&{area}),...(skill.lane&&{lane:skill.lane}),struck:seen(struck)});
       blow(struck,angle);
@@ -670,14 +740,14 @@
     // Ice heart: a wound may burst into ice that freezes those around, at most once a second.
     shatter(p) {
       const ice=knows(p,'shatter');
-      if(!ice||p.x<270||p.iceCD>0||this.random()>=gift.shatter(ice.rank))return;
+      if(!ice||this.map.peaceful(p.x,p.y)||p.iceCD>0||this.random()>=gift.shatter(ice.rank))return;
       const {skill,k,rank}=ice;
       p.iceCD=skill.rest;
-      const struck=this.enemies.filter(m=>m.hp>0&&dist(m,p)<=skill.radius&&visible(p,m));
-      this.tell(p,'shatter',{i:sects[p.school].first+k,k,x:p.x,y:p.y,radius:skill.radius,struck:struck.map(m=>({id:m.id,x:m.x,y:m.y,boss:m.kind==='boss'}))});
+      const struck=this.enemies.filter(m=>m.hp>0&&gap(p,m)<=skill.radius&&this.map.visible(p,m));
+      this.tell(p,'shatter',{i:sects[p.school].first+k,k,x:p.x,y:p.y,radius:skill.radius,struck:struck.map(m=>({id:m.id,x:m.x,y:m.y,boss:!!typeOf(m).large}))});
       for(const m of struck) {
-        this.strike(p,m,skill.shatter*(1+(rank-1)*.05));
-        if(m.hp>0&&m.kind!=='boss'&&!(m.dazed>0)){m.frozen=skill.freeze;m.dazed=8;m.charge=0}
+        this.strike(p,m,skill.shatter*(1+(rank-1)*.05),sects[p.school].first+k);
+        if(m.hp>0&&!typeOf(m).immune&&!(m.dazed>0)){m.frozen=skill.freeze;m.dazed=8;m.charge=0}
       }
     }
     // A dragon in flight: one passes along the ground, the other falls on a spot, as swords do.
@@ -687,11 +757,11 @@
       if(skill.sweep) {
         d.x=p.x;d.y=p.y;
         if(d.age<skill.delay+skill.every*d.landed-.001)return;
-        const struck=p.x<270?[]:this.enemies.filter(m=>m.hp>0&&dist(m,p)<=skill.reach&&visible(p,m)&&(dist(m,p)<=12||front(p,m,d.angle)>=skill.sweep));
+        const struck=this.map.peaceful(p.x,p.y)?[]:this.enemies.filter(m=>m.hp>0&&gap(p,m)<=skill.reach&&this.map.visible(p,m)&&(gap(p,m)<=12||front(p,m,d.angle)>=skill.sweep));
         // The picture shows its lightning on those who were struck.
-        this.event('slash',{id:p.id,x:p.x,y:p.y,i:d.i,n:d.landed,marks:struck.map(m=>({id:m.id,x:m.x,y:m.y,boss:m.kind==='boss'}))});
+        this.event('slash',{id:p.id,x:p.x,y:p.y,i:d.i,n:d.landed,marks:struck.map(m=>({id:m.id,x:m.x,y:m.y,boss:!!typeOf(m).large}))});
         d.landed++;
-        for(const m of struck)this.strike(p,m,d.power);
+        for(const m of struck)this.strike(p,m,d.power,d.i);
         if(d.landed>=skill.hits)p.dragons=p.dragons.filter(o=>o!==d);
         return;
       }
@@ -699,8 +769,8 @@
         if(d.age<skill.delay+skill.every*d.landed-.001)return;
         d.landed++;
         // No sword falls while its master is in the village.
-        const idle=p.school===5&&p.x<270;
-        for(const m of this.enemies)if(!idle&&m.hp>0&&dist(m,d)<=skill.area)this.strike(p,m,d.power);
+        const idle=p.school===5&&this.map.peaceful(p.x,p.y);
+        for(const m of this.enemies)if(!idle&&m.hp>0&&gap(d,m)<=skill.area)this.strike(p,m,d.power,d.i);
         if(d.landed>=skill.hits)p.dragons=p.dragons.filter(o=>o!==d);
         return;
       }
@@ -708,30 +778,30 @@
         // Still coiling: it goes where the hero goes, then flies at where the target is by now.
         d.x=p.x;d.y=p.y;
         if(d.age<skill.wind-.001)return;
-        const t=this.enemies.find(m=>m.id===d.target&&m.hp>0&&dist(m,p)<=skill.reach+30);
+        const t=this.enemies.find(m=>m.id===d.target&&m.hp>0&&gap(p,m)<=skill.reach+30);
         if(t){d.angle=Math.atan2(t.y-p.y,t.x-p.x);p.face=Math.cos(d.angle)>=0?1:-1}
         d.flying=true;
         this.event('launch',{id:p.id,x:p.x,y:p.y,i:d.i,angle:d.angle,school:4});
       }
       const c=Math.cos(d.angle),s=Math.sin(d.angle),head=Math.min(skill.reach,skill.lead+skill.pace*(d.age-skill.wind));
       for(const m of this.enemies) {
-        const x=m.x-d.x,y=m.y-d.y,ahead=x*c+y*s;
-        if(m.hp<=0||d.struck[m.id]||ahead<-12||ahead>head||Math.abs(y*c-x*s)>skill.lane||!visible(d,m))continue;
-        d.struck[m.id]=true;this.strike(p,m,d.power);
+        const x=m.x-d.x,y=m.y-d.y,ahead=x*c+y*s,b=bodyOf(m);
+        if(m.hp<=0||d.struck[m.id]||ahead<-12-b||ahead>head+b||Math.abs(y*c-x*s)>skill.lane+b||!this.map.visible(d,m))continue;
+        d.struck[m.id]=true;this.strike(p,m,d.power,d.i);
       }
       if(head>=skill.reach)p.dragons=p.dragons.filter(o=>o!==d);
     }
     // A flurry lands one blow after another, wherever the hero stands by then.
     chainStep(p) {
       const c=p.chain,skill=skillOf(p,c.i);
-      if(p.school!==1||p.x<270){p.chain=null;return}
+      if(p.school!==1||this.map.peaceful(p.x,p.y)){p.chain=null;return}
       p.attack=Math.max(p.attack,.2);
       c.next-=dt;
       if(c.next>.001)return;
       c.next+=skill.every;c.left--;
       for(const m of this.enemies) {
-        if(m.hp<=0||dist(m,p)>skill.reach||!visible(p,m)||!c.around&&dist(m,p)>12&&front(p,m,c.angle)<.4)continue;
-        this.strike(p,m,c.power);
+        if(m.hp<=0||gap(p,m)>skill.reach||!this.map.visible(p,m)||!c.around&&gap(p,m)>12&&front(p,m,c.angle)<.4)continue;
+        this.strike(p,m,c.power,c.i);
       }
       if(c.left<=0)p.chain=null;
     }
@@ -741,11 +811,11 @@
       h.age+=dt;
       const run=army.map(o=>ranAt(o,h.age));
       for(const m of this.enemies) {
-        const x=m.x-h.x,y=m.y-h.y,ahead=x*c+y*s;
-        if(m.hp<=0||ahead<-12||ahead>skill.reach||Math.abs(y*c-x*s)>skill.lane||!visible(h,m))continue;
-        const passed=run.filter(r=>r>=ahead).length;
+        const x=m.x-h.x,y=m.y-h.y,ahead=x*c+y*s,b=bodyOf(m);
+        if(m.hp<=0||ahead<-12-b||ahead>skill.reach+b||Math.abs(y*c-x*s)>skill.lane+b||!this.map.visible(h,m))continue;
+        const passed=run.filter(r=>r>=ahead-b).length;
         if((h.struck[m.id]||0)>=passed)continue;
-        h.struck[m.id]=(h.struck[m.id]||0)+1;this.strike(p,m,h.power);
+        h.struck[m.id]=(h.struck[m.id]||0)+1;this.strike(p,m,h.power,first+6);
       }
       // A little longer than the last soldier needs, so every blow lands.
       if(Math.min(...run)>skill.reach+100)p.hosts=p.hosts.filter(o=>o!==h);
@@ -754,7 +824,7 @@
       const skill=skillOf(p,i),flame=p.school===3;
       if(!skill||p.cd[i]>0||p.level<skill.level||p.mp<skill.mp||p.attack>.18||p.chain)return false;
       if(i>=first){const rank=rankOf(p,i);return rank>0&&this[sects[p.school]?'sectSkill':p.school===1||skill.time?'unleash':'palm'](p,i,skill,rank)}
-      const inReach=this.enemies.filter(m=>p.x>=270&&m.hp>0&&dist(m,p)<=reach(p,i)&&visible(p,m));
+      const inReach=this.enemies.filter(m=>!this.map.peaceful(p.x,p.y)&&m.hp>0&&gap(p,m)<=reach(p,i)&&this.map.visible(p,m));
       const target=inReach.find(m=>m.id===p.focus)||nearest(p,inReach);
       const angle=target?Math.atan2(target.y-p.y,target.x-p.x):p.face===1?0:Math.PI;
       if(target)p.face=Math.cos(angle)>=0?1:-1;
@@ -780,7 +850,7 @@
           this.event('heal',{x:ally.x,y:ally.y});
         }
       }
-      const foes=skill.area&&target?this.enemies.filter(m=>m.hp>0&&dist(m,spot)<=skill.area&&visible(p,m)):inReach;
+      const foes=skill.area&&target?this.enemies.filter(m=>m.hp>0&&gap(spot,m)<=skill.area&&this.map.visible(p,m)):inReach;
       for(const m of foes) {
         if(flame&&i===3&&!skill.area&&target!==m)continue;
         if(i===0&&target!==m) {
@@ -791,17 +861,17 @@
         let push=angle;
         if(i===1&&target!==m) {
           // However many lines cross a foe, the cast hits it once.
-          const dx=m.x-p.x,dy=m.y-p.y;
+          const dx=m.x-p.x,dy=m.y-p.y,b=bodyOf(m);
           const line=lines.find(turn=>{
             const a=angle+turn;
-            return dx*Math.cos(a)+dy*Math.sin(a)>=0&&Math.abs(dx*Math.sin(a)-dy*Math.cos(a))<=(flame?34:19);
+            return dx*Math.cos(a)+dy*Math.sin(a)>=-b&&Math.abs(dx*Math.sin(a)-dy*Math.cos(a))<=(flame?34:19)+b;
           });
           if(line===undefined)continue;
           push+=line;
         }
-        this.strike(p,m,(i===0?schools[p.school].damage:skill.power)*(1+(p.ranks[i]-1)*.18));
+        this.strike(p,m,(i===0?schools[p.school].damage:skill.power)*(1+(p.ranks[i]-1)*.18),i);
         if(!flame||m.hp<=0)continue;
-        if(i===1&&m.kind!=='boss')stride(m,Math.cos(push)*22,Math.sin(push)*22);
+        if(i===1&&!typeOf(m).immune)stride(this.map,m,Math.cos(push)*22,Math.sin(push)*22);
         if(i===3)Object.assign(m,{sear:4,searBy:skill.sear,burn:4,burnNext:1,burnBy:p.id,burnHarm:Math.round(s.atk*.3)});
       }
       // Hidden fragrance: a basic attack that hits may store a shadow.
@@ -817,18 +887,18 @@
       if(p.cd[i]>0)return;
       if(skill.charged&&!(p.shade>0))return this.event('uncharged',{},p.id);
       if(p.mp<skill.mp)return this.event('mana',{},p.id);
-      const focus=this.enemies[p.focus];
-      if((skill.power||skill.effigy)&&focus?.hp>0&&dist(p,focus)>reach(p,i))p.pending=i;
-      else if(skill.effigy&&!this.enemies.some(m=>p.x>=270&&m.hp>0&&dist(p,m)<=reach(p,i)&&visible(p,m)))this.event('aimless',{},p.id);
+      const focus=this.foe(p.focus);
+      if((skill.power||skill.effigy)&&focus?.hp>0&&gap(p,focus)>reach(p,i))p.pending=i;
+      else if(skill.effigy&&!this.enemies.some(m=>!this.map.peaceful(p.x,p.y)&&m.hp>0&&gap(p,m)<=reach(p,i)&&this.map.visible(p,m)))this.event('aimless',{},p.id);
       // Pressed during a swing: cast as soon as the swing allows it.
       else if(p.attack>.18||p.chain)p.queued=i;
       else this.use(p,i);
     }
     command(p,a) {
       if(!a||!p)return;
-      const i=a.i;
-      const near=id=>dist(p,npcs.find(n=>n.id===id))<=35;
-      const routeTo=t=>{p.route=path(p,t);p.focus=t.id??null;p.repath=.6};
+      const i=a.i,map=this.map,{npcs,bounds,start}=map;
+      const near=id=>{const n=npcs.find(n=>n.id===id);return !!n&&dist(p,n)<=35};
+      const routeTo=t=>{p.route=map.path(p,t);p.focus=t.id??null;p.repath=.6};
       switch(a.type) {
         case 'walk':
           if(!Number.isFinite(a.x)||!Number.isFinite(a.y))break;
@@ -843,17 +913,22 @@
           if(t){stop(p);routeTo(t)}
           break;
         }
-        case 'guide': stop(p);p.seeking=true;routeTo(objective(p,this.enemies));break;
+        case 'guide': {
+          stop(p);
+          const t=objective(p,this.enemies,map);
+          if(t){p.seeking=true;routeTo(t)}
+          break;
+        }
         case 'auto': {
           const enabled=!p.auto;
           stop(p);p.auto=enabled;break;
         }
         case 'stop':stop(p);break;
         case 'school':
-          if(Number.isInteger(i)&&schools[i]&&p.x<270){if(i!==p.school)this.lapse(p);p.school=i;p.queued=p.pending=p.chain=null;p.hosts=[];p.dragons=[]}
+          if(Number.isInteger(i)&&schools[i]&&(map.free||map.peaceful(p.x,p.y))){if(i!==p.school)this.lapse(p);p.school=i;p.queued=p.pending=p.chain=null;p.hosts=[];p.dragons=[]}
           break;
         case 'form':
-          if((i===0||i===1)&&p.school===3&&p.x<270)p.form=i;
+          if((i===0||i===1)&&p.school===3&&(map.free||map.peaceful(p.x,p.y)))p.form=i;
           break;
         case 'bind': {
           // Puts skill `i` on a key. If another key has it, the two trade places.
@@ -887,7 +962,7 @@
           break;
         }
         case 'home':
-          if(p.recallCD<=0){stop(p);p.x=0;p.y=0;p.recallCD=15;this.event('heal',{x:0,y:0})}
+          if(p.recallCD<=0){stop(p);p.x=start.x;p.y=start.y;p.recallCD=15;this.event('heal',{x:start.x,y:start.y})}
           break;
         case 'buy':
           if(near('herbalist')&&p.coins>=12) {
@@ -919,6 +994,8 @@
         case 'dev':
           // Testing aids, refused unless the game was started in dev mode.
           if(!this.cheats)break;
+          // Anything but these five belongs to the training ground, where that is loaded.
+          if(!['points','eager','level','max','reset'].includes(a.what)){VK.training?.command(this,p,a);break}
           if(a.what==='points')p.points+=5;
           if(a.what==='eager')p.eager=!p.eager;
           if((a.what==='level'||a.what==='max')&&p.level<cap) {
@@ -954,30 +1031,31 @@
       for(const h of p.hosts)this.hostStep(p,h);
       for(const d of p.dragons)this.dragonStep(p,d);
       if(p.queued!==null&&p.attack<=.18&&!p.chain){const i=p.queued;p.queued=null;this.use(p,i)}
-      const s=stats(p);
-      p.mp=Math.min(s.mp,p.mp+dt*5);
-      if(!p.rest||p.x<270)p.hp=Math.min(s.hp,p.hp+dt*s.hp*(p.x<270 ? .09 : .02));
+      const s=stats(p),map=this.map,{npcs}=map,heals=map.heals(p.x,p.y);
+      p.mp=p.endless?s.mp:Math.min(s.mp,p.mp+dt*5);
+      if(!p.rest||heals)p.hp=Math.min(s.hp,p.hp+dt*s.hp*(heals ? .09 : .02));
       const x=p.x,y=p.y;
       const speed=168*dt;
       if(p.manual) {
         const v=p.manual,scale=speed/Math.hypot(v.x,v.y);
-        stride(p,v.x*scale,v.y*scale);
+        stride(map,p,v.x*scale,v.y*scale);
       } else {
-        let t=npcs.find(n=>n.id===p.focus)||this.enemies[p.focus];
-        if(t?.hp===0) {
+        let t=npcs.find(n=>n.id===p.focus)||this.foe(p.focus);
+        // Dead, or gone from the list.
+        if(t?.hp===0||!t&&p.focus!=null) {
           p.focus=null;t=null;p.route=[];p.pending=null;
         }
         if(!t&&(p.auto||p.seeking)) {
-          t=p.seeking?objective(p,this.enemies):nearest(p,this.enemies.filter(m=>m.hp>0));
+          t=p.seeking?objective(p,this.enemies,map):nearest(p,this.enemies.filter(m=>m.hp>0));
           if(t){p.focus=t.id;p.repath=0}
         }
         p.repath-=dt;
         const range=reach(p,p.pending??0);
-        if(t && typeof t.id==='string' && dist(p,t)<28 && visible(p,t)) {
+        if(t && typeof t.id==='string' && dist(p,t)<28 && map.visible(p,t)) {
           const before=p.quest;
           stop(p);this.progress(p,t.id);
           this.event('talk',{npc:t.id,before},p.id);
-        } else if(t && t.kind && t.hp>0 && p.x>=270 && dist(p,t)<range && visible(p,t)) {
+        } else if(t && t.kind && t.hp>0 && !map.peaceful(p.x,p.y) && gap(p,t)<range && map.visible(p,t)) {
           p.route=[];
           if((p.auto||p.seeking)&&p.hp<s.hp*.48)this.command(p,{type:'potion'});
           if((p.auto||p.seeking)&&p.mp<s.mp*.25)this.command(p,{type:'elixir'});
@@ -989,21 +1067,25 @@
           for(const i of sequence)if(this.use(p,i))break;
         } else {
           if(t && p.repath<=0){
-            p.route=path(p,t);p.repath=.6;
+            p.route=map.path(p,t);p.repath=.6;
           }
           if(p.route.length){
-            follow(p,p.route[0],speed);
+            follow(map,p,p.route[0],speed);
             if(dist(p,p.route[0])<.3)p.route.shift();
           }
         }
       }
+      // Casting this step must not leave a dent in an endless supply.
+      if(p.endless)p.mp=stats(p).mp;
+      if(this.loot.length)this.gather(p);
       p.moving=dist(p,{x,y})>.1;
     }
     enemyStep(m) {
-      const def=monsters[m.kind],home=spawns[m.id];
+      const def=monsters[m.kind],home=m.home,map=this.map;
       if(m.hp<=0) {
+        if(m.once)return;
         m.respawn-=dt;
-        if(m.respawn<=0)Object.assign(m,home,{hp:def.hp,aggro:null,cd:0,charge:0,hit:0,moving:false,
+        if(m.respawn<=0)Object.assign(m,home,{hp:topOf(m),aggro:null,cd:0,charge:0,hit:0,moving:false,
           sear:0,burn:0,stun:0,dazed:0,venom:0,venomNext:0,slow:0,mark:0,markWalk:0,markWait:0,held:0,frozen:0});
         return;
       }
@@ -1014,7 +1096,7 @@
         if(m.burnNext<=.001) {
           m.burnNext+=1;
           const p=this.players.find(p=>p.id===m.burnBy);
-          if(p)this.hurt(p,m,m.burnHarm);
+          if(p)this.hurt(p,m,m.burnHarm,false,undefined,'burn');
           if(m.hp<=0)return;
         }
       }
@@ -1039,9 +1121,13 @@
         }
       }
       if(m.stun>0||m.held>0||m.frozen>0){m.charge=0;m.moving=false;return}
-      const boss=m.kind==='boss';
+      const behavior=m.behavior??def.behavior,walks=behavior!=='hold';
+      // A dummy never moves of its own accord or strikes, and takes nobody's side.
+      if(behavior==='dummy'){m.aggro=null;m.charge=0;m.moving=false;return}
+      // A frozen field holds every foe as it is; its wounds and timers above still run.
+      if(this.frozen){m.moving=false;return}
       // The hidden cannot be seen or chosen, and a foe on their heels loses them.
-      const targets=this.players.filter(p=>p.x>=270&&!(p.veil>0)&&dist(p,home)<177);
+      const targets=this.players.filter(p=>!map.peaceful(p.x,p.y)&&!(p.veil>0)&&dist(p,home)<177);
       if(m.aggro!=null&&this.players.some(p=>p.id===m.aggro&&p.veil>0))m.aggro=null;
       const pace=def.speed*(m.slow>0?1-m.slowBy:1)*dt;
       const target=targets.find(p=>p.id===m.aggro)||nearest(m,targets);
@@ -1049,34 +1135,37 @@
       if(m.charge>0) {
         m.charge-=dt;
         if(m.charge<=0){
-          const radius=m.burst?74:boss?44:32;
+          const radius=m.burst?def.burst:def.blow??32;
           this.event('strike',{x,y,radius});
           for(const p of targets) {
             // Ice may have burst from an earlier wound and ended the blow.
-            if(m.hp<=0||dist(m,p)>radius||!visible(m,p))continue;
+            if(m.hp<=0||dist(m,p)>radius||!map.visible(m,p))continue;
             this.wound(p,Math.max(2,Math.round(def.atk*(m.burst?2:1)-stats(p).def)),m);
           }
         }
-      } else if(target && (dist(m,target)<(boss?120:66)||target.id===m.aggro) && visible(m,target)) {
+      } else if(target && (dist(m,target)<(def.sight??66)||target.id===m.aggro) && map.visible(m,target)) {
         m.aggro=target.id;m.face=target.x>x?1:-1;
-        if(dist(m,target)>(boss?32:21))follow(m,target,pace);
+        if(dist(m,target)>(def.stand??21)){if(walks)follow(map,m,target,pace)}
         else if(m.cd<=0){
-          m.burst=boss && (m.hits=(m.hits||0)+1)%3===0;
+          m.burst=!!def.burst && (m.hits=(m.hits||0)+1)%3===0;
           m.charge=m.burst?1.05:.4;m.cd=m.burst?2.3:1.4;
         }
       } else {
         m.aggro=null;
-        if(dist(m,home)>1)follow(m,home,pace);
-        if(this.tick%20===0)m.hp=Math.min(def.hp,m.hp+2);
+        if(walks&&dist(m,home)>1)follow(map,m,home,pace);
+        if(this.tick%20===0)m.hp=Math.min(topOf(m),m.hp+2);
       }
       m.moving=dist(m,{x,y})>.1;
     }
     step() {
       this.tick++;
+      this.stepping=true;
       for(const p of this.players)this.playerStep(p);
       for(const m of this.enemies)this.enemyStep(m);
       if(this.lotuses.length)this.lotusStep();
+      this.stepping=false;
+      this.sweep();
     }
   }
-  Object.assign(VK,{Game,sects,sectOf,poison,skills,schools,embers,forms,reaver,bloom,skillOf,heaven,palms,den,swords,sworn,army,ranAt,gift,cap,rankOf,topRank,castable,bindsOf,monsters,toughen,quests,newHero,save,refit,stats,gearValue,cost,sale,objective,need,nearest,dt});
+  Object.assign(VK,{Game,sects,sectOf,poison,skills,schools,embers,forms,reaver,bloom,skillOf,heaven,palms,den,swords,sworn,army,ranAt,gift,cap,rankOf,topRank,castable,bindsOf,monsters,toughen,quests,newHero,save,refit,stats,gearValue,cost,sale,objective,need,nearest,gap,topOf,dt});
 })();

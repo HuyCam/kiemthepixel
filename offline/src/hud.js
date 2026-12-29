@@ -1,7 +1,7 @@
 // Desktop lacquer panels. Each drawn control has a real HTML button with
 // identical bounds. Compact screens use the responsive HTML layout directly.
 (() => {
-  const {surface,pen,icon,skillIcon,stats,skillOf,bindsOf,cap,schools,need,zone,quests}=VK;
+  const {surface,pen,icon,skillIcon,stats,skillOf,bindsOf,cap,schools,need,quests}=VK;
   const cache=new Map();
   const ivory='#fff0cd',gold='#ffda80',brass='#be9456',shade='#100c0b';
   const slots=['s0','s1','s2','s3','potion','elixir','auto'];
@@ -52,7 +52,7 @@
     return cache.get(key);
   }
   function hud(g,pos,p,ctx) {
-    const {lang,log,tasks,chapters,zones,hover,radar,tracking}=ctx;
+    const {lang,log,tasks,chapters,zones,hover,radar,tracking,place=VK.maps.ferry}=ctx;
     const {box,trim}=pen(g);
     const w=g.canvas.width,h=g.canvas.height;
     g.clearRect(0,0,w,h);
@@ -108,11 +108,11 @@
     smallTag(x+a-33,y+51,19,'J');
 
     [x,y,a,b]=pos.location;
-    const region=zone(p.x,p.y);
+    const region=place.zone(p.x,p.y),safe=place.peaceful(p.x,p.y);
     plaque(x,y,a,b);
-    label(zones[region][lang],x+a/2,y+19,15,gold,'center',a-46);
-    label(region==='town'?(lang?'Safe zone':'Khu an toàn'):(lang?'Combat zone':'Vùng chiến đấu'),
-      x+a/2,y+36,11,region==='town'?'#9ee0ad':'#ffac87','center');
+    label(zones[region]?.[lang]??'',x+a/2,y+19,15,gold,'center',a-46);
+    label(safe?(lang?'Safe zone':'Khu an toàn'):(lang?'Combat zone':'Vùng chiến đấu'),
+      x+a/2,y+36,11,safe?'#9ee0ad':'#ffac87','center');
 
     // Inventory shortcuts.
     [x,y]=pos.bag;plaque(x-9,y-9,233,72);
@@ -173,7 +173,7 @@
       poly([-5,-57,0,-74,0,-54],'#ffe09e');g.rotate(Math.PI/2);
     }
     g.restore();
-    smallTag(cx-47,y+154,94,coords(p.x,416)+'  ,  '+coords(p.y,352));
+    smallTag(cx-47,y+154,94,coords(p.x,-place.bounds.left)+'  ,  '+coords(p.y,-place.bounds.top));
     if(hover&&pos[hover]){
       const [l,t,r,b]=pos[hover];
       if(hover!=='mini'){box(l+2,t+2,r-4,b-4,'#ffda7711');trim(l+1,t+1,r-2,b-2,['#ecce80'])}

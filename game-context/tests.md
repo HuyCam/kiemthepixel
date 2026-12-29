@@ -21,6 +21,10 @@ node --test --test-name-pattern="golden army" offline/test/game.test.js
 | --- | --- | --- |
 | `offline/test/game.test.js` | Rules of the current game | `offline/src/world.js`, `game.js`, `hud.js` |
 | `offline/test/sects.test.js` | Rules of the five later sects and their saves | `offline/src/world.js`, `game.js` |
+| `offline/test/maps.test.js` | Any map, enemies that come and go, bodies, loot | `offline/src/world.js`, `game.js` |
+| `offline/test/training.test.js` | Catalog, spawning, scenes, the training hero | The same, and the three training files |
+| `web/test/view.test.js` | Drawing other maps, dummies, loot, overlays | The drawing files with a fake canvas |
+| `web/test/training.test.js` | Panel helpers; builds contain no training code | Vite |
 | `web/test/vite.test.js` | The Vite server, sheets, hero directions, effects, skill cards | A real Vite server on a free port, and the drawing files with a fake canvas |
 | `test/game.test.js` | Rules of the original edition | `src/world.js`, `src/game.js` |
 | `test/host.test.js` | `server.js` serves only its public files | `server.js` |

@@ -115,77 +115,94 @@
     if(shore(x,y)<-6)add('lotus',x,y);
   props.sort((a,b)=>a.y-b.y);
 
-  // Keyboard motion and pathfinding both use the same walkability test.
-  const cell = 8, cols=(bounds.right-bounds.left)/cell+1, rows=(bounds.bottom-bounds.top)/cell+1;
-  const buckets = new Map();
-  for (const p of props.filter(o=>o.w)) {
-    for(let i=Math.floor((p.x-p.w-6)/32);i<=Math.floor((p.x+p.w+6)/32);i++)
-      for(let j=Math.floor((p.y-p.h-6)/32);j<=Math.floor((p.y+6)/32);j++) {
-        const key = i+j*256;
-        if(!buckets.has(key)) buckets.set(key,[]);
-        buckets.get(key).push(p);
-      }
-  }
-  function open(x,y) {
-    if (x<bounds.left || x>bounds.right || y<bounds.top || y>bounds.bottom) return false;
-    if (!bridge(x,y) && shore(x,y)<4) return false;
-    if (x>=136 && x<=268 && Math.abs(Math.abs(y)-31)<4) return false;
-    const near = buckets.get(Math.floor(x/32)+Math.floor(y/32)*256);
-    return !near || !near.some(p=>Math.abs(x-p.x)<p.w+4 && y>p.y-p.h-3 && y<p.y+4);
-  }
-  const at = (i,j) => i+j*cols;
-  const point = id=>({x:bounds.left+id%cols*cell,y:bounds.top+Math.floor(id/cols)*cell});
-  const count = cols*rows;
-  const edges = Array.from({length:count},()=>[]);
-  const walkable = Array.from({length:count},(_,id)=>{const p=point(id);return open(p.x,p.y)});
-  function visible(a,b) {
-    const n=Math.ceil(dist(a,b)/2);
-    for(let i=1;i<=n;i++)if(!open(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n))return false;
-    return true;
-  }
-  for(let id=0;id<count;id++){
-    if(!walkable[id])continue;
-    for(const delta of [1,cols,cols+1,cols-1]) {
-      const to=id+delta;
-      if(walkable[to] && dist(point(id),point(to))<12 && visible(point(id),point(to))){
-        edges[id].push(to);edges[to].push(id);
-      }
+  // Keyboard motion and pathfinding both use the same walkability test. Every map is built
+  // here: the def names its bounds and what stands on it; `land(x,y)` may forbid ground.
+  const cell = 8;
+  function makeMap(def) {
+    const map = {quests:true, free:false, start:{x:0,y:0}, props:[], spawns:[], npcs:[],
+      peaceful:()=>false, heals:()=>false, zone:()=>def.id, ...def};
+    const {bounds, land} = map;
+    const cols=Math.floor((bounds.right-bounds.left)/cell)+1, rows=Math.floor((bounds.bottom-bounds.top)/cell)+1;
+    const buckets = new Map();
+    for (const p of map.props.filter(o=>o.w)) {
+      for(let i=Math.floor((p.x-p.w-6)/32);i<=Math.floor((p.x+p.w+6)/32);i++)
+        for(let j=Math.floor((p.y-p.h-6)/32);j<=Math.floor((p.y+6)/32);j++) {
+          const key = i+j*65536;
+          if(!buckets.has(key)) buckets.set(key,[]);
+          buckets.get(key).push(p);
+        }
     }
-  }
-  // BFS finds a reachable endpoint even if the click lands on a roof or lake.
-  const queue = new Int32Array(count), prev = new Int32Array(count);
-  function path(a,b) {
-    if(visible(a,b))return [{x:b.x,y:b.y}];
-    const origin=at(Math.round((a.x-bounds.left)/cell),Math.round((a.y-bounds.top)/cell));
-    prev.fill(-1);
-    let end=0, best=-1, min=Infinity;
-    for(const d of [0,1,-1,cols,-cols,cols+1,cols-1,1-cols,-1-cols]) {
-      const id=origin+d;
-      if(walkable[id] && dist(a,point(id))<=12 && visible(a,point(id))) {
-        prev[id]=id;queue[end++]=id;
+    function open(x,y) {
+      if (x<bounds.left || x>bounds.right || y<bounds.top || y>bounds.bottom) return false;
+      if (land && !land(x,y)) return false;
+      const near = buckets.get(Math.floor(x/32)+Math.floor(y/32)*65536);
+      return !near || !near.some(p=>Math.abs(x-p.x)<p.w+4 && y>p.y-p.h-3 && y<p.y+4);
+    }
+    const at = (i,j) => i+j*cols;
+    const point = id=>({x:bounds.left+id%cols*cell,y:bounds.top+Math.floor(id/cols)*cell});
+    const count = cols*rows;
+    function visible(a,b) {
+      const n=Math.ceil(dist(a,b)/2);
+      for(let i=1;i<=n;i++)if(!open(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n))return false;
+      return true;
+    }
+    // The graph is built at the first route that needs it, so extra maps do not slow the start.
+    let edges, walkable, queue, prev;
+    function build() {
+      edges = Array.from({length:count},()=>[]);
+      walkable = Array.from({length:count},(_,id)=>{const p=point(id);return open(p.x,p.y)});
+      queue = new Int32Array(count); prev = new Int32Array(count);
+      for(let id=0;id<count;id++){
+        if(!walkable[id])continue;
+        for(const delta of [1,cols,cols+1,cols-1]) {
+          const to=id+delta;
+          if(walkable[to] && dist(point(id),point(to))<12 && visible(point(id),point(to))){
+            edges[id].push(to);edges[to].push(id);
+          }
+        }
       }
     }
-    for(let i=0;i<end;i++){
-      const id=queue[i], distance=dist(point(id),b);
-      if(distance<min){min=distance;best=id}
-      if(min<=cell*.71)break;
-      for(const k of edges[id])if(prev[k]===-1){prev[k]=id;queue[end++]=k}
+    // BFS finds a reachable endpoint even if the click lands on a roof or lake.
+    function path(a,b) {
+      if(visible(a,b))return [{x:b.x,y:b.y}];
+      if(!edges)build();
+      const origin=at(Math.round((a.x-bounds.left)/cell),Math.round((a.y-bounds.top)/cell));
+      prev.fill(-1);
+      let end=0, best=-1, min=Infinity;
+      for(const d of [0,1,-1,cols,-cols,cols+1,cols-1,1-cols,-1-cols]) {
+        const id=origin+d;
+        if(walkable[id] && dist(a,point(id))<=12 && visible(a,point(id))) {
+          prev[id]=id;queue[end++]=id;
+        }
+      }
+      for(let i=0;i<end;i++){
+        const id=queue[i], distance=dist(point(id),b);
+        if(distance<min){min=distance;best=id}
+        if(min<=cell*.71)break;
+        for(const k of edges[id])if(prev[k]===-1){prev[k]=id;queue[end++]=k}
+      }
+      if(best<0)return [];
+      const nodes=[];
+      if(min<12 && visible(point(best),b)) nodes.push({x:b.x,y:b.y});
+      for(let k=best;;k=prev[k]) {
+        nodes.push(point(k));
+        if(prev[k]===k)break;
+      }
+      const result=[];
+      let from=a;
+      while(nodes.length) {
+        let i=nodes.length-1;
+        while(i>0 && visible(from,nodes[i-1]))i--;
+        from=nodes[i];result.push(from);nodes.length=i;
+      }
+      return result;
     }
-    if(best<0)return [];
-    const nodes=[];
-    if(min<12 && visible(point(best),b)) nodes.push({x:b.x,y:b.y});
-    for(let k=best;;k=prev[k]) {
-      nodes.push(point(k));
-      if(prev[k]===k)break;
-    }
-    const result=[];
-    let from=a;
-    while(nodes.length) {
-      let i=nodes.length-1;
-      while(i>0 && visible(from,nodes[i-1]))i--;
-      from=nodes[i];result.push(from);nodes.length=i;
-    }
-    return result;
+    return Object.assign(map,{open,visible,path});
   }
-  globalThis.VK = {bounds,clamp,dist,rng,river,shore,bridge,trail,road,zone,npcs,spawns,props,open,path,visible};
+  const ferry = makeMap({id:'ferry', bounds, props, spawns, npcs, zone, river:true,
+    peaceful:x=>x<270, heals:x=>x<270,
+    // The river, the bridge over it and the bridge's rails.
+    land:(x,y)=>(bridge(x,y) || shore(x,y)>=4) && !(x>=136 && x<=268 && Math.abs(Math.abs(y)-31)<4)});
+  globalThis.VK = {bounds,clamp,dist,rng,river,shore,bridge,trail,road,zone,npcs,spawns,props,
+    open:ferry.open,path:ferry.path,visible:ferry.visible,makeMap,maps:{ferry}};
 })();

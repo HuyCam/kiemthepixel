@@ -64,8 +64,9 @@ If a sheet changes size, update `regions`, both documents and any size in the te
 
 1. Add it to `monsters` in `game.js`, and its place to `spawns` in `world.js`. Add spawn points at the **end**: an enemy's id is its position, and the kind is chosen by index there. A new spawn point also keeps random trees and rocks away from it, which can change the scenery.
 2. Add its picture to `regions` and its height to `pose` in `atlas.js`.
-3. Set its loot tier in `kill`. Check code that treats `boss` specially.
-4. Run the reachability test.
+3. Give its type the numbers beside the others in `monsters` (`sight`, `stand`, `blow`, `respawn`, `drop`, `body`) and, if it needs them, the flags `immune` and `large`.
+4. Add an entry to `offline/src/siege/catalog.js`, so it can be spawned in the training ground.
+5. Run the reachability test.
 
 ## Add a saved value
 

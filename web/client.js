@@ -1,7 +1,7 @@
 // Input, HUD, menus and saves.
 (() => {
   'use strict';
-  const {Game,View,sects,skills,schools,embers,forms,reaver,bloom,heaven,palms,den,swords,sworn,gift,cap,skillOf,rankOf,topRank,castable,bindsOf,skillIcon,npcs,stats,cost,sale,gearValue,quests,need,zone,nearest,dist,iconURL}=VK;
+  const {Game,View,sects,skills,schools,embers,forms,reaver,bloom,heaven,palms,den,swords,sworn,gift,cap,skillOf,rankOf,topRank,castable,bindsOf,skillIcon,monsters,stats,cost,sale,gearValue,quests,need,nearest,dist,iconURL}=VK;
   const $=s=>document.querySelector(s);
   const escape=text=>String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   const key='vankiem.solo.v1';
@@ -13,9 +13,18 @@
   }
   // Set by `npm run dev`, never by `npm start` or a production build.
   const dev=import.meta.env.MODE==='dev';
-  if(dev)VK.toughen();
-  const solo=new Game(),hero=solo.add('solo',read(key));
+  // On the training ground (dev.js, `?map=ferry` leaves it) the hero is a spare one: the save
+  // is neither read nor written. `words` are what the screens say differently there.
+  const tools=dev?VK.trainingTools:null,address=tools?.address(location.search);
+  const training=address?.map==='training',words=training?tools.words:null;
+  if(dev&&!training)VK.toughen();
+  const solo=training?new Game(address.seed,VK.maps.training):new Game();
+  const hero=solo.add('solo',training?VK.training.hero():read(key));
+  // The dev clock. Elsewhere it stays at speed 1 and never pauses.
+  const clock={speed:1,paused:false,steps:0};
+  let drawer=null;
   solo.cheats=dev;
+  const place=solo.map,npcs=place.npcs??[];
   let lang=read('vankiem.lang')===1?1:0,sound=!!read('vankiem.sfx');
   const me=hero,enemies=solo.enemies;
   let view,screen='',lastNpc=null,log=[],audio=null,warned=false;
@@ -23,7 +32,7 @@
   const say=(vi,en)=>lang?en:vi;
   const icon=(id,cls='')=>'<img class="'+cls+'" src="'+iconURL(id)+'" alt="">';
   const money=n=>icon('coin','coin')+' '+n;
-  const zones={
+  const zones=place.zones??{
     town:['Bến Hoa Đăng','Lantern Ferry'],grove:['Rừng Trúc','Bamboo Grove'],
     camp:['Đồi Xích Sa','Red Hills'],shrine:['Điện U Minh','Hollow Shrine']
   };
@@ -66,6 +75,7 @@
       log.slice(-2).map(s=>'<span>'+escape(s)+'</span>').join('');
   }
   function store() {
+    if(training)return;
     if(!write(key,VK.save(hero))&&!warned){
       warned=true;toast(say('Không lưu được trò chơi','Storage unavailable. Progress is temporary.'));
     }
@@ -82,6 +92,7 @@
   }
   function handle(e) {
     view.event(e);
+    drawer?.event(e);
     const own=e.id===me.id;
     if(['cast','heal','strike','drop','level','forge'].includes(e.type)&&(!e.x||dist(me,e)<220))effect(e.type);
     switch(e.type) {
@@ -90,9 +101,15 @@
       case 'reward':note('+'+e.xp+' EXP   ·   +'+e.coins+say(' bạc',' silver'));break;
       case 'quest':note(say('Hoàn thành • ','Complete • ')+chapters[e.old][lang],true);break;
       case 'drop':note((e.kept?say('Nhặt được ','Found '):say('Túi đầy • Đã bán ','Bag full • Sold '))+gearName(e.slot)+' '+tierNames[e.tier-1][lang],true);break;
-      case 'death':close();note(say('Trọng thương • Đã về bến','Wounded • Returned to the village'),true);break;
+      case 'death':close();note(say(...words?.death??['Trọng thương • Đã về bến','Wounded • Returned to the village']),true);break;
       case 'locked':toast(say('Mở ở cấp ','Unlocks at level ')+e.level);break;
       case 'unlearned':toast(say('Chưa học chiêu này • Bấm K','Not learned yet • Press K'));break;
+      case 'loot': {
+        const what=e.give==='potions'?say('bình sinh lực','healing potion'):e.give==='elixirs'?say('bình nội lực','mana potion'):
+          e.give==='coins'?say('bạc','silver'):gearName(e.slot)+' '+tierNames[e.tier-1][lang]+(e.plus?' +'+e.plus:'');
+        note(say('Nhặt được ','Picked up ')+(e.give?e.n+' ':'')+what,true);break;
+      }
+      case 'refused':toast(e.why[lang]);break;
       case 'uncharged':toast(say('Chưa có Sơ Ảnh • Đánh trúng bằng kiếm khí để tích','No Sparse Shadow stored • Land a sword beam to store one'));break;
       case 'aimless':toast(say('Không có mục tiêu trong tầm','No target in reach'));break;
       case 'mana':toast(say('Không đủ nội lực','Not enough energy'));break;
@@ -118,7 +135,7 @@
     }
   }
   function hud() {
-    const s=stats(me),q=me.quest,region=zone(me.x,me.y);
+    const s=stats(me),q=me.quest,region=place.zone(me.x,me.y),safe=place.peaceful(me.x,me.y);
     const binds=bindsOf(me),style=me.school+'/'+(me.form||0)+'/'+binds;
     if($('#hero').dataset.school!==style) {
       $('#hero').dataset.school=style;
@@ -139,12 +156,12 @@
     meter('.red',me.hp,s.hp);meter('.cyan',me.mp,s.mp);meter('.xp',me.level===cap?need(cap):me.xp,need(me.level));
     text('#chapter',chapters[q][lang]);text('#task',tasks[q][lang]);
     text('#counter',quests[q][1]>1?me.count+'/'+quests[q][1]:'');
-    const boss=enemies.find(e=>e.kind==='boss');
+    const boss=enemies.find(e=>monsters[e.kind].large);
     text('#track',q===4&&boss?.hp===0?say('Hồi sinh sau ','Respawns in ')+Math.ceil(boss.respawn)+'s':
       me.seeking?say('■  Dừng tìm đường','■  Stop tracking'):say('➤  Tự tìm đường','➤  Track quest'));
-    text('#zone',zones[region][lang]);text('#safety',(region==='town'?say('Khu an toàn','Safe zone'):say('Vùng chiến đấu','Combat zone')));
-    $('#safety').style.color=region==='town'?'var(--jade)':'#ffac7b';
-    text('#coords',Math.round((me.x+416)/8)+' , '+Math.round((me.y+352)/8));
+    text('#zone',zones[region]?.[lang]??'');text('#safety',(safe?say('Khu an toàn','Safe zone'):say('Vùng chiến đấu','Combat zone')));
+    $('#safety').style.color=safe?'var(--jade)':'#ffac7b';
+    text('#coords',Math.round((me.x-place.bounds.left)/8)+' , '+Math.round((me.y-place.bounds.top)/8));
     for(let i=0;i<4;i++){
       const el=$('#s'+i),cd=me.cd[binds[i]]||0,level=skillOf(me,binds[i])?.level||0,locked=level>me.level;
       el.classList.toggle('locked',locked);
@@ -161,8 +178,10 @@
     $('#potion em').hidden=me.potionCD<=0;text('#potion em',Math.ceil(me.potionCD));
     text('#bag b',me.bag.length||'');text('#skills b',me.points?'+'+me.points:'');
     if(regions)VK.hud($('#trim').getContext('2d'),regions,me,{
-      lang,log,tasks,chapters,zones,radar:$('#radar'),hover,tracking:$('#track').textContent
+      lang,log,tasks,chapters,zones,place,radar:$('#radar'),hover,tracking:$('#track').textContent
     });
+    // No quest box here: take its drawing, shadow and all, off the frame.
+    if(regions&&training){const [x,y,w,h]=regions.journal;$('#trim').getContext('2d').clearRect(x-9,y-7,w+18,h+18)}
     if(screen==='map')view.map($('#atlas').getContext('2d'),me,enemies,true);
   }
   function setupHUD() {
@@ -233,7 +252,7 @@
   ];
   // Skills panel: one tab per discipline. The flame spear lists every technique as a card.
   function arts() {
-    const mine=tab===me.school,town=me.x<270,shown={...me,school:tab},rank=i=>rankOf(shown,i);
+    const mine=tab===me.school,town=place.free||place.peaceful(me.x,me.y),shown={...me,school:tab},rank=i=>rankOf(shown,i);
     // Four small buttons put a skill on a key; the lit one is where it sits now.
     const keys=i=>{
       if(!castable(tab,i))return '';
@@ -248,8 +267,8 @@
     };
     const head='<div class="buttons tabs">'+schools.map((school,i)=>action('school:'+i,school.name[lang],tab===i)).join('')+'</div>'+
       '<p></p><p>'+schools[tab].description[lang]+'</p><small>'+
-      (mine?say('Đang dùng. Chỉ đổi môn phái trong làng, giữ nguyên trang bị và cấp chiêu.','In use. Switch in the village; gear and skill ranks are kept.'):
-        say('Chỉ đang xem. Về làng rồi chọn lại thẻ này để sử dụng.','Viewing only. Return to the village and pick this tab again to use it.'))+
+      (mine?say(...words?.school??['Đang dùng. Chỉ đổi môn phái trong làng, giữ nguyên trang bị và cấp chiêu.','In use. Switch in the village; gear and skill ranks are kept.']):
+        say(...words?.viewing??['Chỉ đang xem. Về làng rồi chọn lại thẻ này để sử dụng.','Viewing only. Return to the village and pick this tab again to use it.']))+
       '</small><h3>'+say('Chiêu thức','Techniques')+'</h3><p>'+say('Điểm tiềm năng','Skill points')+' • '+me.points+'</p><small>'+say('Bấm 1, Q, E hoặc R dưới mỗi chiêu để gán phím. Đánh thường dùng chiêu ở phím 1 trước.','Press 1, Q, E or R under a skill to put it on that key. Attacks lead with the skill on key 1.')+'</small>'+
       (dev?'<div class="buttons">'+action('dev:points',say('DEV: +5 điểm','DEV: +5 points'))+action('dev:level',say('DEV: +5 cấp','DEV: +5 levels'),false,me.level>=cap)+
         action('dev:max',say('DEV: Cấp '+cap,'DEV: Level '+cap),false,me.level>=cap)+
@@ -305,7 +324,7 @@
       card('f6',reaver.level,reaver.name[lang],say('Trấn phái · Nội tại','Signature · Passive')+' · '+lock(reaver.level),
         say('Hút hồn kẻ địch: hồi sinh lực bằng 4% sát thương gây ra.','Drains the soul: heals you for 4% of the damage you deal.'),'')+
       '<h3>'+say('Tuyệt học cấp ','Level ')+forms[0].level+say(' · 2 hình thái',' ultimate · 2 forms')+'</h3>'+forms.map(form).join('')+
-      '<small>'+say('Chọn một hình thái để dùng. Chỉ đổi trong làng.','Choose the form to use. Change it in the village.')+'</small>'+foot;
+      '<small>'+say(...words?.form??['Chọn một hình thái để dùng. Chỉ đổi trong làng.','Choose the form to use. Change it in the village.'])+'</small>'+foot;
   }
   function panel(id) {
     release();
@@ -323,7 +342,7 @@
           '<h3>'+say('Trang bị','Equipped')+'</h3>'+current+
           '<h3>'+say('Túi đồ','Bag')+' · '+me.bag.length+'/24</h3>'+
           (me.bag.length?me.bag.map((it,i)=>equipment(it,i,'bag')).join(''):'<small>'+say('Đánh quái để nhặt trang bị.','Defeat enemies to collect gear.')+'</small>')+
-          '<div class="buttons">'+action('visit:smith',say('Tìm thợ rèn','Visit smith'))+action('visit:herbalist',say('Mua thuốc','Visit herbalist'))+'</div>');
+          (training?'':'<div class="buttons">'+action('visit:smith',say('Tìm thợ rèn','Visit smith'))+action('visit:herbalist',say('Mua thuốc','Visit herbalist'))+'</div>'));
         break;
       case 'skills':
         show(say('Võ học','Martial arts'),arts());
@@ -346,22 +365,26 @@
         show(n.name[lang],html+'<div class="buttons">'+action('guide',tasks[me.quest][lang]+' →',true)+action('close',say('Tạm biệt','Leave'))+'</div>');
         break;
       }
-      case 'map':
-        show(say('Bản đồ','World map'),'<p>'+say('Chạm để di chuyển. Vòng vàng đánh dấu mục tiêu.','Tap to travel. The gold ring marks your objective.')+'</p><canvas id="atlas" width="768" height="352"></canvas>'+
-          '<div class="buttons">'+Object.keys(zones).map((z,i)=>action('place:'+i,zones[z][lang])).join('')+'</div>'+
-          '<div class="buttons">'+action('guide',tasks[me.quest][lang],true)+'</div>',true);
+      case 'map': {
+        const {left,right,top,bottom}=place.bounds;
+        show(say('Bản đồ','World map'),'<p>'+say(...words?.map??['Chạm để di chuyển. Vòng vàng đánh dấu mục tiêu.','Tap to travel. The gold ring marks your objective.'])+'</p><canvas id="atlas" width="768" height="'+Math.round(768*(bottom-top)/(right-left))+'"></canvas>'+
+          // The shortcuts lead to places of the ferry only.
+          (place===VK.maps.ferry?'<div class="buttons">'+Object.keys(zones).map((z,i)=>action('place:'+i,zones[z][lang])).join('')+'</div>':'')+
+          (training?'':'<div class="buttons">'+action('guide',tasks[me.quest][lang],true)+'</div>'),true);
         hud();
         break;
+      }
       case 'options':
-        show('Vân Kiếm', '<p>'+say('Hành trình tại Bến Hoa Đăng','A journey from Lantern Ferry')+'</p>'+
+        show('Vân Kiếm', '<p>'+say(...words?.place??['Hành trình tại Bến Hoa Đăng','A journey from Lantern Ferry'])+'</p>'+
           '<form id="rename"><input maxlength="16" required aria-label="Name" value="'+escape(me.name)+'"><button>'+say('Đổi tên','Rename')+'</button></form>'+
           '<div class="buttons">'+action('lang',lang?'Tiếng Việt':'English')+action('sound',say('Âm thanh','Sound')+' '+(sound?'ON':'OFF'))+
           action('zoom',say('Thu phóng','Zoom')+' '+Math.round(view.zoom*100)+'%')+'</div>'+
-          '<div class="buttons">'+action('history',say('Nhật ký','Journal'))+action('map',say('Bản đồ','Map'))+action('backup',say('Xuất tiến trình','Export save'))+action('restore',say('Nhập tiến trình','Import save'))+'</div>'+
-          '<h3>'+say('Điều khiển','Controls')+'</h3><p>'+say('Chạm đất để đi, chạm người để trò chuyện hoặc đánh. Chạm nhiệm vụ để tự tìm đường. Vòng đỏ báo đòn đánh sắp tới.','Tap to move, talk or attack. Tap the quest to follow it. Step outside red circles before enemies strike.')+'</p>'+
-          '<small>WASD / ↑ ↓ ← → · '+say('Chạy','Run')+'　 F · '+say('Tương tác','Interact')+'<br>1 / Q / E / R · '+say('Chiêu thức','Skills')+'　 H · '+say('Bình sinh lực','Healing potion')+'　 G · '+say('Bình nội lực','Mana potion')+'<br>J · '+say('Nhiệm vụ','Quest')+'　 Z · Auto　 T · '+say('Về làng','Home')+
+          '<div class="buttons">'+action('history',say('Nhật ký','Journal'))+action('map',say('Bản đồ','Map'))+(training?'':action('backup',say('Xuất tiến trình','Export save'))+action('restore',say('Nhập tiến trình','Import save')))+'</div>'+
+          (dev&&!training?'<p><a href="?">'+say('DEV: Vào Sân Luyện','DEV: Training ground')+'</a></p>':'')+
+          '<h3>'+say('Điều khiển','Controls')+'</h3><p>'+say(...words?.help??['Chạm đất để đi, chạm người để trò chuyện hoặc đánh. Chạm nhiệm vụ để tự tìm đường. Vòng đỏ báo đòn đánh sắp tới.','Tap to move, talk or attack. Tap the quest to follow it. Step outside red circles before enemies strike.'])+'</p>'+
+          '<small>WASD / ↑ ↓ ← → · '+say('Chạy','Run')+'　 F · '+say('Tương tác','Interact')+'<br>1 / Q / E / R · '+say('Chiêu thức','Skills')+'　 H · '+say('Bình sinh lực','Healing potion')+'　 G · '+say('Bình nội lực','Mana potion')+'<br>'+(training?say(...words.keys):'J · '+say('Nhiệm vụ','Quest'))+'　 Z · Auto　 T · '+say('Về làng','Home')+
           '<br>B · '+say('Túi đồ','Bag')+'　 K · '+say('Võ học','Skills')+'　 M · '+say('Bản đồ','Map')+'</small><h3>'+
-          (warned?say('Lưu trữ không khả dụng','Storage unavailable'):say('Tự lưu trên trình duyệt','Autosaves in this browser'))+'</h3>');
+          (training?say(...words.store):warned?say('Lưu trữ không khả dụng','Storage unavailable'):say('Tự lưu trên trình duyệt','Autosaves in this browser'))+'</h3>');
         break;
       case 'history':
         show(say('Nhật ký','Journal'),'<h3>'+say('Gần đây','Recent events')+'</h3>'+
@@ -370,13 +393,14 @@
     }
   }
   function backup() {
+    if(training)return;
     const url=URL.createObjectURL(new Blob([JSON.stringify({game:'van-kiem',version:1,hero:VK.save(hero)})],{type:'application/json'}));
     const link=document.createElement('a');
     link.download='Van-Kiem-Save.json';link.href=url;link.click();
     setTimeout(()=>URL.revokeObjectURL(url),5000);
   }
   async function restore(file) {
-    if(!file)return;
+    if(!file||training)return;
     try {
       if(file.size>100000)throw new Error();
       const data=JSON.parse(await file.text());
@@ -384,11 +408,12 @@
       if(!Array.isArray(data.hero?.gear)||!Array.isArray(data.hero?.bag))throw new Error();
       if(![...data.hero.gear,...data.hero.bag].every(i=>i&&Object.keys(i).every(k=>['slot','tier','plus'].includes(k))))throw new Error();
       data.hero=VK.refit(data.hero);
-      const check=new Game().add('solo',data.hero);
+      const check=new Game(undefined,place).add('solo',data.hero);
       if(JSON.stringify(VK.save(check))!==JSON.stringify(data.hero))throw new Error();
       if(!confirm(say('Thay thế tiến trình hiện tại bằng bản lưu của ','Replace your current progress with the save for ')+check.name+'?'))return;
       Object.assign(hero,check);solo.events.length=0;
-      solo.enemies.splice(0,solo.enemies.length,...new Game().enemies);
+      solo.enemies.splice(0,solo.enemies.length,...new Game(undefined,place).enemies);
+      solo.loot.length=0;
       view.effects=[];view.pos.clear();log=[];close();hud();welcome();
     }catch {toast(say('Bản lưu không hợp lệ','Cannot load this save'))}
   }
@@ -405,6 +430,7 @@
       case 'visit':close();send('target',{i:arg});break;
       case 'place':go([{x:0,y:0},{x:368,y:52},{x:730,y:5},{x:925,y:-138}][i]);break;
       case 'guide': {
+        if(training)break;
         const stop=me.seeking;close();send(stop?'stop':'guide');break;
       }
       case 'home':
@@ -412,12 +438,12 @@
         else send('home');
         break;
       case 'potion':
-        if(!me.potions)toast(say('Hết bình sinh lực • Gặp A Liên','No healing potions • Visit Liên'));
+        if(!me.potions)toast(say(...words?.potions??['Hết bình sinh lực • Gặp A Liên','No healing potions • Visit Liên']));
         else if(me.hp>=stats(me).hp)toast(say('Sinh lực đã đầy','Health is full'));
         else send('potion');
         break;
       case 'elixir':
-        if(!me.elixirs)toast(say('Hết bình nội lực • Gặp A Liên','No mana potions • Visit Liên'));
+        if(!me.elixirs)toast(say(...words?.potions??['Hết bình nội lực • Gặp A Liên','No mana potions • Visit Liên']));
         else if(me.mp>=stats(me).mp)toast(say('Nội lực đã đầy','Mana is full'));
         else send('elixir');
         break;
@@ -425,7 +451,7 @@
         send(me.seeking?'stop':'auto');break;
       case 'school':
         tab=i;
-        if(me.x<270&&me.school!==i)send('school',{i});
+        if((place.free||place.peaceful(me.x,me.y))&&me.school!==i)send('school',{i});
         panel('skills');break;
       case 'form':case 'equip':case 'sell':case 'rank':case 'forge':case 'buy':
         send(id,{i});break;
@@ -435,7 +461,7 @@
       }
       case 'dev':send('dev',{what:arg});break;
       case 'lang':
-        lang=1-lang;write('vankiem.lang',lang);log=[];setupHUD();panel('options');welcome();break;
+        lang=1-lang;write('vankiem.lang',lang);log=[];setupHUD();panel('options');welcome();drawer?.relabel();break;
       case 'zoom':
         view.zoom=({1:1.25,1.25:1.5,1.5:.85,.85:1})[view.zoom];resize();panel('options');break;
       case 'sound':
@@ -478,9 +504,12 @@
     $('#world').addEventListener('pointerdown',e=>{
       if(e.button!==0||screen)return;
       unlockAudio();release();
+      if(drawer?.click(view.world(e.clientX,e.clientY),e.shiftKey))return;
       const target=view.pick(e.clientX,e.clientY);
       if(target)send('target',{i:target.id});else go(view.world(e.clientX,e.clientY));
     });
+    // Right click drops what was about to be placed.
+    if(training)$('#world').addEventListener('contextmenu',e=>{e.preventDefault();drawer?.cancel()});
     $('#world').addEventListener('pointermove',e=>{
       $('#world').style.cursor=view.pick(e.clientX,e.clientY)?'pointer':'crosshair';
     });
@@ -488,8 +517,8 @@
       unlockAudio();
       if(e.target===$('#overlay')){close();return}
       if(e.target.id==='atlas'){
-        const rect=e.target.getBoundingClientRect();
-        go({x:1536*(e.clientX-rect.left)/rect.width-416,y:704*(e.clientY-rect.top)/rect.height-352});
+        const rect=e.target.getBoundingClientRect(),{left,right,top,bottom}=place.bounds;
+        go({x:left+(right-left)*(e.clientX-rect.left)/rect.width,y:top+(bottom-top)*(e.clientY-rect.top)/rect.height});
         return;
       }
       const button=e.target.closest('[data-do]');
@@ -505,10 +534,15 @@
       if(e.ctrlKey||e.altKey||e.metaKey)return;
       const k=e.key.toLowerCase();
       if(e.target.tagName==='INPUT'&&k!=='escape')return;
-      if(k==='escape'){if(!e.repeat)screen?close():panel('options');return}
+      if(k==='escape'){if(!e.repeat){if(screen)close();else if(!drawer?.cancel())panel('options')}return}
       if(screen){
         if(shortcuts[k]===screen&&!e.repeat)close();
         return;
+      }
+      if(drawer) {
+        // Keys that press the drawer's focused button must not also strike.
+        if((k===' '||k==='enter')&&e.target.closest?.('#training'))return;
+        if(drawer.key(e,k)){e.preventDefault();return}
       }
       if(k==='+'||k==='='||k==='-'){
         e.preventDefault();
@@ -540,19 +574,28 @@
     if($('#s0'))attachHUD();
   }
   function welcome() {
+    if(training){for(const line of words.welcome)note(say(...line));return}
     note(say('Bến Hoa Đăng • Chạm để di chuyển','Lantern Ferry • Tap to move'));
     note(say('Nhấn J để theo nhiệm vụ. Esc mở cài đặt.','J tracks your quest. Esc opens settings.'));
   }
   let lastTime=0,bank=0,lastHUD=0;
+  function tick() {
+    if(screen)return;
+    solo.step();for(const e of solo.events.splice(0))handle(e);
+  }
   function frame(time) {
-    bank+=Math.min(.2,(time-lastTime)/1000);lastTime=time;
-    while(bank>=VK.dt) {
-      if(!screen) {
-        solo.step();for(const e of solo.events.splice(0))handle(e);
-      }
-      bank-=VK.dt;
+    const passed=Math.min(.2,(time-lastTime)/1000);lastTime=time;
+    // Paused, only the steps asked for one by one are run. A slow machine drops time beyond a second.
+    if(clock.paused) {
+      bank=0;
+      for(;clock.steps>0;clock.steps--)tick();
+    } else {
+      clock.steps=0;bank=Math.min(1,bank+passed*clock.speed);
+      for(;bank>=VK.dt;bank-=VK.dt)tick();
     }
     if(time-lastHUD>90){hud();lastHUD=time}
+    drawer?.frame(time);
+    view.loot=solo.loot;
     view.draw(time/1000,me,enemies,lang);
     requestAnimationFrame(frame);
   }
@@ -564,10 +607,24 @@
         img.onerror=()=>reject(new Error('Missing sprite atlas '+id));
         img.src=VK.sheets[id];
       }));
-      view=new View($('#world'),$('#labels'),$('#radar'));
+      view=new View($('#world'),$('#labels'),$('#radar'),place);
+      view.loot=solo.loot;
       view.resize(innerWidth,innerHeight);regions=VK.layout(innerWidth,innerHeight);
+      if(training) {
+        $('#journal').hidden=true;
+        $('#loading small').textContent=say(...words.place);
+      }
       controls();welcome();setupHUD();store();
       setInterval(store,4000);
+      if(training) {
+        drawer=VK.trainingPanel?.({game:solo,hero,view,clock,send,say,icon,toast,note,address,
+          refresh:()=>{hud();if(screen)panel(screen)}});
+        // What the address asks for. The scene comes first, as it sets up the hero's field.
+        const {scene,seed,level,school}=address;
+        if(VK.training.scenes.some(s=>s.id===scene&&s.ready))send('dev',{what:'scene',id:scene,seed:seed??1});
+        if(level!==undefined)send('dev',{what:'setlevel',n:level});
+        if(school!==undefined)send('dev',{what:'school',i:school});
+      }
       view.draw(performance.now()/1000,me,enemies,lang);
       $('#loading').hidden=true;
       requestAnimationFrame(frame);

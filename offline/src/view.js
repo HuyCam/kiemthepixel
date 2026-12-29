@@ -1,5 +1,5 @@
 (() => {
-  const {art,ground,pen,surface,rail,propSprite,props,npcs,monsters,objective,river,dist,rng,bounds,clamp,aura,king,dragon,sword,flame}=VK;
+  const {art,pen,surface,rail,propSprite,monsters,river,dist,rng,clamp,aura,king,dragon,sword,flame}=VK;
   const tau=2*Math.PI;
   const round=Math.round;
   function ring(g,x,y,rx,ry,c,w=1,start=0,end=tau) {
@@ -79,12 +79,25 @@
     }
     return out;
   }
-  function minimapBase(land) {
-    const m=surface(768,352);
+  // Glow and picture of what lies on the ground.
+  const tierGlow=['#dee7dc','#9ef6a4','#71ceff','#db9cff','#ffc45b'];
+  const goods={potions:['potion','#ff7561'],elixirs:['elixir','#6fb4ff'],coins:['coin','#ffda4d']};
+  const weaponIcon=school=>VK.sects[school]?'w:'+VK.sects[school].key:['s0','spear','staff','spear','palm','item0'][school];
+  // How far a skill on a key goes: a passive of a later sect may widen the active ones.
+  function reachOf(p,i) {
+    if(!i)return VK.schools[p.school].range;
+    const skill=VK.skillOf(p,i),sect=VK.sects[p.school];
+    const span=skill.power&&sect?sect.skills.reduce((n,s,k)=>n+(s.gives?.(p.arts?.[sect.key]?.[k]||0).span||0),0):0;
+    return skill.reach*(1+span);
+  }
+  // The map at half size, whatever its bounds.
+  function minimapBase(land,place) {
+    const {left,right,top,bottom}=place.bounds;
+    const m=surface(Math.round((right-left)/2),Math.round((bottom-top)/2));
     m.imageSmoothingEnabled=true;
-    m.drawImage(land,VK.left/2+208,VK.top/2+176,land.width/2,land.height/2);
-    for(const p of props) {
-      const x=(p.x+416)/2,y=(p.y+352)/2;
+    m.drawImage(land,(place.left-left)/2,(place.top-top)/2,land.width/2,land.height/2);
+    for(const p of place.props) {
+      const x=(p.x-left)/2,y=(p.y-top)/2;
       m.fillStyle=({hall:'#db9c5a',stall:'#f5ba58',forge:'#c17647',tent:'#bb4745',bloom:'#c0556a',pine:'#174837',bamboo:'#346646'})[p.type];
       if(!['hall','stall','forge','tent','bloom','pine','bamboo'].includes(p.type))continue;
       m.beginPath();m.ellipse(x,y,p.w*.4+4,p.h*.3+4,0,0,tau);m.fill();
@@ -92,14 +105,51 @@
     return m.canvas;
   }
   class View {
-    constructor(canvas,labels,mini) {
+    constructor(canvas,labels,mini,map=VK.maps.ferry) {
+      this.place=map;
       this.canvas=canvas;this.g=canvas.getContext('2d',{alpha:false});
       this.ui=labels.getContext('2d');this.mini=mini.getContext('2d');
-      this.land=ground();this.atlas=minimapBase(this.land);
+      this.land=map.ground();this.atlas=minimapBase(this.land,map);
       this.effects=[];this.pos=new Map();this.headings=new Map();this.auras=new Map();this.blessed=new Map();
       this.camera={x:0,y:0};this.hits=[];this.last=0;
-      this.rail=surface(160,40);this.rail.translate(-122,0);rail(this.rail,27);
+      if(map.river){this.rail=surface(160,40);this.rail.translate(-122,0);rail(this.rail,27)}
       this.zoom=1;
+      this.loot=[];this.icons=new Map();
+      this.debug={reach:false,bodies:false,targets:false,numbers:false};
+    }
+    // Loot lies flat, under the characters.
+    drawLoot(t,p,onscreen) {
+      const g=this.g,{oval,glow}=pen(g);
+      for(const o of this.loot) {
+        if(!onscreen(o.x,o.y))continue;
+        const [id,c]=o.give?goods[o.give]:[o.slot?'item'+o.slot:weaponIcon(p.school),tierGlow[o.tier-1]];
+        if(!this.icons.has(id))this.icons.set(id,VK.icon(id));
+        glow(o.x,o.y-3,13+Math.sin(t*3+o.x),c+'90');
+        oval(o.x,o.y+2,6,2,'#17101a84');
+        g.drawImage(this.icons.get(id),o.x-7,o.y-11,14,14);
+      }
+    }
+    // What a tester may switch on: reach of the four keys and the basic attack, bodies, and who is after whom.
+    drawDebug(p,me,enemies,lang) {
+      const g=this.g,{reach,bodies,targets}=this.debug;
+      if(reach) {
+        const ids=new Set([...VK.bindsOf(p),0]);ids.delete(null);
+        [...ids].forEach((i,n)=>{
+          const skill=VK.skillOf(p,i),r=skill&&reachOf(p,i);
+          if(!(r>0))return;
+          const c=['#fff1ce','#9ffaff','#ff9cf3','#ffaf34','#a8e85a'][n%5],a=-Math.PI/2+n*.45;
+          ring(g,me.x,me.y,r,r,c);
+          this.label(me.x+Math.cos(a)*r,me.y+Math.sin(a)*r-2,(i?skill.name:VK.schools[p.school].attack)[lang],c,11);
+        });
+      }
+      if(bodies||targets)for(const m of enemies) {
+        const at=m.hp>0&&this.pos.get('m'+m.id);
+        if(!at)continue;
+        if(bodies){const r=monsters[m.kind].body||3;ring(g,at.x,at.y,r,r,'#7dffb0')}
+        if(targets&&m.aggro===p.id) {
+          g.strokeStyle='#ff785fb0';g.lineWidth=1;g.beginPath();g.moveTo(at.x,at.y);g.lineTo(me.x,me.y);g.stroke();
+        }
+      }
     }
     resize(w,h) {
       this.w=w;this.h=h;
@@ -241,25 +291,27 @@
     }
     map(g,p,enemies,full=false) {
       const w=g.canvas.width,h=g.canvas.height;
-      const scale=full?w/1536:w/500;
-      const ox=full?416*scale:w/2-p.x*scale,oy=full?352*scale:h/2-p.y*scale;
+      const {left,right,top,bottom}=this.place.bounds;
+      const scale=full?w/(right-left):w/500;
+      const ox=full?-left*scale:w/2-p.x*scale,oy=full?-top*scale:h/2-p.y*scale;
       g.fillStyle='#0d2124';g.fillRect(0,0,w,h);
-      g.drawImage(this.atlas,ox-416*scale,oy-352*scale,1536*scale,704*scale);
+      g.drawImage(this.atlas,ox+left*scale,oy+top*scale,(right-left)*scale,(bottom-top)*scale);
       g.fillStyle='#04112535';g.fillRect(0,0,w,h);
       function mark(a,c,r) {
         const x=ox+a.x*scale,y=oy+a.y*scale;
         g.beginPath();g.arc(x,y,r,0,tau);g.fillStyle=c;g.fill();g.strokeStyle='#121622';g.lineWidth=1.6;g.stroke();
       }
-      for(const m of enemies)if(m.hp>0)mark(m,'#fa6555',m.kind==='boss'?8:3);
-      for(const n of npcs)mark(n,'#f8e099',4);
-      const dest=objective(p,enemies);
-      ring(g,ox+dest.x*scale,oy+dest.y*scale,8,8,'#ffca32',2);
+      for(const m of enemies)if(m.hp>0)mark(m,'#fa6555',monsters[m.kind].large?8:3);
+      for(const n of this.place.npcs??[])mark(n,'#f8e099',4);
+      const dest=VK.objective(p,enemies,this.place);
+      if(dest)ring(g,ox+dest.x*scale,oy+dest.y*scale,8,8,'#ffca32',2);
       mark(p,'#66fff3',6);
       if(p.route.length)mark(p.route[p.route.length-1],'#fffae4',4);
     }
     draw(t,p,enemies,lang) {
       const g=this.g,W=g.canvas.width/2,H=g.canvas.height/2;
       const {box,glow,oval,line}=pen(g);
+      const place=this.place,npcs=place.npcs??[];
       const elapsed=Math.min(.1,Math.max(0,t-this.last));this.last=t;
       const track=(key,u)=>{
         let last=this.pos.get(key);
@@ -278,9 +330,9 @@
       this.ui.clearRect(0,0,this.w,this.h);
       g.fillStyle='#373c2a';g.fillRect(0,0,W*2,H*2);
       g.save();g.scale(2,2);g.translate(-cx,-cy);
-      g.drawImage(this.land,VK.left,VK.top);
+      g.drawImage(this.land,place.left,place.top);
       // Water glints, ripples and drifting koi.
-      for(let i=0;i<66;i++){
+      if(place.river)for(let i=0;i<66;i++){
         const y=((i*93+t*5)%900)-450,x=river(y)+Math.sin(i*32)*33;
         if(Math.abs(y)<33||!onscreen(x,y))continue;
         if(i%15===0){
@@ -294,7 +346,7 @@
       }
       const layers=[],lamps=[];
       const layer=(y,draw)=>layers.push({y,draw});
-      for(const prop of props) {
+      for(const prop of place.props) {
         const {type,x,y}=prop;
         if(!onscreen(x,y,100))continue;
         if(type==='light'||type==='fire')lamps.push([x,y-(type==='fire'?8:19)]);
@@ -311,17 +363,19 @@
           g.globalAlpha=1;
         });
       }
-      layer(28,()=>g.drawImage(this.rail.canvas,122,0));
+      if(place.river)layer(28,()=>g.drawImage(this.rail.canvas,122,0));
       this.hits=[];
-      const dest=objective(p,enemies);
+      const dest=VK.objective(p,enemies,place);
       // The later sects. Each may mark foes, dress heroes in its buffs and leave things standing.
       const looks=Object.values(VK.sectArt);
       const dress=(hook,...args)=>{for(const look of looks)if(look[hook]){g.save();look[hook](g,t,...args);g.restore()}};
       const drawUnit=(u,type,at,name,c,selected=false)=>{
         const {x,y}=at;
-        const monster=!!u.kind,hero=type==='hero',boss=type==='boss';
+        const monster=!!u.kind,hero=type==='hero',boss=monster&&!!monsters[u.kind].large;
         const costume=VK.sects[u.school]?.key||(u.school===5?'sage':u.school===4?'palm':u.school===3?'flame':u.school===1?'spear':u.school===2?'staff':type);
-        const h=art.pose[costume][0];
+        // A training dummy is the prop of that name, the same one at every frame.
+        const doll=u.kind==='dummy'&&{type:'dummy',x,y,seed:u.id*997%65536};
+        const h=doll?art.size(doll)[0]:art.pose[costume][0];
         if(!onscreen(x,y))return;
         if(monster||u===dest||npcs.includes(u))this.hits.push({id:u.id,x,y,h:h+16});
         layer(y+(hero ? .5 : 0),()=>{
@@ -352,7 +406,8 @@
           // A later sect poses its own hero, and may fade one who is hidden.
           const look=VK.sectArt[costume],stance=look?.pose(t,u,this.effects.filter(e=>e.sect===costume&&e.id===u.id));
           g.globalAlpha=monster?1:looks.reduce((a,o)=>a*(o.alpha?.(u)??1),1);
-          art.figure(g,costume,u,t,x,y,echo||stance||cast&&{angle:cast.angle,f:cast.flurry?.22+.54*((t-cast.start)/cast.flurry%1):clamp((t-cast.start)/.32,0,1)},stance?.way??this.headings.get(u.id),divine);
+          if(doll){if(u.hit>.08)g.globalAlpha=.64;art.object(g,doll,t)}
+          else art.figure(g,costume,u,t,x,y,echo||stance||cast&&{angle:cast.angle,f:cast.flurry?.22+.54*((t-cast.start)/cast.flurry%1):clamp((t-cast.start)/.32,0,1)},stance?.way??this.headings.get(u.id),divine);
           g.globalAlpha=1;
           if(divine)aura.front(g,t,x,y,seed,divine);
           if(coil)dragon.coil(g,t,x,y,coil,true);
@@ -365,17 +420,18 @@
           // Only a hero who knows Võ Đang Cửu Dương stuns this way.
           if(u.stun>0&&p.school===5&&p.swords?.[3]>0)sword.stunned(g,t,x,y,h,u.stun);
           if(!name)return;
-          const showBar=monster||hero&&p.x>=270;
+          const showBar=monster||hero&&!place.peaceful(p.x,p.y);
           // Keep a close target's name clear of the player and their weapon.
           const ny=y-h-(showBar?8:3);
           const crowded=!hero && Math.abs(x-me.x)<38 && ny>me.y-62 && ny<me.y+6;
           const labelX=crowded?me.x+(x<me.x?-1:1)*(boss?48:39):x;
           if(showBar){
-            const width=boss?68:30, hp=monster?monsters[u.kind].hp:VK.stats(u).hp;
+            const width=boss?68:30, hp=monster?VK.topOf(u):VK.stats(u).hp;
             box(labelX-width/2-1,y-h-6,width+2,4,'#1b1627');
             box(labelX-width/2,y-h-5,Math.ceil(width*u.hp/hp),2,monster?'#ff6854':'#55e8c2');
           }
           this.label(labelX,ny,name,c,this.w<600?12:14);
+          if(this.debug.numbers&&(monster||hero))this.label(x,y+13,Math.ceil(u.hp)+' / '+(monster?VK.topOf(u):VK.stats(u).hp),'#fff',11);
           if(u===dest) {
             const my=ny-13+Math.sin(t*4)*1.5;
             glow(labelX,my,13,'#ffb41796');
@@ -389,6 +445,11 @@
       for(const n of npcs)drawUnit(n,n.id,n,n.name[lang],n.id==='elder'?'#ffe379':'#7de8c3',p.focus===n.id);
       for(const m of enemies)if(m.hp>0)drawUnit(m,m.kind,track('m'+m.id,m),monsters[m.kind].name[lang],'#ffbe9e',p.focus===m.id);
       drawUnit(p,'hero',me,p.name,'#ffdf6d');
+      // Foes that left the game leave no smoothed position behind.
+      if(this.pos.size>enemies.length+1) {
+        const live=new Set(enemies.map(m=>'m'+m.id));
+        for(const key of this.pos.keys())if(key!=='me'&&!live.has(key))this.pos.delete(key);
+      }
       // Sect effects vanish with a new discipline; those that stay around the hero go along.
       this.effects=this.effects.filter(e=>!(e.sect&&e.id===p.id&&e.school!==p.school));
       for(const e of this.effects)if(e.sect&&e.follow&&e.id===p.id){e.x=me.x;e.y=me.y}
@@ -402,6 +463,7 @@
         }
       }
       this.drawEffects(t,true);
+      if(this.loot.length)this.drawLoot(t,p,onscreen);
       // The wave, the ultimates and their fire stand among the characters, so nearer ones hide it and it hides others.
       for(const e of this.effects)if(e.type==='cast'&&e.school===3&&(e.i===1||e.i===3)) {
         for(const q of (e.i===1?wave:e.form===1?scorch:pyre)(e,t))layer(q.y,()=>art.fire(g,q.x,q.y,q.f,q.flip,q.low));
@@ -428,6 +490,8 @@
         if(i%2){box(x,y,2,1,'#e59146cc');box(x+1,y-1,1,1,'#e56b459c')}
         else if(Math.sin(t*2+i)>.2){glow(x,y,4,'#fdec6b88');box(x,y,1,1,'#fffdb7')}
       }
+      const {reach,bodies,targets}=this.debug;
+      if(reach||bodies||targets)this.drawDebug(p,me,enemies,lang);
       g.restore();
       this.map(this.mini,p,enemies);
     }

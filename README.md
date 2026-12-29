@@ -31,7 +31,17 @@ Open [http://127.0.0.1:8080](http://127.0.0.1:8080). It has the illustrated spri
 npm run dev
 ```
 
-Open [http://127.0.0.1:8081](http://127.0.0.1:8081). The **Võ học** panel gains five buttons: 5 free skill points, 5 levels, straight to level 120, a reset that refunds every rank, and a switch that drops every skill's cooldown until you turn it off or reload. Skills still cost mana. Quỷ Vương has 52,500 health instead of 1,050, so skills can be tried on it. `npm start` and production builds refuse them. The port differs, so dev saves stay apart from your real hero and both servers can run together. PORT can override it.
+Open [http://127.0.0.1:8081](http://127.0.0.1:8081). It starts in **Sân Luyện**, a training ground with a spare level 120 hero who is never saved. Press **N** for the training panel:
+
+- **Tạo** places items, enemies, Quỷ Vương or dummies: choose one, then click the ground. Shift keeps it chosen, Esc or a right click cancels. Grey entries belong to later phases.
+- **Điều khiển** pauses, steps or changes the speed, sets level, points and discipline, makes the hero immortal, freezes or removes enemies, and shows reach, bodies, targets and health numbers.
+- **Cảnh** loads ready scenes or saves your own. **Đo** measures damage by skill and speed.
+
+An address opens a scene directly: `?scene=skills&school=5&level=90&seed=42`.
+
+`?map=ferry` opens Bến Hoa Đăng in dev mode instead, with its own saved hero. There the **Võ học** panel gains five buttons: 5 free skill points, 5 levels, straight to level 120, a reset that refunds every rank, and a switch that drops every skill's cooldown until you turn it off or reload. Skills still cost mana. Quỷ Vương has 52,500 health instead of 1,050.
+
+`npm start` and production builds have none of this. The port differs, so dev saves stay apart from your real hero and both servers can run together. PORT can override it.
 
 ## Pixel configuration
 

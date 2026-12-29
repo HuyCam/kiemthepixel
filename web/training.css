@@ -1,0 +1,50 @@
+/* The training drawer, dev only. Everything is kept under #training. */
+#training{position:absolute;inset:0;z-index:2;pointer-events:none;--wide:min(340px,44vw)}
+#training .tp-toggle,#training .tp-drawer,#training .tp-placing{position:absolute;pointer-events:auto}
+#training .tp-toggle{right:8px;top:46%;padding:8px 10px;font-weight:bold;color:var(--gold)}
+/* The open drawer has its own × and N; the button would only cover the field. */
+#training.open .tp-toggle{display:none}
+#training kbd{font:bold 11px/15px Arial;padding:0 4px;border:1px solid #9d794d;border-radius:2px;color:var(--cream)}
+#training .tp-drawer{top:90px;right:10px;bottom:10px;width:var(--wide);display:flex;flex-direction:column}
+#training header{display:flex;align-items:center;justify-content:space-between;padding:8px 12px}
+#training header strong{font-size:18px;color:var(--gold)}
+#training .tp-close{font-size:24px;line-height:1;min-width:32px;min-height:32px}
+#training nav{position:static;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:0 8px 8px;border-bottom:1px solid #93744480}
+#training .tp-body{flex:1;overflow:auto;padding:8px 10px 12px;overscroll-behavior:contain;scrollbar-color:var(--edge) var(--ink)}
+#training .tp-body button,#training nav button,#training .tp-placing button{border:1px solid #8d6a3f;border-radius:4px;background:linear-gradient(#513c29,#2a1a12);padding:6px 8px;font-size:12px;line-height:1.25;min-height:30px}
+#training button[aria-pressed=true]{background:linear-gradient(#38695a,#15504c);border-color:var(--jade);color:#efffd0}
+#training .tp-tabs,#training .tp-group>div{display:flex;flex-wrap:wrap;gap:4px}
+#training .tp-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:8px 0;max-height:190px;overflow:auto}
+#training .tp-list button{display:flex;align-items:center;gap:6px;text-align:left;overflow-wrap:anywhere}
+#training .tp-list img{width:24px;height:24px;flex:none}
+#training .tp-list span,#training button small{min-width:0}
+#training .tp-list small{display:block}
+#training h4{margin:10px 0 4px;font-size:12px;color:var(--gold)}
+#training form{display:flex;align-items:center;gap:6px;margin-top:8px}
+#training label{display:flex;flex:1;min-width:0;align-items:center;gap:6px;font-size:12px}
+#training input{min-width:0;flex:1;width:100%;padding:5px 7px;background:#16100e;border:1px solid #99764e;border-radius:4px;user-select:text}
+#training ul{list-style:none;margin:8px 0;padding:0}
+#training li{display:flex;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid #adc4b51f}
+#training li span{flex:1;min-width:0;overflow-wrap:anywhere}
+#training .tp-links{display:flex;flex-wrap:wrap;gap:12px}
+#training a{color:var(--jade)}
+#training dl{display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin:0 0 10px;font-size:12px}
+#training dd{margin:0;text-align:right;color:var(--jade);font-variant-numeric:tabular-nums}
+#training table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:8px;font-variant-numeric:tabular-nums}
+#training th{color:var(--gold);text-align:right;font-weight:bold}
+#training td{text-align:right;padding:3px 0 3px 4px;border-top:1px solid #adc4b51f}
+#training th:first-child,#training td:first-child{text-align:left;padding-left:0}
+#training .tp-placing{top:80px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:6px 10px;width:max-content;max-width:min(52vw,440px);font-size:12px;color:var(--jade)}
+#training .tp-placing button{flex:none;color:var(--cream)}
+/* The hint stays on the part of the field that is still free. */
+#training.open .tp-placing{top:142px;left:calc((100% - var(--wide) - 10px)/2);max-width:calc(100% - var(--wide) - 36px)}
+@media(max-height:490px){
+  #training .tp-drawer{top:8px;bottom:8px}
+  #training .tp-placing{top:56px}
+}
+/* A phone gets a sheet from the bottom; closing it collapses to the button. */
+@media(max-width:610px){
+  #training .tp-toggle{top:180px}
+  #training .tp-drawer{top:auto;left:0;right:0;bottom:0;width:auto;height:58%}
+  #training .tp-placing,#training.open .tp-placing{top:180px;left:8px;transform:none;max-width:calc(100% - 90px)}
+}
