@@ -44,9 +44,10 @@
   const ranAt=(s,age)=>s.from+280*Math.max(0,age-s.late);
   // Cái Bang Chưởng Pháp, after the palm path of Kiếm Thế. Ids follow the heavenly skills:
   // palms[0] is skill 11. `delay` and `every` time the blows of a dragon that hits later.
+  // One that coils around the hero for `wind` seconds then starts `lead` ahead of them.
   const palms=[
     {name:['Cái Bang Chưởng Pháp','Beggars\' Sect palms'],level:20,max:10},
-    {name:['Kháng Long Hữu Hối','Proud dragon repents'],level:50,max:20,cd:4,mp:30,reach:150,power:3.4,lane:30,pace:600},
+    {name:['Kháng Long Hữu Hối','Proud dragon repents'],level:50,max:20,cd:4,mp:30,reach:150,power:3.4,lane:30,pace:600,wind:.4,lead:45},
     {name:['Thời Thừa Lục Long','Six dragons ascend'],level:60,max:10,cd:20,mp:50,reach:110,power:.8,stun:1.2},
     {name:['Tiềm Long Tại Uyên','Hidden dragon in the deep'],level:80,max:20},
     {name:['Phi Long Tại Thiên','Flying dragon in the sky'],level:90,max:20,cd:8,mp:45,reach:160,power:1.5,area:62,hits:4,delay:.35,every:.2},
@@ -386,7 +387,7 @@
         this.strike(p,m,power);
         if(m.hp>0&&m.kind!=='boss'&&!(m.dazed>0)){m.stun=gift.daze(rank)+gift.grip(trained(p,6));m.dazed=8}
       }
-      else p.dragons.push({i,x:skill.area?spot.x:p.x,y:skill.area?spot.y:p.y,angle,power,age:0,landed:0,struck:{}});
+      else p.dragons.push({i,x:skill.area?spot.x:p.x,y:skill.area?spot.y:p.y,angle,power,age:0,landed:0,struck:{},target:target?.id});
       return true;
     }
     // A dragon in flight: one passes along the ground, the other falls on a spot.
@@ -400,7 +401,16 @@
         if(d.landed>=skill.hits)p.dragons=p.dragons.filter(o=>o!==d);
         return;
       }
-      const c=Math.cos(d.angle),s=Math.sin(d.angle),head=Math.min(skill.reach,skill.pace*d.age);
+      if(!d.flying) {
+        // Still coiling: it goes where the hero goes, then flies at where the target is by now.
+        d.x=p.x;d.y=p.y;
+        if(d.age<skill.wind-.001)return;
+        const t=this.enemies.find(m=>m.id===d.target&&m.hp>0&&dist(m,p)<=skill.reach+30);
+        if(t){d.angle=Math.atan2(t.y-p.y,t.x-p.x);p.face=Math.cos(d.angle)>=0?1:-1}
+        d.flying=true;
+        this.event('launch',{id:p.id,x:p.x,y:p.y,i:d.i,angle:d.angle,school:4});
+      }
+      const c=Math.cos(d.angle),s=Math.sin(d.angle),head=Math.min(skill.reach,skill.lead+skill.pace*(d.age-skill.wind));
       for(const m of this.enemies) {
         const x=m.x-d.x,y=m.y-d.y,ahead=x*c+y*s;
         if(m.hp<=0||d.struck[m.id]||ahead<-12||ahead>head||Math.abs(y*c-x*s)>skill.lane||!visible(d,m))continue;

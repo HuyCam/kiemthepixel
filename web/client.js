@@ -223,7 +223,7 @@
   // The same for the Cái Bang palms.
   const lore=[
     r=>say('Nền tảng chưởng pháp: +'+pct(gift.fist(r))+' công, +'+gift.fistCrit(r)+'% chí mạng.','The root of all palm arts: attack +'+pct(gift.fist(r))+', critical chance +'+gift.fistCrit(r)+'%.'),
-    ()=>say('Đẩy ra một con rồng lao thẳng, đánh trúng mọi kẻ địch trên đường đi.','Sends a dragon straight ahead that strikes every foe in its way.'),
+    ()=>say('Rồng cuộn một vòng quanh người rồi lao thẳng, đánh trúng mọi kẻ địch trên đường đi.','A dragon coils once around you, then charges ahead and strikes every foe in its way.'),
     r=>say('Sáu con rồng cuộn quanh người, làm tê liệt kẻ địch ở gần '+(gift.daze(r)+gift.grip(rankOf({...me,school:4},den+6))).toFixed(2)+' giây. Mỗi mục tiêu chỉ bị tê liệt lại sau 8 giây; Quỷ Vương miễn tê liệt.','Six dragons coil around you and paralyse nearby foes for '+(gift.daze(r)+gift.grip(rankOf({...me,school:4},den+6))).toFixed(2)+' seconds. A foe can be paralysed again after 8 seconds; the Oni King is immune.'),
     r=>say(pct(gift.dodge(r))+' né đòn. Mỗi đòn trúng có '+pct(gift.kindle(r))+' cơ hội thiêu đốt 3 giây. Đánh thường nhanh hơn '+pct(gift.haste(r))+'.','Dodge '+pct(gift.dodge(r))+'. Each hit has a '+pct(gift.kindle(r))+' chance to burn for 3 seconds. The basic attack recovers '+pct(gift.haste(r))+' faster.'),
     ()=>say('Rồng từ trời giáng xuống mục tiêu, đánh 4 lần vào mọi kẻ địch trong vùng.','A dragon falls from the sky on the target and strikes everyone in the circle 4 times.'),

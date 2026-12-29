@@ -443,6 +443,23 @@ test('one dragon passes each foe ahead once, the other falls four times',()=>{
   }
 });
 
+test('the proud dragon coils around the hero first, then strikes when it arrives',()=>{
+  const {game,p,foes,advance}=beggar({1:1}),{wind}=VK.palms[1],hits=[];let ticks=0;
+  foes.forEach((m,n)=>{m.stun=99;Object.assign(m,{x:p.x+[40,140][n],y:p.y});if(n>1)m.hp=0});
+  p.focus=foes[1].id;game.hurt=(_,m)=>hits.push([foes.indexOf(m),ticks*VK.dt]);game.events=[];
+  assert.ok(game.use(p,VK.den+1));p.focus=null;p.cd.fill(9);
+  // The hero steps down while it coils: the dragon goes along and aims anew.
+  p.manual={x:0,y:1};
+  while(ticks<20){ticks++;advance(1);if(ticks===3)p.manual=null}
+  const launch=game.events.find(e=>e.type==='launch');
+  assert.ok(launch.y>-8&&launch.angle<0);
+  assert.deepEqual(hits.map(h=>h[0]),[0,1]);
+  assert.ok(Math.abs(hits[0][1]-wind)<.051);assert.ok(hits[1][1]>hits[0][1]+.1);
+  // It never lets go if the hero falls first.
+  game.events=[];p.cd.fill(0);p.mp=1e6;assert.ok(game.use(p,VK.den+1));p.dragons=[];p.cd.fill(9);advance(20);
+  assert.ok(!game.events.some(e=>e.type==='launch'));
+});
+
 test('six dragons paralyse foes for a while, but never the Oni King',()=>{
   const {game,p,foes}=beggar({2:1,6:10}),boss=game.enemies.find(m=>m.kind==='boss');
   Object.assign(boss,{x:p.x+40,y:p.y,hp:1e6});

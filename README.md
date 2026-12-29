@@ -106,7 +106,7 @@ Cái Bang Chưởng Pháp uses `offline/assets/palm.png`, at the same pixel scal
 | Columns (from 0) | 0–7 standing, 8–15 running, 16–21 palm strike, at the same speeds as the spear heroes |
 | Running loop | 8, 7, 5, 6 and 6 frames in rows 0 to 4 (the remaining columns are repeats) |
 | Drawn rows | South, south-east, east, north, north-west. The other three are mirrored |
-| Dragons | `offline/assets/dragon.png`, 1792×720 px, 8 looping frames a row: flying right 224×112 at y 0, rising 80×128 at y 112, diving with its face to the viewer 144×240 at y 240, flying away 144×240 at y 480. Kháng Long Hữu Hối uses the flying one, or the last two when aimed down or up. `offline/src/dragon.js` places them and draws the golden glow, the bolts and the palm wind in code |
+| Dragons | `offline/assets/dragon.png`, 1792×976 px, 8 looping frames a row: flying right 224×112 at y 0, rising 80×128 at y 112, diving with its face to the viewer 144×240 at y 240, flying away 144×240 at y 480. Then a dragon racing one lap around an empty ring, 12 frames of 176×128 in two rows of six at y 720. Kháng Long Hữu Hối plays that lap around the hero for 0.4 s, then lets go of the flying one, or the diving or leaving one when aimed down or up. `offline/src/dragon.js` places them and draws the golden glow, the bolts and the palm wind in code |
 
 There is no walking animation. All heroes run at 168 world units per second.
 
@@ -189,7 +189,7 @@ The skills, their levels and top ranks follow the spear path of Kiếm Thế, ex
 | Level | Skill | Ranks | Kind | Effect |
 | --- | --- | --- | --- | --- |
 | 20 | Cái Bang Chưởng Pháp | 10 | Passive | Attack and critical chance |
-| 50 | Kháng Long Hữu Hối | 20 | Active | A dragon flies ahead and strikes every foe in its way |
+| 50 | Kháng Long Hữu Hối | 20 | Active | A dragon coils around you for 0.4 s, then flies ahead and strikes every foe in its way as it reaches them |
 | 60 | Thời Thừa Lục Long | 10 | Active | Six dragons strike and paralyse nearby foes. The Oni King is not paralysed |
 | 80 | Tiềm Long Tại Uyên | 20 | Passive | Dodge, a chance to burn, and a faster basic attack |
 | 90 | Phi Long Tại Thiên | 20 | Active | A dragon falls on the target and strikes the area 4 times |

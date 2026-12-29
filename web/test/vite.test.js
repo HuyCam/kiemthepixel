@@ -108,6 +108,7 @@ test('dragon palm effects draw at every age, even a moment before the cast',()=>
     for(const angle of [0,2,3,1.6,-1.6])for(const f of [-.03,0,.05,.3,.6,1]) {
       const e={i,x:0,y:0,angle,start:10,duration,tx:40,ty:9};
       VK.dragon.ground(seen.g,10+f*duration,e);VK.dragon.draw(seen.g,10+f*duration,e);
+      if(i===VK.den+1)for(const type of ['cast','launch'])for(const front of [false,true])VK.dragon.coil(seen.g,10+f*duration,0,0,{...e,type},front);
     }
     assert.ok(seen.marks>50,'skill '+i);
   }

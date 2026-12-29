@@ -195,17 +195,18 @@
       return this.hits.find(t=>Math.abs(t.x-point.x)<20&&point.y<t.y+7&&point.y>t.y-t.h);
     }
     event(e) {
-      const duration={cast:.35,damage:.8,level:1.1,strike:.3,heal:.75,walk:.55,lotus:4,burst:.6,dodge:.8,repel:.35}[e.type];
+      const duration={cast:.35,launch:.7,damage:.8,level:1.1,strike:.3,heal:.75,walk:.55,lotus:4,burst:.6,dodge:.8,repel:.35}[e.type];
       const flames=e.type==='cast'&&e.school===3;
       // `spear` marks a lunge. Its pose always lasts .32 s, the flames may last longer.
       const royal=e.type==='cast'&&e.school===1&&e.i>=4,skill=royal&&VK.heaven[e.i-4];
-      const fist=e.type==='cast'&&e.school===4;
-      const spear=flames||fist||e.type==='cast'&&e.i===0&&e.school===1||royal&&!!skill.power;
-      if(e.type==='cast')this.headings.set(e.id,art.heading(e.angle));
+      // Kháng Long Hữu Hối coils first; the palm strikes when the dragon is let go.
+      const fist=e.school===4&&(e.type==='cast'||e.type==='launch'),wind=e.type==='cast'&&fist&&VK.palms[e.i-VK.den]?.wind;
+      const spear=flames||fist&&!wind||e.type==='cast'&&e.i===0&&e.school===1||royal&&!!skill.power;
+      if(e.type==='cast'||fist)this.headings.set(e.id,art.heading(e.angle));
       // From the cast itself, because teammates' buffs are not sent in co-op.
       if(flames&&e.i===2)this.blessed.set(e.id,performance.now()/1000+5.5);
       if(duration)this.effects.push({...e,spear,start:performance.now()/1000,royal,fist,flurry:skill?.every,pose:skill?.hits*skill?.every||.32,
-        duration:royal?king.lasts[e.i-4]:fist&&e.i?dragon.lasts[e.i-VK.den]:flames?[.32,.9,2,e.form===1?1.6:2.3][e.i]:spear?.32:duration});
+        duration:royal?king.lasts[e.i-4]:wind?wind+.15:fist&&e.i?dragon.lasts[e.i-VK.den]:flames?[.32,.9,2,e.form===1?1.6:2.3][e.i]:spear?.32:duration});
     }
     label(x,y,text,color='#fff1ce',size=13) {
       const u=this.ui;
@@ -398,8 +399,11 @@
           const seed=divine?[...String(u.id)].reduce((n,c)=>(n*31+c.charCodeAt())%97,0):0;
           if(divine)aura.back(g,t,x,y,seed,divine);
           if(!monster)king.back(g,t,x,y,u);
+          const coil=costume==='palm'&&u.hp>0&&this.effects.findLast(e=>e.fist&&e.i===VK.den+1&&e.id===u.id);
+          if(coil)dragon.coil(g,t,x,y,coil,false);
           art.figure(g,costume,u,t,x,y,cast&&{angle:cast.angle,f:cast.flurry?.22+.54*((t-cast.start)/cast.flurry%1):clamp((t-cast.start)/.32,0,1)},this.headings.get(u.id),divine);
           if(divine)aura.front(g,t,x,y,seed,divine);
+          if(coil)dragon.coil(g,t,x,y,coil,true);
           if(!monster)king.buffs(g,t,x,y,u);
           if(u.burn>0)for(let i=0;i<4;i++) {
             const rise=(t*1.6+i*.27)%1;
