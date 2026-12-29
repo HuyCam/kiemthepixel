@@ -35,7 +35,7 @@
     demon:{demon:[0,0,1336,320]},
     skyspear:{skyspear:[0,0,1280,352]},
     heaven:{heaven:[0,0,1152,488]},
-    army:{army:[0,0,1152,192]},
+    army:{army:[0,0,1152,640]},
     guard:{guard:[0,0,912,268]}
   };
   const cache=new Map(),assets=new Map();

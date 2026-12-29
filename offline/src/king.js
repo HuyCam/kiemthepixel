@@ -106,21 +106,29 @@
       if(first<8)art.stamp(g,'heaven',at,378,96,8-first,48,104-v-first,x,y+2);
     }
   }
+  // Cells of army.png by view: width, height, top and the pivot under the feet.
+  const views={
+    side:[[144,112,0,72,101],[96,80,112,44,74]],
+    up:[[96,128,192,46,122],[80,96,448,39,85]],
+    down:[[96,128,320,47,121],[80,96,544,38,90]]
+  };
   // The golden army, one entry per soldier, each at its own depth and with two ghosts
   // behind. It fades in behind the hero and out at the end of its reach.
   const host=(g,t,e)=>VK.army.map((s,j)=>{
     const age=Math.max(0,t-e.start),run=VK.ranAt(s,age),c=Math.cos(e.angle),n=Math.sin(e.angle),left=c<0;
+    // The soldiers show their backs going up and their faces coming down.
+    const view=Math.abs(n)<=Math.abs(c)?'side':n<0?'up':'down',flip=view==='side'?left:j%2>0;
     // Lanes keep their side of the screen when the charge turns left.
     const lane=left?-s.lane:s.lane,at=d=>[e.x+c*d-n*lane,e.y+n*d+c*lane];
     return {y:at(run)[1],draw() {
-      const [w,h,sy,u,v]=s.horse?[144,112,0,72,101]:[96,80,112,44,74];
+      const [w,h,sy,u,v]=views[view][s.horse?0:1];
       const power=Math.min(1,age*6)*Math.max(0,Math.min(1,(VK.heaven[6].reach+45-run)/60));
       if(!power)return;
       const frame=Math.floor(age*(s.horse?15:17)+j*3)%8;
       g.save();
       for(const [back,a] of [[30,.14],[15,.28],[0,.96]]) {
         const [x,y]=at(run-back);
-        g.globalAlpha=power*a;art.stamp(g,'army',frame*w,sy,w,h,u,v,x,y,left);
+        g.globalAlpha=power*a;art.stamp(g,'army',frame*w,sy,w,h,u,v,x,y,flip);
       }
       g.restore();
     }};
