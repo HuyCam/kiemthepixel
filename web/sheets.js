@@ -9,4 +9,5 @@ import fire from '../offline/assets/fire.png';
 import aura from '../offline/assets/aura.png';
 import demon from '../offline/assets/demon.png';
 import skyspear from '../offline/assets/skyspear.png';
-VK.sheets={cast,places,garden,moves,extras,general,ember,fire,aura,demon,skyspear};
+import heaven from '../offline/assets/heaven.png';
+VK.sheets={cast,places,garden,moves,extras,general,ember,fire,aura,demon,skyspear,heaven};

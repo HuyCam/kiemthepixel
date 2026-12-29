@@ -24,7 +24,7 @@ async function start(t) {
 test('Vite serves the illustrated client, every sprite sheet and co-op',{timeout:20000},async t=>{
   const base=await start(t);
   assert.match(await (await fetch(base)).text(),/main\.js/);
-  for(const id of ['cast','places','garden','moves','extras','general','ember','fire','aura','demon','skyspear']){
+  for(const id of ['cast','places','garden','moves','extras','general','ember','fire','aura','demon','skyspear','heaven']){
     const file=path.join(root,'offline/assets',id+'.png');
     const res=await fetch(base+'/@fs'+file);
     assert.equal(res.status,200);
@@ -99,7 +99,7 @@ test('heavenly skill effects draw at every age, even a moment before the cast',(
     if(!VK.castable(1,k+4))return;
     const duration=VK.king.lasts[k],e={i:k+4,x:0,y:0,angle:1,start:10,duration,tx:40,ty:9,marks:[[30,4]]};
     assert.ok(duration>0,skill.name[1]);marks=0;
-    for(const t of [9.97,10,10.05,10+duration/2,10+duration]){VK.king.ground(g,t,e);VK.king.draw(g,t,e)}
+    for(const t of [9.97,10,10.05,10+duration/2,10+duration]){VK.king.ground(g,t,e);VK.king.draw(g,t,e);if(k===0)VK.king.spirit(g,t,e)}
     assert.ok(marks>50,skill.name[1]);
   });
 });

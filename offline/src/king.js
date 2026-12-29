@@ -1,6 +1,7 @@
-// Effects of the heavenly spear: gold blades of light and heaven's lightning.
+// Effects of the heavenly spear: gold blades of light and heaven's lightning. The spirit
+// of the war cry and the star streak are PixelLab art in assets/heaven.png.
 (() => {
-  const {pen,rng,aura}=VK;
+  const {pen,rng,aura,art}=VK;
   const tau=2*Math.PI,pale='#fffbe0',gold='#ffd84f',amber='#d98a1c',deep='#7a3b10',sky='#9fd4ff';
   // A blade of light from (x, y): four flat colours, drawn in chunky steps.
   function lance(g,x,y,a,length,width,tail=0) {
@@ -45,16 +46,16 @@
         const u=x+Math.cos(a)*74,v=e.y+Math.sin(a)*46-q*44;
         box(u-1,v-h,3,h,amber);box(u,v-h-4,1,h+4,pale);
       }
-      lance(g,x,e.y-26,-Math.PI/2,46*Math.min(1,age*6),6);
     } else if(k===2) {
-      // Chasing stars: a fan of quick thrusts, a new one with every blow.
+      // Chasing stars: with every blow the moon rides the tip of a new streak of light.
       glow(x+Math.cos(e.angle)*50,y+Math.sin(e.angle)*50,48,'#ffc93a70');
-      for(let i=0;i<15;i++) {
-        const own=age-i*.05;
-        if(own<0||own>.24)continue;
-        const a=e.angle+[0,-.34,.26,-.14,.42,-.44,.12][i%7],d=i%3?76:92;
-        g.globalAlpha=1-own/.24;lance(g,x,y,a,d*Math.min(1,own/.05),i%3?5:8,d*own*2);
-        spark(g,x+Math.cos(a)*d*.94,y+Math.sin(a)*d*.94,i%3?11:18,i);
+      for(let i=0;i<5;i++) {
+        const own=age-i*.15;
+        if(own<0||own>.26)continue;
+        const shown=Math.max(8,Math.round(160*Math.min(1,own/.07)));
+        g.save();g.globalAlpha=1-Math.max(0,own-.1)/.16;
+        g.translate(x,y);g.rotate(e.angle+[0,-.3,.26,-.14,.12][i]);
+        art.stamp(g,'heaven',160-shown,160,shown,80,-8,39,0,0);g.restore();
       }
     } else if(k===4) {
       // Thunder dragon: ten blows to all sides, each with its own bolt.
@@ -76,11 +77,19 @@
     }
     g.restore();
   }
+  // War spirit: a golden heavenly king rises behind the hero. He stands among the
+  // characters, so whoever is nearer hides him.
+  function spirit(g,t,e) {
+    const age=Math.max(0,t-e.start),f=Math.min(.999,age/e.duration);
+    g.save();g.globalAlpha=.9*Math.min(1,age*6)*(1-Math.max(0,f-.72)/.28);
+    art.stamp(g,'heaven',Math.floor(f*9)*128,0,128,160,66,158,e.x,e.y+3+24*(1-Math.min(1,age/.3))**2);
+    g.restore();
+  }
   // Passing effects on a hero's own feet and shoulders.
   function buffs(g,t,x,y,u) {
     const {box}=pen(g);
     if(u.zeal>0)for(let i=0;i<6;i++){const k=(t*.8+i/6)%1;box(x+Math.cos(i*2.1+t)*13,y-k*46,2,3,i%2?gold:pale)}
     if(u.march>0)band(g,x,y,17,7,sky,2,4,t*3);
   }
-  VK.king={ground,draw,buffs,lasts};
+  VK.king={ground,draw,spirit,buffs,lasts};
 })();

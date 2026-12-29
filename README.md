@@ -88,6 +88,7 @@ Thương Thiên Nhẫn uses `offline/assets/ember.png`, at the same pixel scale 
 | E aura | Only while Hỏa Liên Phần Hoa is active (6 s). `offline/assets/aura.png`, 1512×268 px: 8 looping fire frames of 96×112 at y 0, the 80×80 halo at x 768, and 7 lotus circle frames of 216×156 at y 112, from bud to full bloom. `offline/src/aura.js` places them and draws the lightning and embers; the glowing outline is in `offline/src/atlas.js` |
 | R demon | Ma Diễm Phá Không only. `offline/assets/demon.png`, 1336×320 px: 14 demon frames of 160×160 in two rows of 7 (1 at rest, 8 roaring, 5 burning away) and the 216×156 crater at x 1120. `offline/src/view.js` times them over 2.3 s and rings them with the Q flames |
 | R spear | Liệt Hỏa Phần Tâm only. `offline/assets/skyspear.png`, 1280×352 px: 13 spear frames of 64×224 (1 falling, 7 with the dragon uncoiling, 5 burning away) and 8 blast frames of 160×128 at y 224. `offline/src/view.js` times them over 1.6 s and adds the E aura's fire and the Q flames |
+| Heavenly spear | `offline/assets/heaven.png`, 1152×240 px: 9 frames of 128×160 of the Thiên Vương Chiến Ý spirit, and the 160×80 star streak of Truy Tinh Trục Nguyệt at y 160, pointing right. `offline/src/king.js` raises the spirit behind the hero for 1.3 s and turns one streak towards the foes for each of the 5 thrusts. The other Thương Thiên Vương effects are drawn in code |
 | Q fire | `offline/assets/fire.png`, 832×64 px: one row of 13 frames of 64×64, base of the flame at x 31, y 53. Frames 0–6 burst up, 7–12 die down. `wave` in `offline/src/view.js` places the flames: two widening rows, or five fanned lines at rank 5 |
 
 There is no walking animation. All heroes run at 168 world units per second.
@@ -164,7 +165,7 @@ The token is saved in your own Claude Code settings, outside this repository. Ne
 | 110 | Bôn Lôi Toàn Long Thương | 10 | Active | 10 blows to all sides, 80% less damage taken meanwhile |
 | 120 | Hoành Hành Vô Kỵ | 10 | Party buff | Less damage taken for 8 s |
 
-The skills, their levels and top ranks follow the spear path of Kiếm Thế; the numbers are this game's own and sit in `heaven` and `gift` in `offline/src/game.js`. Their effects are drawn by `offline/src/king.js`.
+The skills, their levels and top ranks follow the spear path of Kiếm Thế; the numbers are this game's own and sit in `heaven` and `gift` in `offline/src/game.js`. `offline/src/king.js` draws their effects.
 - Step out of red circles before enemies strike. After the final story objective you can hunt repeatable bounties and improve your equipment at the forge.
 
 Solo progress saves locally every four seconds and when the page is hidden or closed. Browser storage for local files varies. For a consistent save location, use the same browser and server address below each time. Moving between a local file and a hosted page starts a separate save.
