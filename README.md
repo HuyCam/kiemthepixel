@@ -122,7 +122,8 @@ Võ Đang uses `offline/assets/sage.png`, at the same pixel scale as the spear h
 | Columns (from 0) | 0–7 standing, 8–15 running, 16–21 sword slash, at the same speeds as the spear heroes. The blade is fully out from column 18 |
 | Running loop | 8, 6, 6, 8 and 6 frames in rows 0 to 4 (the remaining columns are repeats) |
 | Drawn rows | South, south-east, east, north, north-west. The other three are mirrored |
-| Icons and effects | `offline/assets/swordfx.png`, 1584×940 px. The top row holds the 64×64 px icons, cells 0 to 5 for the skills and 8 for the basic attack. Below are the yin-yang disc, the ground circle, the swords, sword waves, sparks, bursts and the shield. Nhân Kiếm Hợp Nhất adds a streak of light (7 frames of 160×48 at y 892), its impact flash (5 frames of 96×96 at x 1008, y 780) and the same flash at half size (5 frames of 48×48 at x 1120, y 892). `offline/src/sword.js` holds the cells, places them, and reads the time of every blow from `swords` in `offline/src/game.js` |
+| Icons and effects | `offline/assets/swordfx.png`, 1584×892 px. The top row holds the 64×64 px icons, cells 0 to 5 for the skills and 8 for the basic attack. Below are the yin-yang disc, the ground circle, the swords, sword waves, sparks, bursts and the shield. `offline/src/sword.js` holds the cells, places them, and reads the time of every blow from `swords` in `offline/src/game.js` |
+| Giant spirit | `offline/assets/avatar.png`, 2560×1136 px, for Nhân Kiếm Hợp Nhất. Five rows of ten 256×176 px cells: south, south-east, east, north, north-east; the other three are mirrored. Columns from 0: calm, sword up, two wound up, letting go, the slash (5), four of follow-through. The feet stand on row 172. Below: the crescent, 9 cells of 176×256 at y 880; the lightning burst, 7 cells of 96×96 at x 1584, y 880; a fork of lightning, 160×48 at x 1584, y 976 |
 
 There is no walking animation. All heroes run at 168 world units per second.
 
@@ -221,7 +222,7 @@ These also follow Kiếm Thế in name, level and top rank; the numbers are this
 | 50 | Vô Ngã Vô Kiếm | 20 | Active | Two sword waves cross on the target and strike a small area twice |
 | 60 | Thuần Dương Vô Cực | 10 | Buff | For 15 s mana pays 33% to 60% of the damage taken, as long as it lasts |
 | 90 | Thiên Địa Vô Cực | 20 | Active | A yin-yang circle strikes a wide area at the target twice |
-| 90 | Nhân Kiếm Hợp Nhất | 20 | Active | Sword light pierces one foe 3 times in a blink and follows it; the blows stop if it falls |
+| 90 | Nhân Kiếm Hợp Nhất | 20 | Active | The sword becomes the swordsman: a giant spirit of the hero mirrors 3 crescent slashes with lightning, about half a second apart. Each strikes everyone within reach except those behind him |
 | 110 | Võ Đang Cửu Dương | 10 | Passive | Hits may stun for 1 s, and attack grows with maximum mana. The Oni King is not stunned |
 | 120 | Vạn Kiếm Quy Tông | 10 | Active | Swords rain on a wide area at the target, 10 hits |
 

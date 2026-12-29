@@ -117,6 +117,12 @@
       return this.hits.find(t=>Math.abs(t.x-point.x)<20&&point.y<t.y+7&&point.y>t.y-t.h);
     }
     event(e) {
+      // Who a slash of the giant spirit struck: its picture is already on the way.
+      if(e.type==='slash') {
+        const o=this.effects.findLast(o=>o.type==='cast'&&o.id===e.id&&o.i===e.i);
+        if(o)(o.marks??=[]).push({n:e.n,at:performance.now()/1000,foes:e.marks});
+        return;
+      }
       const duration={cast:.35,launch:.7,damage:.8,level:1.1,strike:.3,heal:.75,walk:.55,lotus:4,burst:.6,dodge:.8,repel:.35}[e.type];
       const flames=e.type==='cast'&&e.school===3;
       // `spear` marks a lunge. Its pose always lasts .32 s, the flames may last longer.
@@ -124,12 +130,10 @@
       // Kháng Long Hữu Hối coils first; the palm strikes when the dragon is let go.
       const fist=e.school===4&&(e.type==='cast'||e.type==='launch'),wind=e.type==='cast'&&fist&&VK.palms[e.i-VK.den]?.wind;
       const blade=e.type==='cast'&&e.school===5&&(e.i?VK.swords[e.i-VK.sworn]:VK.skills[0]);
-      const spear=flames||fist&&!wind||!!blade?.power||e.type==='cast'&&e.i===0&&e.school===1||royal&&!!skill.power;
+      const spear=flames||fist&&!wind||!!blade?.power&&!blade.sweep||e.type==='cast'&&e.i===0&&e.school===1||royal&&!!skill.power;
       if(e.type==='cast'||fist)this.headings.set(e.id,art.heading(e.angle));
       if(flames&&e.i===2)this.blessed.set(e.id,performance.now()/1000+5.5);
-      // Man and sword as one: the strike pose holds until just after the last blow.
-      const held=blade?.single&&blade.delay+(blade.hits-1)*blade.every+.12;
-      if(duration)this.effects.push({...e,spear,start:performance.now()/1000,royal,fist,sage:!!blade,flurry:skill?.every,pose:skill?.hits*skill?.every||held||.32,
+      if(duration)this.effects.push({...e,spear,start:performance.now()/1000,royal,fist,sage:!!blade,flurry:skill?.every,pose:skill?.hits*skill?.every||.32,
         duration:blade?e.i?sword.lasts[e.i-VK.sworn]:sword.basic:royal?king.lasts[e.i-4]:wind?wind+.15:fist&&e.i?dragon.lasts[e.i-VK.den]:flames?[.32,.9,2,e.form===1?1.6:2.3][e.i]:spear?.32:duration});
     }
     label(x,y,text,color='#fff1ce',size=13) {
@@ -326,7 +330,8 @@
           if(!monster)sword.shield(g,t,x,y,u,false);
           const coil=costume==='palm'&&u.hp>0&&this.effects.findLast(e=>e.fist&&e.i===VK.den+1&&e.id===u.id);
           if(coil)dragon.coil(g,t,x,y,coil,false);
-          art.figure(g,costume,u,t,x,y,cast&&{angle:cast.angle,f:cast.flurry?.22+.54*((t-cast.start)/cast.flurry%1):clamp((t-cast.start)/.32,0,1)},this.headings.get(u.id),divine);
+          const echo=!cast&&costume==='sage'&&sword.mirrored(t,u,this.effects.findLast(e=>e.sage&&e.id===u.id&&e.i===VK.sworn+5));
+          art.figure(g,costume,u,t,x,y,echo||cast&&{angle:cast.angle,f:cast.flurry?.22+.54*((t-cast.start)/cast.flurry%1):clamp((t-cast.start)/.32,0,1)},this.headings.get(u.id),divine);
           if(divine)aura.front(g,t,x,y,seed,divine);
           if(coil)dragon.coil(g,t,x,y,coil,true);
           if(!monster)king.buffs(g,t,x,y,u);
@@ -360,11 +365,14 @@
       for(const n of npcs)drawUnit(n,n.id,n,n.name[lang],n.id==='elder'?'#ffe379':'#7de8c3',p.focus===n.id);
       for(const m of enemies)if(m.hp>0)drawUnit(m,m.kind,track('m'+m.id,m),monsters[m.kind].name[lang],'#ffbe9e',p.focus===m.id);
       drawUnit(p,'hero',me,p.name,'#ffdf6d');
-      // Blows on one foe go where it is drawn. Once it falls, `cut` keeps the age it fell at.
-      for(const e of this.effects)if(e.foe!==undefined&&e.cut===undefined) {
-        const m=enemies.find(m=>m.id===e.foe);
-        if(m?.hp>0){const at=this.pos.get('m'+m.id)||m;e.tx=at.x;e.ty=at.y}
-        else e.cut=t-e.start;
+      // The giant spirit goes where its hero goes, and vanishes with them. Its lightning follows the foes.
+      this.effects=this.effects.filter(e=>!(e.sage&&e.i===VK.sworn+5&&e.id===p.id)||p.hp>0&&p.school===5);
+      for(const e of this.effects)if(e.sage&&e.i===VK.sworn+5) {
+        if(e.id===p.id){e.x=me.x;e.y=me.y}
+        for(const {foes} of e.marks||[])for(const f of foes) {
+          const at=enemies.some(m=>m.id===f.id&&m.hp>0)&&this.pos.get('m'+f.id);
+          if(at){f.x=at.x;f.y=at.y}
+        }
       }
       this.drawEffects(t,true);
       // The wave, the ultimates and their fire stand among the characters, so nearer ones hide it and it hides others.

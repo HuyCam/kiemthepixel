@@ -225,7 +225,7 @@
     ()=>say('Kiếm trận âm dương mở ra dưới mục tiêu, đánh 2 lần vào mọi kẻ địch trong vùng rộng.','A yin and yang sword circle opens under the target and strikes everyone in a wide area twice.'),
     r=>say('Mỗi đòn trúng có '+pct(gift.jolt(r))+' cơ hội làm choáng '+swords[3].stun+' giây. Công tăng thêm '+pct(gift.inner(r))+' nội lực tối đa (+'+Math.round(stats(me).mp*gift.inner(r))+'). Mỗi mục tiêu chỉ bị choáng lại sau '+swords[3].rest+' giây; Quỷ Vương miễn choáng.','Each hit has a '+pct(gift.jolt(r))+' chance to stun for '+swords[3].stun+' second. Attack grows by '+pct(gift.inner(r))+' of maximum mana (+'+Math.round(stats(me).mp*gift.inner(r))+'). A foe can be stunned again after '+swords[3].rest+' seconds; the Oni King is immune.'),
     ()=>say('Muôn vàn thanh kiếm từ trời trút xuống mục tiêu, đánh 10 lần vào mọi kẻ địch trong vùng rộng.','Countless swords rain from the sky on the target and strike everyone in a wide area 10 times.'),
-    ()=>say('Người và kiếm hợp làm một, xuyên qua một mục tiêu 3 lần trong nháy mắt, bám theo kẻ địch đó.','Man and sword become one and pierce a single foe 3 times in a blink, following it wherever it goes.')
+    ()=>say('Kiếm hóa thân: linh ảnh khổng lồ của bạn hiện ra, cùng bạn vung 3 nhát kiếm hình trăng khuyết mang sấm sét, trúng mọi kẻ địch trước mặt và hai bên.','The sword becomes the swordsman: a giant spirit of you appears and mirrors 3 crescent slashes full of lightning, striking every foe in front of you and at your sides.')
   ];
   // Skills panel: one tab per discipline. The flame spear lists every technique as a card.
   function arts() {

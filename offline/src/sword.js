@@ -1,4 +1,5 @@
-// Effects of Võ Đang, all PixelLab art in assets/swordfx.png; only the soft glow is drawn in code.
+// Effects of Võ Đang, all PixelLab art in assets/swordfx.png and
+// assets/avatar.png (the giant spirit); only the soft glow is drawn in code.
 // Blows land when VK.swords says: the first after `delay`, the rest `every` so often.
 (() => {
   const {pen,art}=VK,tau=2*Math.PI;
@@ -7,8 +8,7 @@
     disc:[0,64,132,132,66,66,12,12],circle:[0,196,232,144,116,72,12,6],ring:[1088,484,272,168,136,84,1,1],
     great:[1392,196,64,240,32,234,1,1],jian:[1456,196,32,80,16,77,1,1],orb:[1392,440,24,24,12,12,8,8],
     wave:[0,484,64,64,60,30,8,8],spark:[512,484,64,64,31,30,3,3],surge:[704,484,96,160,46,146,4,4],
-    shell:[0,652,96,112,46,53,8,8],moon:[768,652,128,128,40,99,6,6],burst:[0,780,168,112,80,55,6,6],
-    lance:[0,892,160,48,156,24,7,7],flash:[1008,780,96,96,48,48,5,5],glint:[1120,892,48,48,24,24,5,5]
+    shell:[0,652,96,112,46,53,8,8],moon:[768,652,128,128,40,99,6,6],burst:[0,780,168,112,80,55,6,6]
   };
   function piece(g,name,frame,x,y,flip,cut=0) {
     const [left,top,w,h,u,v,n,row]=parts[name],k=Math.max(0,Math.min(n-1,Math.floor(frame)));
@@ -17,7 +17,7 @@
     if(tall>0)art.stamp(g,'swordfx',left+k%row*w,top+Math.floor(k/row)*h,w,tall,u,v,x,y,flip);
   }
   const at=(skill,n)=>skill.delay+n*skill.every;
-  const lasts=VK.swords.map((s,k)=>s.hits?at(s,s.hits-1)+[.35,0,.6,0,.85,.35][k]:s.time?1:0);
+  const lasts=VK.swords.map((s,k)=>s.hits?at(s,s.hits-1)+[.35,0,.6,0,.85,.75][k]:s.time?1:0);
   // The strike pose holds the blade out from .1 s on; the light leaves its tip then. A basic hit
   // needs `flight` to the foe and is over after `basic` seconds.
   const out=.1,flight=.07,basic=.36;
@@ -45,30 +45,78 @@
   });
   const drop=.14,sunk=12;
 
-  // Man and sword as one: a streak of sword light goes through the one foe three times. The first
-  // runs from the hero, the others come back across it from either side.
-  const turns=[0,2.25,-2.25],fly=.07;
-  const aimed=e=>Math.hypot(e.tx-e.x,e.ty-e.y)>1?Math.atan2(e.ty-e.y,e.tx-e.x):e.angle;
-  // Calls `run` for each blow that happens, with the seconds since it landed. No blow follows the
-  // one that felled the foe: the view leaves in `cut` the age at which it fell.
-  function blows(skill,e,age,run) {
-    for(let n=0;n<skill.hits;n++)
-      if(!(at(skill,n)>e.cut+.02))run(n,age-at(skill,n),n===skill.hits-1);
+  // Man and sword as one: a giant spirit of the hero rises behind him and mirrors his slashes. Each
+  // sends a crescent of light round over the ground, and lightning leaps between those it strikes.
+  const oneness=VK.swords[5],turn=n=>n%2?-1:1,grown=[.85,.95,1.15];
+  // The rows of the sheet by heading, as for the heroes: [row, mirror, the feet's middle, how solid].
+  const ways=[[2,1],[1,1],[0,1],[1,-1],[2,-1],[4,-1],[3,1],[4,1]],feet=[120,105,115,98,110],solid=[.84,.84,.84,.55,.6];
+  // [seconds, column]: rising, then each slash; the second one swings back the way the first came.
+  const poses=[[0,0],[.2,1],[.33,2],[.46,3]];
+  for(let n=0;n<oneness.hits;n++)
+    for(const [own,k] of turn(n)>0?[[-.1,4],[-.04,5],[.04,6],[.13,7],[.25,8],[.4,9]]:[[-.1,6],[-.04,5],[.04,4],[.12,3],[.26,2]])
+      poses.push([at(oneness,n)+own,k]);
+  function spirit(g,age,e) {
+    const rise=clamp(age/.42),show=Math.min(rise,fade(age,e.duration,.35));
+    if(show<=0)return;
+    const [row,flip]=ways[art.heading(e.angle)],k=poses.findLast(([from],i)=>!i||age>=from)[1];
+    const x=e.x-flip*6,y=e.y+3+(1-rise)*26+Math.round(Math.sin(age*5)*1.5),{glow}=pen(g);
+    g.globalAlpha=show;glow(x,e.y-60,92,'#2f8cff60');glow(x,e.y-82,50,'#7fd4ff48');
+    const cell=(k,alpha)=>{g.globalAlpha=show*alpha;art.stamp(g,'avatar',k*256,row*176,256,176,feet[row],172,x,y,flip<0)};
+    // An echo of the wound-up body in the instant of a slash.
+    if(k===5)cell(4,.3);
+    cell(k,solid[row]);
   }
-  function lance(g,e,n,own) {
-    if(own<-fly||own>=.2)return;
-    const x=e.tx,y=e.ty-14,way=aimed(e)+turns[n];
-    // `from` is how far before the foe the light starts, `head` how far past the foe its tip is.
-    const from=n?72:Math.max(24,Math.hypot(e.tx-e.x,e.ty-e.y)-14);
-    const head=own<0?from*own/fly:46*Math.min(1,own/.08);
-    // The first tail never reaches back to the hero; the other two come in at full length.
-    const u=parts.lance[4],long=Math.round(Math.min(u,n?u-20+head:from+head));
-    if(long<2)return;
-    const frame=own<0?1:Math.min(6,2+Math.floor(own/.04));
-    pen(g).glow(x+Math.cos(way)*head*.5,y+Math.sin(way)*head*.5,34,'#4fb8ff70');
-    g.translate(x+Math.cos(way)*head,y+Math.sin(way)*head);g.rotate(way);
-    // Pressed to length, so the tail stays pointed.
-    g.scale(long/u,1);piece(g,'lance',frame,0,0);
+  // Seconds a crescent stays; it grows out to the reach of the skill and breaks up on the way.
+  const stays=n=>n===oneness.hits-1?.6:.42;
+  function crescent(g,e,n,own) {
+    const stay=stays(n),sweep=clamp((own+.03)/.15),dir=turn(n),R=104.5*.75,flat=.68;
+    if(own<-.03||own>stay)return;
+    const k=own<stay*.45?Math.floor(Math.max(0,own)*18)%4:Math.min(8,4+Math.floor((own/stay-.45)/.55*5));
+    const q=clamp(own/stay),size=grown[n]+(oneness.reach/R-grown[n])*(1-(1-q)*(1-q)),from=-dir*2.1,to=from+dir*4.2*sweep;
+    g.translate(e.x,e.y-10);g.scale(1,flat);g.rotate(e.angle);
+    if(sweep<1){g.beginPath();g.moveTo(0,0);g.arc(0,0,300,Math.min(from,to),Math.max(from,to));g.closePath();g.clip()}
+    g.globalAlpha=clamp((stay-own)/.12);g.scale(size,size*dir);
+    // The pivot is the middle of the circle that the crescent is part of.
+    art.stamp(g,'avatar',k*176,880,176,256,68.5,124.5,0,0);
+  }
+  const chance=n=>{const s=Math.sin(n*127.1+311.7)*43758.5453;return s-Math.floor(s)};
+  function fork(g,x0,y0,x1,y1,seed,thick) {
+    const far=Math.hypot(x1-x0,y1-y0);
+    if(far<2)return;
+    g.save();g.translate(x0,y0);g.rotate(Math.atan2(y1-y0,x1-x0));g.scale(far/120,chance(seed)<.5?-thick:thick);
+    art.stamp(g,'avatar',1584,976,160,48,0,26,0,0);g.restore();
+  }
+  // Lightning of the slashes that struck someone: a burst on each foe, then forks from one to the next.
+  function thunder(g,t,e) {
+    const beat=Math.floor(t*16);
+    for(const {n,at:from,foes} of e.marks||[]) {
+      const own=Math.max(0,t-from),last=n===oneness.hits-1,stay=last?.62:.26,chest=f=>f.y-(f.boss?28:15);
+      if(own>stay)continue;
+      for(const f of foes)if(own<.24) {
+        g.save();g.translate(f.x,chest(f));const s=last?.66:.5;g.scale(s,s);
+        art.stamp(g,'avatar',1584+Math.min(6,Math.floor(own/.24*7))*96,880,96,96,48,48,0,0);g.restore();
+      }
+      if(own<.05)continue;
+      g.globalAlpha=clamp((stay-own)/.12);
+      const line=[...foes].sort((a,b)=>a.y-b.y||a.x-b.x);
+      line.forEach((f,i)=>{
+        const next=line[i+1],seed=beat*3+i;
+        if(next&&Math.hypot(next.x-f.x,next.y-f.y)<150&&chance(seed)<.85)fork(g,f.x,chest(f),next.x,chest(next),seed,last?.8:.55);
+        if(chance(beat+i*7)<.55)fork(g,f.x,chest(f),f.x+(chance(beat*5+i)-.5)*60,chest(f)+8+chance(beat+i)*28,seed+1,.4);
+      });
+      g.globalAlpha=1;
+    }
+  }
+  // The hero's own strike pose while his spirit `e` is there: he makes every slash at the same moment.
+  function mirrored(t,u,e) {
+    if(!e)return null;
+    const age=ageOf(t,e);
+    let n=oneness.hits-1;
+    while(n>0&&age<at(oneness,n)-.12)n--;
+    const own=age-at(oneness,n);
+    // Between two slashes he may run.
+    if(own>.3||u.moving&&own<-.12)return null;
+    return {angle:e.angle,f:turn(n)>0?Math.max(.05,Math.min(.99,.34+own*1.7)):Math.max(.05,Math.min(.6,.36-own*2))};
   }
 
   // Marks on the ground, under the characters.
@@ -100,11 +148,13 @@
       const end=age-at(skill,skill.hits-1);
       if(end>=0&&end<.45){g.globalAlpha=1-end/.45;glow(e.tx,e.ty,120,'#d8f2ffd0');g.globalAlpha=1;shock(g,end*.7,e.tx,e.ty)}
     } else if(k===5) {
-      // A brief glow on the hero, who does not move, and a flicker under the foe at each blow.
-      if(age<.3){g.globalAlpha=1-age/.3;glow(e.x,e.y-22,46,'#9fdcffb0')}
-      blows(skill,e,age,(n,own,last)=>{
-        if(own>=0&&own<.2){g.globalAlpha=1-own/.2;glow(e.tx,e.ty,last?58:38,last?'#d8f2ffc0':'#4fb8ff90')}
-      });
+      const open=Math.min(1,age*3.2);
+      glow(e.x,e.y,118*open,'#1f6cff68');
+      g.save();g.translate(e.x,e.y);g.scale(.62,.62);unfold(g,'circle',age*8,0,0,open);g.restore();
+      for(let n=0;n<skill.hits;n++) {
+        const own=age-at(skill,n);
+        if(own>=0&&own<.3){g.globalAlpha=1-own/.3;glow(e.x+Math.cos(e.angle)*50,e.y+Math.sin(e.angle)*34,104,'#5cc0ff80')}
+      }
     }
     g.restore();
   }
@@ -139,11 +189,9 @@
         g.translate(x,y);g.rotate(Math.atan2(y1-y0,x1-x0));piece(g,'wave',frame,0,0);
       });
     } else if(k===5) {
-      // The light and its flash stand at the foe's depth, so a hero nearer to the eye covers them.
-      blows(skill,e,age,(n,own,last)=>{
-        if(own>=-fly&&own<.2)put(e.ty+2+n,()=>lance(g,e,n,own));
-        if(own>=0&&own<.2)put(e.ty+6+n,()=>piece(g,last?'flash':'glint',own/.04,e.tx,e.ty-14));
-      });
+      // The crescents pass behind the foes they cut, so nobody is hidden.
+      for(let n=0;n<skill.hits;n++)put(e.y-60,()=>crescent(g,e,n,age-at(skill,n)));
+      put(e.y-1,()=>spirit(g,age,e));
     } else if(k===0) {
       for(let n=0;n<skill.hits;n++) {
         const own=age-at(skill,n);
@@ -214,9 +262,7 @@
     } else if(k===0)for(let n=0;n<skill.hits;n++) {
       const own=age-at(skill,n);
       if(own>=0&&own<.18)piece(g,'spark',own/.06,e.tx,e.ty-14);
-    } else if(k===5)blows(skill,e,age,(n,own)=>{
-      if(own>=0&&own<.18)piece(g,'spark',own/.06,e.tx,e.ty-14);
-    });
+    } else if(k===5)thunder(g,t,e);
     g.restore();
   }
 
@@ -252,5 +298,5 @@
     g.save();piece(g,'spark',own*10,x,y-h*.55);
     g.globalAlpha=1-own/.3;piece(g,'orb',own*26,x,y-h-8-own*20);g.restore();
   }
-  VK.sword={ground,draw,pieces,shield,stunned,lasts,basic};
+  VK.sword={ground,draw,pieces,shield,stunned,lasts,basic,mirrored};
 })();

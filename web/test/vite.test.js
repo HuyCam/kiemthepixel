@@ -24,7 +24,7 @@ async function start(t) {
 test('Vite serves the illustrated client and every sprite sheet',{timeout:20000},async t=>{
   const base=await start(t);
   assert.match(await (await fetch(base)).text(),/main\.js/);
-  for(const id of ['cast','places','garden','moves','extras','general','ember','palm','sage','dragon','fire','aura','demon','skyspear','heaven','army','guard','kingfx','flamefx','palmfx','swordfx']){
+  for(const id of ['cast','places','garden','moves','extras','general','ember','palm','sage','dragon','fire','aura','demon','skyspear','heaven','army','guard','kingfx','flamefx','palmfx','swordfx','avatar']){
     const file=path.join(root,'offline/assets',id+'.png');
     const res=await fetch(base+'/@fs'+file);
     assert.equal(res.status,200);
@@ -186,30 +186,39 @@ test('the pure yang shield and the stun flash draw at every age and stop in time
   sword.stunned(late.g,1,0,0,22,swords[3].stun/2);assert.equal(late.marks,0);
 });
 
-test('man and sword as one draws near and far in eight directions, and ends with the foe',()=>{
+test('the giant spirit has its own picture for every direction, mirrors three slashes, and shows who was struck',()=>{
   require('../../offline/src/game.js');require('../../offline/src/paint.js');require('../../offline/src/sword.js');
-  const {sword,swords,sworn}=VK,skill=swords[5];
-  const all=(g,t,e)=>{sword.ground(g,t,e);sword.pieces(g,t,e).forEach(o=>{assert.ok(Number.isFinite(o.y));o.draw()});sword.draw(g,t,e)};
-  // The pieces of the sheet drawn at `age`: the row each was cut from.
-  const rows=(age,more={})=>{
+  const {sword,swords,sworn}=VK,skill=swords[5],size={swordfx:[1584,892],avatar:[2560,1136]};
+  const e=(more={})=>({i:sworn+5,x:0,y:0,angle:0,start:10,duration:sword.lasts[5],tx:90,ty:0,...more});
+  // Cells of the spirit's sheet drawn at `age`.
+  const cells=(age,o)=>{
     const seen=[],old=VK.art.stamp;VK.art.stamp=(g,sheet,x,y,w,h)=>{
-      assert.ok(x>=0&&y>=0&&w>0&&h>0&&x+w<=1584&&y+h<=940,[x,y,w,h].join());seen.push(y)};
-    try{all(brush().g,10+age,{i:sworn+5,x:0,y:0,angle:0,start:10,duration:sword.lasts[5],tx:90,ty:0,...more})}finally{VK.art.stamp=old}
+      const [W,H]=size[sheet];assert.ok(x>=0&&y>=0&&w>0&&h>0&&x+w<=W&&y+h<=H,[sheet,x,y,w,h].join());if(sheet==='avatar')seen.push([x,y,w])};
+    try{sword.ground(brush().g,10+age,o);sword.pieces(brush().g,10+age,o).forEach(q=>{assert.ok(Number.isFinite(q.y));q.draw()});sword.draw(brush().g,10+age,o)}finally{VK.art.stamp=old}
     return seen;
   };
-  for(const far of [20,60,120])for(let way=0;way<8;way++) {
-    const angle=way*Math.PI/4;
-    for(let age=-.03;age<=sword.lasts[5]+.02;age+=.01)rows(age,{angle,tx:Math.cos(angle)*far,ty:Math.sin(angle)*far,foe:0});
-    // At each blow the streak is there, and its flash appears; the last flash is the big one.
+  const spirit=(age,o)=>cells(age,o).filter(c=>c[2]===256),lands=n=>skill.delay+n*skill.every;
+  // Clockwise from east: side, front and back views are never swapped.
+  const rows=[2,1,0,1,2,4,3,4];
+  for(let way=0;way<8;way++) {
+    const o=e({angle:way*Math.PI/4});
+    for(let age=-.03;age<=sword.lasts[5]+.02;age+=.01)cells(age,o);
     for(let n=0;n<skill.hits;n++) {
-      const seen=rows(skill.delay+n*skill.every+.005,{angle,tx:Math.cos(angle)*far,ty:Math.sin(angle)*far});
-      assert.ok(seen.includes(892),'streak '+n);assert.ok(seen.includes(n===2?780:892),'flash '+n);
+      const seen=spirit(lands(n)+.01,o);
+      assert.ok(seen.length&&seen.every(c=>c[1]===rows[way]*176),'way '+way);assert.equal(seen.at(-1)[0],5*256);
+      assert.ok(cells(lands(n)+.01,o).some(c=>c[1]===880&&c[2]===176),'crescent '+n);
+      assert.ok(!cells(lands(n)-.05,o).some(c=>c[0]===0&&c[1]===880),'too early '+n);
     }
   }
-  assert.ok(!rows(.125).includes(780));assert.ok(rows(.325).includes(780));
-  // A foe that fell at the first blow gets no second or third; one that fell before, none at all.
-  assert.deepEqual(rows(.33,{cut:.15}),[]);assert.deepEqual(rows(.125,{cut:0}),[]);
-  assert.ok(rows(.125,{cut:.15}).length>0);assert.ok(rows(.325,{cut:.35}).includes(780));
+  // Lightning only where someone was struck, and only for a while.
+  const marks=[{n:0,at:10.7,foes:[{id:1,x:60,y:0},{id:2,x:50,y:40,boss:true}]}],bolts=(age,o)=>cells(age,o).filter(c=>c[0]>=1584&&c[1]>=880);
+  assert.equal(bolts(.72,e()).length,0);assert.equal(bolts(.72,e({marks})).length,2);assert.equal(bolts(1.05,e({marks})).length,0);
+  assert.equal(bolts(.72,e({marks:[{n:0,at:10.7,foes:[]}]})).length,0);
+  // The hero strikes with his spirit, and runs freely in between.
+  const pose=(age,moving)=>sword.mirrored(10+age,{moving},e({angle:1}));
+  for(let n=0;n<skill.hits;n++){const q=pose(lands(n)+.01,true);assert.equal(q.angle,1);assert.ok(q.f>.3&&q.f<.5,'slash '+n)}
+  assert.ok(pose(.3).f<.22);assert.equal(pose(.3,true),null);assert.equal(pose(2.4),null);assert.equal(sword.mirrored(10,{},undefined),null);
+  for(let age=0;age<2.6;age+=.01){const q=pose(age);if(q)assert.ok(q.f>0&&q.f<1)}
 });
 
 test('Wudang cards go by level, and each keeps its own words, picture and buttons',()=>{

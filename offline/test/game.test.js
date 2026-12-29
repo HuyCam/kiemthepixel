@@ -628,11 +628,11 @@ test('nine suns: hits may stun, never twice in a row nor the Oni King, and mana 
   game.command(p,{type:'school',i:2});plain.send('school',{i:2});plain.p.gear[2].tier=5;assert.deepEqual(stats(p),stats(plain.p));
 });
 
-test('Man and sword as one: level 90, twenty ranks, one foe, three blows, and no key of its own',()=>{
+test('Man and sword as one: level 90, twenty ranks, three slashes, and no key of its own',()=>{
   const {sworn}=VK,i=sworn+5,skill=VK.swords[5],{p,send,game}=setup();send('school',{i:5});
   assert.deepEqual(skill.name,['Nhân Kiếm Hợp Nhất','Man and sword as one']);
-  assert.deepEqual([skill.level,skill.max,skill.power,skill.hits,skill.delay,skill.every,skill.cd,skill.mp,skill.reach,skill.area],
-    [90,20,2,3,.12,.1,6,35,120,undefined]);
+  assert.deepEqual([skill.level,skill.max,skill.power,skill.hits,skill.delay,skill.every,skill.cd,skill.mp,skill.reach,skill.sweep,skill.area],
+    [90,20,2,3,.7,.55,6,35,120,-.2,undefined]);
   p.points=99;p.level=89;send('rank',{i});assert.equal(VK.rankOf(p,i),0);
   p.level=90;for(let n=0;n<25;n++)send('rank',{i});assert.equal(p.swords[5],20);assert.equal(p.points,79);
   assert.deepEqual(VK.bindsOf(p),[0,sworn,sworn+1,sworn+2]);
@@ -655,50 +655,62 @@ test('a save with five sword ranks keeps its ranks and keys and gains an unlearn
   assert.deepEqual(save(game.add('twice',JSON.parse(JSON.stringify(kept)))),kept);
 });
 
-// The hero of `sage` knows Man and sword as one and aims at the first foe, with others right beside it.
+// The hero of `sage` knows Man and sword as one and aims east at the first foe. The others: near the edge
+// of its reach to the north, to the south (scenery blocks the view farther down), right behind the hero, and a step out of reach.
 function oneness(rank=1) {
   const all=sage({5:rank}),{p,foes,game}=all;
-  [[60,0],[66,0],[60,6],[54,0]].forEach(([x,y],n)=>Object.assign(foes[n],{x:p.x+x,y:p.y+y,stun:99}));
+  // `sage` sets up four foes; a fifth is needed here.
+  while(foes.length<5){const m={...foes[0],id:900+foes.length};foes.push(m);if(!game.enemies.includes(m))game.enemies.push(m)}
+  [[60,0],[8,-100],[8,60],[-60,0],[121,0]].forEach(([x,y],n)=>Object.assign(foes[n],{x:p.x+x,y:p.y+y,stun:99}));
   p.focus=foes[0].id;
   const blows=[],clock={ticks:0};
   game.hurt=(_,m,amount)=>{blows.push([foes.indexOf(m),clock.ticks*VK.dt,amount]);m.hp-=amount};
   const run=(n,each=()=>{})=>{for(let k=0;k<n;k++){clock.ticks++;all.advance(1);each()}};
-  return {...all,blows,run,i:VK.sworn+5,cast(){game.events=[];const done=game.use(p,VK.sworn+5);p.focus=null;p.cd.fill(99);return done}};
+  return {...all,blows,run,i:VK.sworn+5,cast(){game.events=[];const done=game.use(p,VK.sworn+5);p.focus=null;p.cd.fill(99);return done},
+    hit:n=>blows.filter(b=>b[0]===n).length};
 }
 
-test('its three blows land on time on the aimed foe alone, and follow it',()=>{
+test('its three slashes land on time on everyone before and beside the hero, and on nobody behind or out of reach',()=>{
   for(const [rank,power] of [[1,2],[20,3.9]]) {
-    const {game,p,foes,blows,run,cast,i}=oneness(rank),mp=p.mp,atk=stats(p).atk;
+    const {game,p,blows,run,cast,hit,i,foes}=oneness(rank),mp=p.mp,atk=stats(p).atk;
     assert.ok(cast());assert.equal(p.cd[i],99);assert.equal(p.mp,mp-35);
     const event=game.events.find(e=>e.type==='cast');
-    assert.deepEqual([event.school,event.i,event.foe,event.tx,event.ty],[5,i,foes[0].id,p.x+60,p.y]);
-    // Far beyond its reach and out of any area, the foe is still struck.
-    run(20,()=>{if(blows.length===1)Object.assign(foes[0],{x:p.x+400,y:p.y+90})});
-    assert.deepEqual(blows.map(b=>b[0]),[0,0,0]);
-    blows.forEach((b,n)=>{assert.ok(Math.abs(b[1]-(.12+n*.1))<.051,'blow '+n+' at '+b[1]);assert.equal(b[2],Math.round(atk*power))});
+    assert.deepEqual([event.school,event.i,event.angle],[5,i,0]);
+    run(60);
+    assert.deepEqual([0,1,2,3,4].map(hit),[3,3,3,0,0]);assert.equal(blows.length,9);
+    blows.forEach((b,k)=>{const n=Math.floor(k/3);assert.ok(Math.abs(b[1]-(.7+n*.55))<.051,'slash '+n+' at '+b[1]);assert.equal(b[2],Math.round(atk*power))});
     assert.equal(p.dragons.length,0);
+    // The picture hears of every slash and whom it struck.
+    const told=game.events.filter(e=>e.type==='slash');
+    assert.deepEqual(told.map(e=>[e.id,e.i,e.n,e.marks.map(m=>m.id).sort().join()]),[0,1,2].map(n=>[p.id,i,n,[0,1,2].map(k=>foes[k].id).sort().join()]));
   }
 });
 
-test('its blows stop when the foe dies, strike nothing from the village, and need a foe in reach',()=>{
-  const dies=oneness();dies.foes[0].hp=1;assert.ok(dies.cast());dies.run(20);
-  assert.equal(dies.blows.length,1);assert.equal(dies.p.dragons.length,0);
-  const other=oneness();assert.ok(other.cast());other.foes[0].hp=0;other.foes[0].respawn=1e6;other.run(20);
-  assert.equal(other.blows.length,0);assert.equal(other.p.dragons.length,0);
-  // Back in the village after casting, or cast from there.
-  const home=oneness();assert.ok(home.cast());home.p.x=0;home.run(20);assert.equal(home.blows.length,0);
-  const town=oneness();town.p.x=260;town.foes.forEach(m=>{m.x=290});assert.ok(town.cast());town.run(20);
-  assert.equal(town.blows.length,0);assert.equal(town.game.events.find(e=>e.type==='cast').foe,undefined);
-  const far=oneness();far.foes.forEach((m,n)=>{m.x=far.p.x+121+n;m.y=far.p.y});assert.ok(far.cast());
-  const event=far.game.events.find(e=>e.type==='cast');
-  assert.deepEqual([event.foe,event.tx,event.ty],[undefined,far.p.x+90,far.p.y]);assert.equal(far.p.dragons.length,0);
-  // Even a foe that walks up to the spot takes nothing.
-  Object.assign(far.foes[0],{x:far.p.x+90});far.run(20);assert.equal(far.blows.length,0);
+test('its slashes go where the hero goes, keep their aim, and pass over the dead',()=>{
+  const moved=oneness();assert.ok(moved.cast());moved.run(16);
+  assert.deepEqual([0,4].map(moved.hit),[1,0]);
+  // He runs past the first foe, which is now behind him, and up to the one that was out of reach.
+  moved.p.x+=100;moved.p.route=[];moved.run(40);
+  assert.deepEqual([0,4].map(moved.hit),[1,2]);
+  const dies=oneness();dies.foes[0].hp=1;assert.ok(dies.cast());dies.run(60);
+  assert.equal(dies.hit(0),1);assert.equal(dies.hit(1),3);
+});
+
+test('its slashes strike nothing from the village, end with a death, and wait for a foe that comes late',()=>{
+  const home=oneness();assert.ok(home.cast());home.p.x=0;home.foes[0].x=60;home.run(60);assert.equal(home.blows.length,0);
+  const town=oneness();town.p.x=260;town.foes.forEach(m=>{m.x=290;m.y=town.p.y});assert.ok(town.cast());town.run(60);
+  assert.equal(town.blows.length,0);
+  const lost=oneness();assert.ok(lost.cast());lost.run(16);const before=lost.blows.length;assert.ok(before>0);
+  lost.p.x=0;lost.send('school',{i:0});assert.equal(lost.p.dragons.length,0);lost.run(60);assert.equal(lost.blows.length,before);
+  // Cast at nobody: it still costs mana, and whoever walks into it is struck.
+  const far=oneness();far.foes.forEach((m,n)=>{m.x=far.p.x+130+n;m.y=far.p.y});far.p.face=1;const mp=far.p.mp;assert.ok(far.cast());
+  assert.equal(far.p.mp,mp-35);far.run(16);assert.equal(far.blows.length,0);
+  Object.assign(far.foes[0],{x:far.p.x+90});far.run(40);assert.equal(far.hit(0),2);assert.equal(far.blows.length,2);
 });
 
 test('nine suns may stun on a blow of man and sword as one',()=>{
   const {game,p,foes,advance}=sage({3:10,5:1});
   Object.assign(foes[0],{x:p.x+60,y:p.y});p.focus=foes[0].id;game.random=()=>.19;
-  assert.ok(game.use(p,VK.sworn+5));advance(3);
+  assert.ok(game.use(p,VK.sworn+5));advance(15);
   assert.equal(foes[0].stun>0,true);assert.ok(foes[0].dazed>0);
 });

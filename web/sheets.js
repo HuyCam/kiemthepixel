@@ -19,4 +19,5 @@ import kingfx from '../offline/assets/kingfx.png';
 import flamefx from '../offline/assets/flamefx.png';
 import palmfx from '../offline/assets/palmfx.png';
 import swordfx from '../offline/assets/swordfx.png';
-VK.sheets={cast,places,garden,moves,extras,general,ember,palm,sage,dragon,fire,aura,demon,skyspear,heaven,army,guard,kingfx,flamefx,palmfx,swordfx};
+import avatar from '../offline/assets/avatar.png';
+VK.sheets={cast,places,garden,moves,extras,general,ember,palm,sage,dragon,fire,aura,demon,skyspear,heaven,army,guard,kingfx,flamefx,palmfx,swordfx,avatar};
