@@ -58,7 +58,39 @@
     if(/^k\d+$/.test(id)) {
       box(0,0,32,32,'#0c1530');glow(16,16,20,'#3357a8');
     }
+    // Cái Bang skills: a jade dragon and the open palm on deep green.
+    const palm=(x,y,s,c='#f0b07c')=>{
+      for(const [grow,q] of [[1,black],[0,c]]) {
+        for(const [u,v,h] of [[-5,-8,9],[-2,-11,12],[1,-10,11],[4,-7,8]])box(x+u*s-grow,y+v*s-grow,2*s+grow*2,h*s+grow*2,q);
+        box(x-5*s-grow,y-1*s-grow,11*s+grow*2,8*s+grow*2,q);
+        poly([x+5*s,y+5*s+grow,x+9*s+grow,y-2*s-grow,x+7*s,y-3*s-grow,x+4*s,y],q);
+      }
+      line(x-3*s,y+3*s,x+4*s,y+1*s,'#a85a3c');line(x-3*s,y+5*s,x+2*s,y+5*s,'#a85a3c');
+    };
+    const wyrm=(pts,w=3)=>{
+      for(const [grow,c] of [[2,'#07231a'],[0,'#2fc98a']])for(let i=0;i+3<pts.length;i+=2)
+        line(pts[i]-grow/2,pts[i+1]-grow/2,pts[i+2]-grow/2,pts[i+3]-grow/2,c,w+grow);
+      for(let i=2;i+1<pts.length-2;i+=2)box(pts[i],pts[i+1]-2,2,2,gold);
+      const [x,y]=pts.slice(-2);
+      box(x-3,y-3,9,8,'#07231a');box(x-2,y-2,7,6,'#7df0b4');box(x+1,y-1,2,2,'#c22a2a');box(x-3,y-5,2,3,gold);box(x+3,y-5,2,3,gold);
+    };
+    const curl=(cx,cy,r,from,to,n=12)=>Array.from({length:n+1},(_,i)=>{const a=from+(to-from)*i/n;return [cx+Math.cos(a)*r,cy+Math.sin(a)*r]}).flat();
+    if(/^p\d$/.test(id)) {
+      box(0,0,32,32,'#0a2219');glow(16,16,20,'#1f8a5f');
+    }
     switch(id) {
+      case 'p0':halo(13,gold);palm(15,17,1);break;
+      case 'p1':wyrm([2,28,7,22,5,16,10,12,15,16,20,14,23,8]);palm(23,24,.7);break;
+      case 'p2':for(let i=0;i<6;i++){const a=i*1.0472,c=curl(16,16,11,a,a+.75,5);
+        for(let j=0;j+3<c.length;j+=2)line(c[j],c[j+1],c[j+2],c[j+3],'#2fc98a',3);box(c.at(-2),c.at(-1),4,4,gold)}
+        oval(16,16,4,4,white);break;
+      case 'p3':wyrm([4,26,9,21,15,24,21,20,18,13,12,11],3);for(const y of [24,28])for(let x=0;x<32;x+=8){line(x,y,x+4,y-2,'#5de4ee',2);line(x+4,y-2,x+8,y,'#5de4ee',2)}break;
+      case 'p4':wyrm([27,2,21,5,25,10,17,12,20,18,14,21]);for(const [u,v] of [[4,29],[10,27],[20,28],[27,29]])line(16,26,u,v,gold,2);break;
+      case 'p5':palm(16,13,1,'#ffcf7a');for(const [u,v] of [[3,30],[11,30],[21,30],[29,30]])line(16,22,u,v,'#2fc98a',2);break;
+      case 'p6':for(let i=0;i<3;i++){poly([6+i*8,4,10+i*8,5,8+i*7,20,3+i*7,29],'#07231a');poly([7+i*8,5,9+i*8,6,7+i*7,19,4+i*7,27],i%2?gold:'#7df0b4')}break;
+      case 'p7':for(let i=0;i<3;i++)halo(5+i*4.5,['#c8ffe0','#2fc98a',gold][i]);poly([12,8,20,8,24,14,21,15,21,25,11,25,11,15,8,14],black);
+        poly([13,9,19,9,22,13,20,14,20,24,12,24,12,14,10,13],'#2f9a5c');box(12,18,8,2,'#e2483a');line(16,9,14,16,white);break;
+      case 'palm':glow(16,16,19,'#1f8a5f');palm(15,17,1.2);box(9,26,14,4,white);box(9,28,14,1,'#e2483a');break;
       case 'k0':box(9,5,2,24,gold);poly([11,5,27,8,23,13,27,18,11,17],'#e2483a');for(const y of [8,11,14])box(13,y,8,1,'#ffe98a');box(16,8,2,7,'#ffe98a');oval(10,4,2,2,white);break;
       case 'k1':for(let i=0;i<8;i++){const a=i*.7854;line(16+Math.cos(a)*7,16+Math.sin(a)*7,16+Math.cos(a)*13,16+Math.sin(a)*13,gold,2)}
         oval(16,16,6,6,'#d98a1c');oval(16,16,4,4,white);break;
@@ -149,6 +181,6 @@
     return data.get(id);
   }
   // The icon of a skill depends on the discipline, and on the chosen form.
-  const skillIcon=(p,i)=>p.school===1&&i>=4?'k'+(i-4):p.school===3?'f'+(i===3&&p.form===1?4:i):i?'s'+i:['s0','spear','staff'][p.school];
+  const skillIcon=(p,i)=>p.school===4?(i?'p'+(i-VK.den):'palm'):p.school===1&&i>=4?'k'+(i-4):p.school===3?'f'+(i===3&&p.form===1?4:i):i?'s'+i:['s0','spear','staff'][p.school];
   Object.assign(VK,{icon,iconURL,skillIcon});
 })();

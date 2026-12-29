@@ -42,24 +42,44 @@
     {horse:true,lane:66,from:-100,late:.04},{horse:true,lane:86,from:-55,late:0}
   ];
   const ranAt=(s,age)=>s.from+280*Math.max(0,age-s.late);
+  // Cái Bang Chưởng Pháp, after the palm path of Kiếm Thế. Ids follow the heavenly skills:
+  // palms[0] is skill 11. `delay` and `every` time the blows of a dragon that hits later.
+  const palms=[
+    {name:['Cái Bang Chưởng Pháp','Beggars\' Sect palms'],level:20,max:10},
+    {name:['Kháng Long Hữu Hối','Proud dragon repents'],level:50,max:20,cd:4,mp:30,reach:150,power:3.4,lane:30,pace:600},
+    {name:['Thời Thừa Lục Long','Six dragons ascend'],level:60,max:10,cd:20,mp:50,reach:110,power:.8,stun:1.2},
+    {name:['Tiềm Long Tại Uyên','Hidden dragon in the deep'],level:80,max:20},
+    {name:['Phi Long Tại Thiên','Flying dragon in the sky'],level:90,max:20,cd:8,mp:45,reach:160,power:1.5,area:62,hits:4,delay:.35,every:.2},
+    {name:['Giáng Long Chưởng','Dragon-subduing palm'],level:100,max:10},
+    {name:['Trảo Long Công','Dragon claw art'],level:110,max:10},
+    {name:['Triệt Y Thập Bát Điệp','Eighteen robe tumbles'],level:120,max:10}
+  ];
   const cap=120;
-  const first=4;
+  const first=4,den=first+heaven.length;
   // What each rank gives. The skills panel shows the same numbers.
   const gift={
     zeal:r=>.05+.01*r,zealCrit:r=>.5*r,
     keen:r=>.5*r,mend:r=>r?.1+.01*r:0,
     war:r=>.03*r,warCrit:r=>r,warVigor:r=>.01*r,
-    march:r=>.2+.02*r
+    march:r=>.2+.02*r,
+    // Cái Bang palms.
+    fist:r=>.02*r,fistCrit:r=>.5*r,
+    dodge:r=>.01*r,kindle:r=>.02*r,haste:r=>.015*r,
+    force:r=>.03*r,calm:r=>.05*r,
+    claw:r=>.01*r,clawDef:r=>r,grip:r=>.1*r,
+    repel:r=>r?.2+.04*r:0,daze:r=>1.2+.05*(r-1)
   };
   // Rank of a heavenly skill. They only work for the spear they belong to.
   const learned=(p,k)=>p.school===1?p.heaven?.[k]||0:0;
-  const skillOf=(p,i)=>p.school===1&&i!==0?heaven[i-first]:p.school!==3?skills[i]:i===3?forms[p.form===1?1:0]:embers[i];
-  const rankOf=(p,i)=>i<first?p.ranks[i]:learned(p,i-first);
-  const topRank=i=>i<first?5:heaven[i-first].max;
+  const trained=(p,k)=>p.school===4?p.palms?.[k]||0:0;
+  const skillOf=(p,i)=>p.school===4&&i!==0?palms[i-den]:p.school===1&&i!==0?heaven[i-first]:p.school!==3?skills[i]:i===3?forms[p.form===1?1:0]:embers[i];
+  const rankOf=(p,i)=>i<first?p.ranks[i]:i<den?learned(p,i-first):trained(p,i-den);
+  const topRank=i=>i<first?5:i<den?heaven[i-first].max:palms[i-den].max;
   // Skills that can sit on a key, and the four chosen for 1, Q, E and R. A key may be
   // empty (null): the heavenly spear starts with nothing but its basic attack.
-  const castable=(school,i)=>Number.isInteger(i)&&i>=0&&(school===1?i===0||!!(heaven[i-first]?.power||heaven[i-first]?.time):i<first);
-  const layout=school=>school===1?[0,null,null,null]:[0,1,2,3];
+  const castable=(school,i)=>Number.isInteger(i)&&i>=0&&
+    (school===4?i===0||!!palms[i-den]?.power:school===1?i===0||!!(heaven[i-first]?.power||heaven[i-first]?.time):i<first);
+  const layout=school=>school===4?[0,den+1,den+2,den+4]:school===1?[0,null,null,null]:[0,1,2,3];
   const bindsOf=p=>p.binds?.[p.school]||layout(p.school);
   // Switching discipline at the village retains equipment, skill ranks and cooldowns.
   const schools=[
@@ -70,7 +90,9 @@
     {name:['Trượng','Staff'],attack:['Linh Quang','Spirit bolt'],range:96,damage:.74,
       description:['Đánh tầm xa. Liên Hoa hồi 15% máu cho đồng đội và bản thân trong vùng.','Ranged bolts. Lotus heals you and nearby allies for 15% of max health.']},
     {name:['Thương Thiên Nhẫn','Flame Spear'],attack:embers[0].name,range:58,damage:.9,
-      description:['Thương lửa cận chiến. Đốt cháy, tích lửa trong vòng sen rồi cho nổ.','A burning polearm. Sets foes alight and stores fire in a lotus that explodes.']}
+      description:['Thương lửa cận chiến. Đốt cháy, tích lửa trong vòng sen rồi cho nổ.','A burning polearm. Sets foes alight and stores fire in a lotus that explodes.']},
+    {name:['Cái Bang Chưởng Pháp','Beggars\' Sect Palms'],attack:['Khai Sơn Chưởng','Mountain-opening palm'],range:50,damage:.9,
+      description:['Chưởng pháp cận chiến. Đánh mạnh theo đường thẳng, gọi rồng làm tê liệt kẻ địch và né đòn.','Bare-handed melee. Dragons strike in a line, paralyse foes and fall from the sky, while you slip past blows.']}
   ];
   const quests=[
     ['elder',1],['fox',4],['smith',1],['rogue',5],['boss',1],['elder',1],['any',10]
@@ -89,9 +111,9 @@
   const stats=p=>({
     hp:Math.round((150+p.level*25+gearValue(p.gear[1])*15)*(1+gift.warVigor(learned(p,3)))),
     mp:85+p.level*5+gearValue(p.gear[2])*5,
-    atk:Math.round((12+p.level*3+gearValue(p.gear[0])*3)*(1+gift.war(learned(p,3)))),
-    def:Math.floor(p.level/2)+gearValue(p.gear[1])+(p.school===1?4:0),
-    crit:6+gearValue(p.gear[2])*3+(p.school===0?10:0)+gift.keen(learned(p,1))+gift.warCrit(learned(p,3))
+    atk:Math.round((12+p.level*3+gearValue(p.gear[0])*3)*(1+gift.war(learned(p,3))+gift.fist(trained(p,0))+gift.force(trained(p,5))+gift.claw(trained(p,6)))),
+    def:Math.floor(p.level/2)+gearValue(p.gear[1])+(p.school===1?4:0)+gift.clawDef(trained(p,6)),
+    crit:6+gearValue(p.gear[2])*3+(p.school===0?10:0)+gift.keen(learned(p,1))+gift.warCrit(learned(p,3))+gift.fistCrit(trained(p,0))
   });
   const cost=i=>30+i.plus*22;
   const sale=i=>8*i.tier+5*i.plus;
@@ -109,6 +131,7 @@
     if(p.form===1)kept.form=1;
     if(p.elixirs>0)kept.elixirs=p.elixirs;
     if(p.heaven?.some(r=>r>0))kept.heaven=[...p.heaven];
+    if(p.palms?.some(r=>r>0))kept.palms=[...p.palms];
     const binds=Object.entries(p.binds||{}).filter(([s,b])=>layout(Number(s)).some((id,i)=>id!==b[i]));
     if(binds.length)kept.binds=Object.fromEntries(binds.map(([s,b])=>[s,[...b]]));
     return kept;
@@ -150,13 +173,15 @@
       || !Number.isInteger(data.quest)||!quests[data.quest]||!Number.isInteger(data.level)||data.level<1||data.level>cap)
       return p;
     // A damaged skill list or key layout is dropped without losing the hero.
-    const {heaven:ranks,binds,elixirs,...rest}=data;
+    const {heaven:ranks,palms:fists,binds,elixirs,...rest}=data;
     if(Number.isInteger(elixirs)&&elixirs>0)rest.elixirs=elixirs;
-    if(Array.isArray(ranks)&&ranks.length===heaven.length&&
-      ranks.every((r,k)=>Number.isInteger(r)&&r>=0&&r<=heaven[k].max&&(!r||heaven[k].level<=data.level)))rest.heaven=ranks;
+    const fits=(ranks,list)=>Array.isArray(ranks)&&ranks.length===list.length&&
+      ranks.every((r,k)=>Number.isInteger(r)&&r>=0&&r<=list[k].max&&(!r||list[k].level<=data.level));
+    if(fits(ranks,heaven))rest.heaven=ranks;
+    if(fits(fists,palms))rest.palms=fists;
     if(binds&&typeof binds==='object')rest.binds=Object.fromEntries(Object.entries(binds).filter(([s,b])=>
       schools[s]&&Array.isArray(b)&&b.length===4&&
-      b.every((i,k)=>i===null?s==='1':b.indexOf(i)===k&&castable(Number(s),i)&&(i<first||rest.heaven?.[i-first]>0))));
+      b.every((i,k)=>i===null?s==='1':b.indexOf(i)===k&&castable(Number(s),i)&&(s!=='1'||i===0||rest.heaven?.[i-first]>0))));
     Object.assign(p,save(rest));
     if(!open(p.x,p.y)){p.x=0;p.y=0}
     p.name=clean(p.name,16)||'Lăng Vân';
@@ -205,8 +230,8 @@
       this.tick=0;
     }
     add(id,data) {
-      const p=Object.assign({form:0,elixirs:0,heaven:heaven.map(()=>0),binds:{}},load(data),{id,blaze:0,queued:null,face:1,cd:Array(first+heaven.length).fill(0),
-        zeal:0,zealRank:0,march:0,marchRank:0,mendCD:0,chain:null,hosts:[],eager:false,potionCD:0,elixirCD:0,recallCD:0,hit:0,attack:0,rest:0});
+      const p=Object.assign({form:0,elixirs:0,heaven:heaven.map(()=>0),palms:palms.map(()=>0),binds:{}},load(data),{id,blaze:0,queued:null,face:1,cd:Array(den+palms.length).fill(0),
+        zeal:0,zealRank:0,march:0,marchRank:0,mendCD:0,chain:null,hosts:[],dragons:[],eager:false,potionCD:0,elixirCD:0,recallCD:0,hit:0,attack:0,rest:0});
       stop(p);
       this.players.push(p);
       return p;
@@ -284,18 +309,33 @@
     strike(p,m,power) {
       const s=stats(p),crit=this.random()*100<s.crit+(p.zeal>0?gift.zealCrit(p.zealRank):0);
       this.hurt(p,m,Math.round(s.atk*this.might(p)*power*(crit?1.8:1)*(.9+.2*this.random())),crit);
+      // Hidden dragon: a hit may set the foe alight. It never replaces another hero's fire.
+      const kindle=gift.kindle(trained(p,3));
+      if(kindle&&m.hp>0&&!(m.burn>0&&m.burnBy!==p.id)&&this.random()<kindle) {
+        if(!(m.burn>0))m.burnNext=1;
+        Object.assign(m,{burn:3,burnBy:p.id,burnHarm:Math.round(s.atk*.3)});
+      }
     }
-    // Wounds a hero takes.
-    wound(p,amount) {
+    // Wounds a hero takes, from foe `m` if there is one.
+    wound(p,amount,m) {
+      const dodge=gift.dodge(trained(p,3)),repel=gift.repel(trained(p,7));
+      if(dodge&&this.random()<dodge){this.event('dodge',{x:p.x,y:p.y});return}
       if(p.march>0)amount*=1-gift.march(p.marchRank);
       if(p.chain?.around)amount*=.2;
       amount=Math.max(1,Math.round(amount));
-      p.hp-=amount;p.hit=.2;p.rest=4;
+      p.hp-=amount;p.hit=.2;p.rest=4*(1-gift.calm(trained(p,5)));
       this.event('damage',{x:p.x,y:p.y,amount,player:true});
       if(p.hp<=0) {
-        p.queued=p.chain=null;p.hosts=[];
+        p.queued=p.chain=null;p.hosts=[];p.dragons=[];
         stop(p);p.x=0;p.y=0;p.hp=stats(p).hp;p.mp=stats(p).mp;
         this.event('death',{},p.id);
+      } else if(repel&&m?.hp>0&&this.random()<repel) {
+        // Eighteen robe tumbles: the attacker is thrown back. The Oni King stands firm.
+        this.event('repel',{x:p.x,y:p.y});
+        if(m.kind!=='boss') {
+          const a=Math.atan2(m.y-p.y,m.x-p.x);
+          stride(m,Math.cos(a)*40,Math.sin(a)*40);m.charge=0;
+        }
       }
     }
     lotusStep() {
@@ -332,6 +372,42 @@
       this.event('cast',{id:p.id,x:p.x,y:p.y,i,angle,school:1});
       return true;
     }
+    // The palm skills; `use` has already checked level, mana and cooldown.
+    palm(p,i,skill,rank) {
+      const power=skill.power*(1+(rank-1)*.05);
+      p.cd[i]=skill.cd;p.mp-=skill.mp;p.attack=.32;p.pending=null;
+      const foes=this.enemies.filter(m=>p.x>=270&&m.hp>0&&dist(m,p)<=skill.reach&&visible(p,m)).sort((a,b)=>dist(a,p)-dist(b,p));
+      const target=foes.find(m=>m.id===p.focus)||foes[0];
+      const angle=target?Math.atan2(target.y-p.y,target.x-p.x):p.face===1?0:Math.PI;
+      if(target)p.face=Math.cos(angle)>=0?1:-1;
+      const spot=target||{x:p.x+Math.cos(angle)*90,y:p.y+Math.sin(angle)*90};
+      this.event('cast',{id:p.id,x:p.x,y:p.y,i,angle,school:4,tx:spot.x,ty:spot.y});
+      if(skill.stun)for(const m of foes) {
+        this.strike(p,m,power);
+        if(m.hp>0&&m.kind!=='boss'&&!(m.dazed>0)){m.stun=gift.daze(rank)+gift.grip(trained(p,6));m.dazed=8}
+      }
+      else p.dragons.push({i,x:skill.area?spot.x:p.x,y:skill.area?spot.y:p.y,angle,power,age:0,landed:0,struck:{}});
+      return true;
+    }
+    // A dragon in flight: one passes along the ground, the other falls on a spot.
+    dragonStep(p,d) {
+      const skill=palms[d.i-den];
+      d.age+=dt;
+      if(skill.area) {
+        if(d.age<skill.delay+skill.every*d.landed-.001)return;
+        d.landed++;
+        for(const m of this.enemies)if(m.hp>0&&dist(m,d)<=skill.area)this.strike(p,m,d.power);
+        if(d.landed>=skill.hits)p.dragons=p.dragons.filter(o=>o!==d);
+        return;
+      }
+      const c=Math.cos(d.angle),s=Math.sin(d.angle),head=Math.min(skill.reach,skill.pace*d.age);
+      for(const m of this.enemies) {
+        const x=m.x-d.x,y=m.y-d.y,ahead=x*c+y*s;
+        if(m.hp<=0||d.struck[m.id]||ahead<-12||ahead>head||Math.abs(y*c-x*s)>skill.lane||!visible(d,m))continue;
+        d.struck[m.id]=true;this.strike(p,m,d.power);
+      }
+      if(head>=skill.reach)p.dragons=p.dragons.filter(o=>o!==d);
+    }
     // A flurry lands one blow after another, wherever the hero stands by then.
     chainStep(p) {
       const c=p.chain,skill=skillOf(p,c.i);
@@ -364,12 +440,12 @@
     use(p,i) {
       const skill=skillOf(p,i),flame=p.school===3;
       if(!skill||p.cd[i]>0||p.level<skill.level||p.mp<skill.mp||p.attack>.18||p.chain)return false;
-      if(i>=first){const rank=rankOf(p,i);return rank>0&&this.unleash(p,i,skill,rank)}
+      if(i>=first){const rank=rankOf(p,i);return rank>0&&this[p.school===4?'palm':'unleash'](p,i,skill,rank)}
       const inReach=this.enemies.filter(m=>p.x>=270&&m.hp>0&&dist(m,p)<=reach(p,i)&&visible(p,m));
       const target=inReach.find(m=>m.id===p.focus)||nearest(p,inReach);
       const angle=target?Math.atan2(target.y-p.y,target.x-p.x):p.face===1?0:Math.PI;
       if(target)p.face=Math.cos(angle)>=0?1:-1;
-      p.cd[i]=skill.cd;p.mp-=skill.mp;p.attack=.32;p.pending=null;
+      p.cd[i]=skill.cd*(1-gift.haste(trained(p,3)));p.mp-=skill.mp;p.attack=.32;p.pending=null;
       const lines=flame&&i===1&&p.ranks[1]===5?fan:[0];
       const s=stats(p);
       const spot=target||{x:p.x+Math.cos(angle)*90,y:p.y+Math.sin(angle)*90};
@@ -394,7 +470,7 @@
       for(const m of foes) {
         if(flame&&i===3&&!skill.area&&target!==m)continue;
         if(i===0&&target!==m) {
-          if(p.school!==1&&!flame)continue;
+          if(p.school!==1&&p.school!==4&&!flame)continue;
           const direction=Math.atan2(m.y-p.y,m.x-p.x);
           if(Math.cos(direction-angle)<.25)continue;
         }
@@ -420,6 +496,7 @@
       const skill=skillOf(p,i);
       if(!skill)return;
       if(p.level<skill.level)return this.event('locked',{level:skill.level},p.id);
+      if(i>=first&&rankOf(p,i)<1)return this.event('unlearned',{},p.id);
       if(p.cd[i]>0)return;
       if(p.mp<skill.mp)return this.event('mana',{},p.id);
       const focus=this.enemies[p.focus];
@@ -454,7 +531,7 @@
         }
         case 'stop':stop(p);break;
         case 'school':
-          if(Number.isInteger(i)&&schools[i]&&p.x<270){p.school=i;p.queued=p.pending=p.chain=null;p.hosts=[]}
+          if(Number.isInteger(i)&&schools[i]&&p.x<270){p.school=i;p.queued=p.pending=p.chain=null;p.hosts=[];p.dragons=[]}
           break;
         case 'form':
           if((i===0||i===1)&&p.school===3&&p.x<270)p.form=i;
@@ -516,7 +593,7 @@
           break;
         case 'rank':
           if(Number.isInteger(i)&&i>=0&&skillOf(p,i)?.level<=p.level&&p.points>0&&rankOf(p,i)<topRank(i)){
-            if(i<first)p.ranks[i]++;else p.heaven[i-first]++;
+            if(i<first)p.ranks[i]++;else if(i<den)p.heaven[i-first]++;else p.palms[i-den]++;
             p.points--;
           }
           break;
@@ -531,8 +608,8 @@
             this.event('level',{id:p.id,level:p.level,x:p.x,y:p.y,points:gain});
           }
           if(a.what==='reset'){
-            p.points+=p.ranks.reduce((n,r)=>n+r-1,0)+p.heaven.reduce((n,r)=>n+r,0);
-            p.ranks=[1,1,1,1];p.heaven=heaven.map(()=>0);
+            p.points+=p.ranks.reduce((n,r)=>n+r-1,0)+[...p.heaven,...p.palms].reduce((n,r)=>n+r,0);
+            p.ranks=[1,1,1,1];p.heaven=heaven.map(()=>0);p.palms=palms.map(()=>0);
             // Forgotten skills leave their keys.
             const {1:_,...others}=p.binds;p.binds=others;
           }
@@ -553,6 +630,7 @@
       for(const k of ['attack','rest','hit','potionCD','elixirCD','recallCD','blaze','zeal','march','mendCD'])p[k]=Math.max(0,p[k]-dt);
       if(p.chain)this.chainStep(p);
       for(const h of p.hosts)this.hostStep(p,h);
+      for(const d of p.dragons)this.dragonStep(p,d);
       if(p.queued!==null&&p.attack<=.18&&!p.chain){const i=p.queued;p.queued=null;this.use(p,i)}
       const s=stats(p);
       p.mp=Math.min(s.mp,p.mp+dt*5);
@@ -630,7 +708,7 @@
           this.event('strike',{x,y,radius});
           for(const p of targets) {
             if(dist(m,p)>radius||!visible(m,p))continue;
-            this.wound(p,Math.max(2,Math.round(def.atk*(m.burst?2:1)-stats(p).def)));
+            this.wound(p,Math.max(2,Math.round(def.atk*(m.burst?2:1)-stats(p).def)),m);
           }
         }
       } else if(target && (dist(m,target)<(boss?120:66)||target.id===m.aggro) && visible(m,target)) {
@@ -654,5 +732,5 @@
       if(this.lotuses.length)this.lotusStep();
     }
   }
-  Object.assign(VK,{Game,skills,schools,embers,forms,reaver,bloom,skillOf,heaven,army,ranAt,gift,cap,rankOf,topRank,castable,bindsOf,monsters,toughen,quests,newHero,save,refit,stats,gearValue,cost,sale,objective,need,nearest,dt});
+  Object.assign(VK,{Game,skills,schools,embers,forms,reaver,bloom,skillOf,heaven,palms,den,army,ranAt,gift,cap,rankOf,topRank,castable,bindsOf,monsters,toughen,quests,newHero,save,refit,stats,gearValue,cost,sale,objective,need,nearest,dt});
 })();

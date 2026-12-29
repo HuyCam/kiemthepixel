@@ -93,6 +93,21 @@ Thương Thiên Nhẫn uses `offline/assets/ember.png`, at the same pixel scale 
 | Dragon ring and bell | Hoành Hành Vô Kỵ only. `offline/assets/guard.png`, 912×268 px: 8 frames of 200×134 of a dragon circling a ring, in two rows of four, then the 112×144 see-through bell at x 800. `offline/src/king.js` drops the bell over every protected hero and keeps it faint for the 8 s |
 | Q fire | `offline/assets/fire.png`, 832×64 px: one row of 13 frames of 64×64, base of the flame at x 31, y 53. Frames 0–6 burst up, 7–12 die down. `wave` in `offline/src/view.js` places the flames: two widening rows, or five fanned lines at rank 5 |
 
+### Cái Bang palm hero
+
+Cái Bang Chưởng Pháp uses `offline/assets/palm.png`, at the same pixel scale as the spear heroes.
+
+| Item | Value |
+| --- | --- |
+| Original sprite frame | 88×88 px (the figure is about 62 px tall) |
+| Sheet cell | 61×73 px, foot position x 31, y 66 |
+| Sheet size | 1342×465 px: 22 columns × 5 rows, plus the portrait |
+| HUD portrait | 100×100 px at x 0, y 365 |
+| Columns (from 0) | 0–7 standing, 8–15 running, 16–21 palm strike, at the same speeds as the spear heroes |
+| Running loop | 8, 7, 5, 6 and 6 frames in rows 0 to 4 (the remaining columns are repeats) |
+| Drawn rows | South, south-east, east, north, north-west. The other three are mirrored |
+| Dragons | `offline/assets/dragon.png`, 1792×720 px, 8 looping frames a row: flying right 224×112 at y 0, rising 80×128 at y 112, diving with its face to the viewer 144×240 at y 240, flying away 144×240 at y 480. Kháng Long Hữu Hối uses the flying one, or the last two when aimed down or up. `offline/src/dragon.js` places them and draws the golden glow, the bolts and the palm wind in code |
+
 There is no walking animation. All heroes run at 168 world units per second.
 
 ### Other characters
@@ -132,7 +147,7 @@ Bloom, pine, cedar, bamboo, bush, lotus and rock vary from 84% to 114% of the li
 ### Adding matching art
 
 - Draw spear hero frames on a 64×64 canvas with hard edges, a dark outline and the feet near the bottom centre.
-- Keep the 86×83 cell and the foot position at (43, 73). For the flame spear warrior the cell is 84×89 and the foot (42, 76). If either changes, update `lancers` and the sheet's regions in `offline/src/atlas.js`, and the numbers in `web/test/vite.test.js`.
+- Keep the 86×83 cell and the foot position at (43, 73). For the flame spear warrior the cell is 84×89 and the foot (42, 76). For the palm hero the cell is 61×73 and the foot (31, 66). If either changes, update `lancers` and the sheet's regions in `offline/src/atlas.js`, and the numbers in `web/test/vite.test.js`.
 
 ### Connecting PixelLab
 
@@ -154,7 +169,7 @@ The token is saved in your own Claude Code settings, outside this repository. Ne
 
 - Press **J** or tap the quest card to approach Elder Trúc. Once the conversation opens, choose the next objective to follow it, or leave to explore on your own.
 - Press **Esc** or choose **Cài đặt** in the bottom right, then **English** to switch languages.
-- Press **K** in the village to try the sword, Thương Thiên Vương (heavenly spear), staff or Thương Thiên Nhẫn (flame spear). Each changes your basic attack. The heavenly spear can strike several foes at once. The staff turns Lotus into a team heal as well as an attack. The flame spear has its own skills: from level 12 its lotus stores damage and explodes, and at level 15 **R** has two forms to choose from in the village.
+- Press **K** in the village to try the sword, Thương Thiên Vương (heavenly spear), staff, Thương Thiên Nhẫn (flame spear) or Cái Bang Chưởng Pháp (dragon palms). Each changes your basic attack. The heavenly spear can strike several foes at once. The staff turns Lotus into a team heal as well as an attack. The flame spear has its own skills: from level 12 its lotus stores damage and explodes, and at level 15 **R** has two forms to choose from in the village.
 - In the same panel, press **1**, **Q**, **E** or **R** under a skill to put it on that key. Two skills trade places if the key is taken. Each discipline remembers its own layout. Attacks lead with the skill on **1**, and auto-training uses all four.
 - The highest level is 120. Thương Thiên Vương has only its basic attack until level 70, then learns 7 skills, one point per rank. Its other keys stay empty until you fill them:
 
@@ -169,6 +184,20 @@ The token is saved in your own Claude Code settings, outside this repository. Ne
 | 120 | Thiên Binh Vạn Mã | 10 | Active | 4 golden warriors and 4 iron horsemen charge ahead, each striking every foe in the lane |
 
 The skills, their levels and top ranks follow the spear path of Kiếm Thế, except Thiên Binh Vạn Mã, which is this game's own; the numbers are this game's own and sit in `heaven` and `gift` in `offline/src/game.js`. `offline/src/king.js` draws their effects.
+- Cái Bang Chưởng Pháp fights bare-handed. It learns 8 skills from level 20, one point per rank. The three active ones start on **Q**, **E** and **R**:
+
+| Level | Skill | Ranks | Kind | Effect |
+| --- | --- | --- | --- | --- |
+| 20 | Cái Bang Chưởng Pháp | 10 | Passive | Attack and critical chance |
+| 50 | Kháng Long Hữu Hối | 20 | Active | A dragon flies ahead and strikes every foe in its way |
+| 60 | Thời Thừa Lục Long | 10 | Active | Six dragons strike and paralyse nearby foes. The Oni King is not paralysed |
+| 80 | Tiềm Long Tại Uyên | 20 | Passive | Dodge, a chance to burn, and a faster basic attack |
+| 90 | Phi Long Tại Thiên | 20 | Active | A dragon falls on the target and strikes the area 4 times |
+| 100 | Giáng Long Chưởng | 10 | Passive | Attack, and health recovers sooner after a wound |
+| 110 | Trảo Long Công | 10 | Passive | Longer paralysis, attack and defense |
+| 120 | Triệt Y Thập Bát Điệp | 10 | Passive | May throw an attacker back. The Oni King stands firm |
+
+These also follow Kiếm Thế in name, level and top rank; the numbers are this game's own and sit in `palms` and `gift` in `offline/src/game.js`.
 - Step out of red circles before enemies strike. After the final story objective you can hunt repeatable bounties and improve your equipment at the forge.
 
 Solo progress saves locally every four seconds and when the page is hidden or closed. Browser storage for local files varies. For a consistent save location, use the same browser and server address below each time. Moving between a local file and a hosted page starts a separate save.

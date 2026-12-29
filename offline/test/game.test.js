@@ -223,7 +223,7 @@ test('mana potions are bought, used and saved apart from healing potions',()=>{
 });
 
 test('every discipline can finish a campaign using quest tracking',()=>{
-  for(const i of [0,1,2,3]){
+  for(const i of [0,1,2,3,4]){
     const {p,send,game}=setup(225);
     send('school',{i});
     for(let j=0;j<6;j++){
@@ -395,4 +395,71 @@ test('party buffs reach allies and fade',()=>{
   p.attack=0;assert.ok(game.use(p,9));const hp=ally.hp;game.wound(ally,100);assert.equal(ally.hp,hp-60);
   game.enemies.forEach(m=>m.hp=0);seconds(advance,9);assert.equal(ally.march,0);assert.ok(ally.zeal>0);
   seconds(advance,23);assert.equal(game.might(ally),might);
+});
+
+// A level 120 palm fighter with four foes in reach on open ground.
+function beggar(learned={}) {
+  const all=king(),{p,send}=all;
+  p.x=0;send('school',{i:4});p.x=320;p.y=-8;
+  for(const [k,r] of Object.entries(learned))p.palms[k]=r;
+  p.hp=stats(p).hp;p.mp=1e6;
+  return all;
+}
+
+test('the palm path has eight skills from level 20, with three on Q, E and R',()=>{
+  const {p,send,game}=setup(),{den}=VK;send('school',{i:4});
+  assert.equal(VK.schools[4].name[0],'Cái Bang Chưởng Pháp');
+  assert.deepEqual(VK.palms.map(s=>[s.level,s.max]),[[20,10],[50,20],[60,10],[80,20],[90,20],[100,10],[110,10],[120,10]]);
+  assert.deepEqual(VK.bindsOf(p),[0,den+1,den+2,den+4]);
+  p.points=99;p.level=19;for(const i of [1,2,3,4,den,den+8])send('rank',{i});assert.equal(p.points,99);
+  p.level=50;for(let n=0;n<15;n++)send('rank',{i:den});assert.equal(p.palms[0],10);assert.equal(p.points,89);
+  game.events=[];send('skill',{i:1});assert.equal(game.events.at(-1).type,'unlearned');
+  send('skill',{i:2});assert.equal(game.events.at(-1).type,'locked');
+  send('rank',{i:den+1});send('skill',{i:1});assert.ok(p.cd[den+1]>0);
+});
+
+test('palm ranks and keys survive a save, and damaged ones are dropped',()=>{
+  const {game,p,send}=beggar({1:3,4:2}),{den}=VK;
+  send('bind',{i:den+4,slot:1});send('bind',{i:den+3,slot:0});
+  const kept=save(p);
+  assert.deepEqual(kept.palms,[0,3,0,0,2,0,0,0]);assert.deepEqual(kept.binds,{4:[0,den+4,den+2,den+1]});
+  assert.deepEqual(save(game.add('b',JSON.parse(JSON.stringify(kept)))),kept);
+  assert.equal(JSON.stringify(save(game.add('c',kept))),JSON.stringify(VK.refit(kept)));
+  for(const palms of [[1],Array(8).fill(99),'x'])assert.equal(save(game.add('x',{...kept,palms})).palms,undefined);
+  for(const row of [[null,den+1,den+2,den+4],[0,4,den+2,den+4],[0,0,den+2,den+4]])
+    assert.equal(save(game.add('x',{...kept,binds:{4:row}})).binds,undefined);
+  assert.ok(!('palms' in save(game.add('new'))));
+});
+
+test('one dragon passes each foe ahead once, the other falls four times',()=>{
+  for(const [k,blows] of [[1,1],[4,4]]) {
+    const {game,p,foes,advance}=beggar({[k]:1}),hits={};
+    foes.forEach(m=>m.stun=99);Object.assign(foes[3],{x:p.x-30,y:p.y});
+    p.focus=foes[0].id;p.manual={x:0,y:0};game.hurt=(_,m)=>{hits[m.id]=(hits[m.id]||0)+1};
+    assert.ok(game.use(p,VK.den+k));p.manual=null;p.focus=null;p.cd.fill(9);advance(30);
+    assert.equal(p.dragons.length,0);
+    assert.deepEqual(foes.slice(0,3).map(m=>hits[m.id]),[blows,blows,blows]);
+    if(k===1)assert.equal(hits[foes[3].id],undefined);
+  }
+});
+
+test('six dragons paralyse foes for a while, but never the Oni King',()=>{
+  const {game,p,foes}=beggar({2:1,6:10}),boss=game.enemies.find(m=>m.kind==='boss');
+  Object.assign(boss,{x:p.x+40,y:p.y,hp:1e6});
+  assert.ok(game.use(p,VK.den+2));
+  assert.ok(foes.every(m=>Math.abs(m.stun-2.2)<1e-9));assert.ok(!(boss.stun>0));assert.ok(boss.hp<1e6);
+  foes[0].stun=0;p.attack=0;p.cd.fill(0);assert.ok(game.use(p,VK.den+2));assert.equal(foes[0].stun,0);
+});
+
+test('palm passives: attack, speed, burning, dodging and throwing attackers back',()=>{
+  const plain=beggar(),full=beggar({0:10,5:10,6:10});
+  assert.equal(stats(full.p).atk,Math.round(stats(plain.p).atk*1.6));
+  assert.equal(stats(full.p).def,stats(plain.p).def+10);assert.equal(stats(full.p).crit,stats(plain.p).crit+5);
+  full.game.wound(full.p,10);assert.equal(full.p.rest,2);
+  const {game,p,foes}=beggar({3:20,7:10}),hp=p.hp;
+  assert.ok(game.use(p,0));assert.ok(Math.abs(p.cd[0]-.385)<1e-9);
+  game.random=()=>.1;game.strike(p,foes[0],1);assert.equal(foes[0].burn,3);
+  game.wound(p,50,foes[0]);assert.equal(p.hp,hp);
+  game.random=()=>.5;const x=foes[0].x;game.wound(p,50,foes[0]);assert.equal(p.hp,hp-50);assert.ok(foes[0].x>x+20);
+  p.x=0;game.command(p,{type:'school',i:0});assert.equal(stats(p).atk,stats(beggar().p).atk);
 });

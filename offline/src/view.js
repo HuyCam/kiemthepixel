@@ -1,5 +1,5 @@
 (() => {
-  const {art,ground,pen,surface,rail,propSprite,props,npcs,monsters,objective,river,dist,rng,bounds,clamp,aura,king}=VK;
+  const {art,ground,pen,surface,rail,propSprite,props,npcs,monsters,objective,river,dist,rng,bounds,clamp,aura,king,dragon}=VK;
   const tau=2*Math.PI;
   const round=Math.round;
   function ring(g,x,y,rx,ry,c,w=1,start=0,end=tau) {
@@ -195,16 +195,17 @@
       return this.hits.find(t=>Math.abs(t.x-point.x)<20&&point.y<t.y+7&&point.y>t.y-t.h);
     }
     event(e) {
-      const duration={cast:.35,damage:.8,level:1.1,strike:.3,heal:.75,walk:.55,lotus:4,burst:.6}[e.type];
+      const duration={cast:.35,damage:.8,level:1.1,strike:.3,heal:.75,walk:.55,lotus:4,burst:.6,dodge:.8,repel:.35}[e.type];
       const flames=e.type==='cast'&&e.school===3;
       // `spear` marks a lunge. Its pose always lasts .32 s, the flames may last longer.
       const royal=e.type==='cast'&&e.school===1&&e.i>=4,skill=royal&&VK.heaven[e.i-4];
-      const spear=flames||e.type==='cast'&&e.i===0&&e.school===1||royal&&!!skill.power;
+      const fist=e.type==='cast'&&e.school===4;
+      const spear=flames||fist||e.type==='cast'&&e.i===0&&e.school===1||royal&&!!skill.power;
       if(e.type==='cast')this.headings.set(e.id,art.heading(e.angle));
       // From the cast itself, because teammates' buffs are not sent in co-op.
       if(flames&&e.i===2)this.blessed.set(e.id,performance.now()/1000+5.5);
-      if(duration)this.effects.push({...e,spear,start:performance.now()/1000,royal,flurry:skill?.every,pose:skill?.hits*skill?.every||.32,
-        duration:royal?king.lasts[e.i-4]:flames?[.32,.9,2,e.form===1?1.6:2.3][e.i]:spear?.32:duration});
+      if(duration)this.effects.push({...e,spear,start:performance.now()/1000,royal,fist,flurry:skill?.every,pose:skill?.hits*skill?.every||.32,
+        duration:royal?king.lasts[e.i-4]:fist&&e.i?dragon.lasts[e.i-VK.den]:flames?[.32,.9,2,e.form===1?1.6:2.3][e.i]:spear?.32:duration});
     }
     label(x,y,text,color='#fff1ce',size=13) {
       const u=this.ui;
@@ -214,13 +215,14 @@
       u.fillStyle=color;u.fillText(text,a,b);
     }
     // The burning lotus lies on the ground (`below`), under the characters.
-    drawEffects(t,below=false) {
+    drawEffects(t,below=false,lang=0) {
       const g=this.g,{box,glow,line}=pen(g);
       this.effects=this.effects.filter(e=>e.start+e.duration>t);
       for(const e of this.effects){
         const {x,y,type}=e;
         if(type==='cast'&&e.school===3&&e.i===1)continue;
         if(e.royal){king[below?'ground':'draw'](g,t,e);continue}
+        if(e.fist){if(below)dragon.ground(g,t,e);else if(!dragon.behind(e))dragon.draw(g,t,e);continue}
         if(below!==(type==='lotus'||type==='burst'||type==='cast'&&e.school===3&&e.i===2||ultimate(e)))continue;
         if(ultimate(e)) {
           if(e.form!==1)crater(g,t,e);
@@ -241,6 +243,10 @@
           this.label(x+Math.sin(e.start*3)*6,y-34-f*25,(e.player?'−':'')+e.amount+(e.crit?'!':''),
             e.player?'#ff7561':e.crit?'#ffda4d':'#ffeed4',e.crit?23:17);
           this.ui.globalAlpha=1;
+          continue;
+        }
+        if(type==='dodge') {
+          this.ui.globalAlpha=Math.min(1,(1-f)*3);this.label(x,y-34-f*25,lang?'Dodge':'Né','#c8ffe0',17);this.ui.globalAlpha=1;
           continue;
         }
         g.save();g.translate(round(x),round(y));g.globalAlpha=1-f*f;
@@ -278,6 +284,8 @@
         } else if(type==='burst') {
           glow(0,0,e.radius,'#ff7a2ab0');star(g,0,-4,e.radius*(.5+.5*Math.sqrt(f)),burst);
           ring(g,0,0,e.radius*Math.sqrt(f),e.radius*.72*Math.sqrt(f),'#ffe07a',3);
+        } else if(type==='repel') {
+          for(const [k,c] of [[1,'#2fc98a'],[.8,'#c8ffe0']])ring(g,0,-8,44*k*Math.sqrt(f),30*k*Math.sqrt(f),c,3);
         } else if(type==='strike'||type==='walk'){
           ring(g,0,0,5+(e.radius||10)*f,3+(e.radius||10)*f*.78,type==='strike'?'#ff643b':'#ffec94',2);
         } else {
@@ -314,7 +322,7 @@
         let last=this.pos.get(key);
         if(!last||dist(last,u)>65)last={x:u.x,y:u.y};
         const dx=u.x-last.x,dy=u.y-last.y;
-        if((u.school===1||u.school===3)&&u.moving&&!(u.attack>0)&&Math.hypot(dx,dy)>.6)
+        if((u.school===1||u.school>2)&&u.moving&&!(u.attack>0)&&Math.hypot(dx,dy)>.6)
           this.headings.set(u.id,art.heading(Math.atan2(dy,dx),this.headings.get(u.id)));
         const f=1-Math.exp(-elapsed*23);
         last.x+=(u.x-last.x)*f;last.y+=(u.y-last.y)*f;this.pos.set(key,last);
@@ -366,7 +374,7 @@
       const drawUnit=(u,type,at,name,c,selected=false)=>{
         const {x,y}=at;
         const monster=!!u.kind,hero=type==='hero',boss=type==='boss';
-        const costume=u.school===3?'flame':u.school===1?'spear':u.school===2?'staff':type==='friend'?'hero':type;
+        const costume=u.school===4?'palm':u.school===3?'flame':u.school===1?'spear':u.school===2?'staff':type==='friend'?'hero':type;
         const h=art.pose[costume][0];
         if(!onscreen(x,y))return;
         if(monster||u===dest||npcs.includes(u))this.hits.push({id:u.id,x,y,h:h+16});
@@ -380,7 +388,7 @@
             const rad=u.burst?74:boss?44:32;
             oval(x,y,rad,rad,'#fd331947');ring(g,x,y,rad,rad,'#ff8850',1.5);
           }
-          const cast=(costume==='spear'||costume==='flame')&&
+          const cast=(costume==='spear'||costume==='flame'||costume==='palm')&&
             this.effects.findLast(e=>e.spear&&e.id===u.id&&t<e.start+e.pose);
           // The flame spear warrior burns like a god for 6 s after casting Burning lotus.
           // The aura flares up in .2 s and dies down over the last half second.
@@ -437,11 +445,12 @@
         layer(e.y-1,()=>king.spirit(g,t,e));
         for(const o of king.pillars(g,t,e))layer(o.y,o.draw);
       }
+      for(const e of this.effects)if(e.fist&&dragon.behind(e))layer(e.y-1,()=>dragon.draw(g,t,e));
       layers.sort((a,b)=>a.y-b.y).forEach(o=>o.draw());
       g.globalCompositeOperation='lighter';
       for(const [x,y] of lamps)glow(x,y,17+Math.sin(t*3+y)*2,'#fb76233e');
       g.globalCompositeOperation='source-over';
-      this.drawEffects(t);
+      this.drawEffects(t,false,lang);
       const random=rng(1692);
       for(let i=0;i<22;i++){
         const x=cx+(random()*W+t*(i%2?8:13)+Math.cos(t+i)*5)%W;
