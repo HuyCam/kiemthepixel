@@ -1,0 +1,77 @@
+# Tests
+
+[Back to the index](README.md)
+
+```sh
+npm install     # once
+npm test        # everything
+npm run build   # catches import errors that the tests do not
+```
+
+The tests use Node's own runner, without a test library or a browser. To run part of them:
+
+```sh
+node --test offline/test/game.test.js
+node --test --test-name-pattern="golden army" offline/test/game.test.js
+```
+
+## Files
+
+| File | Covers | Loads |
+| --- | --- | --- |
+| `offline/test/game.test.js` | Rules of the current game | `offline/src/world.js`, `game.js`, `hud.js` |
+| `web/test/vite.test.js` | The Vite server, sheets, hero directions, effects, skill cards | A real Vite server on a free port, and the drawing files with a fake canvas |
+| `test/game.test.js` | Rules of the original edition | `src/world.js`, `src/game.js` |
+| `test/host.test.js` | `server.js` serves only its public files | `server.js` |
+
+## `offline/test/game.test.js`
+
+| Group | Look for test names about |
+| --- | --- |
+| World and movement | reachable ground, walking to water, one speed |
+| Core loop | story objectives, locks and cooldowns, potions, bag, shared kills, death, campaigns |
+| Flame spear | levels and forms, waiting for the swing, five lines |
+| Dev mode and HUD | free points, dropped cooldowns, HUD regions |
+| Heavenly spear | seven skills, flurries, golden army, passives, party buffs |
+| Keys and saves | any key, empty keys, damaged lists, removed skills, six heavenly ranks |
+| Palms | eight skills, dragons, paralysis, passives |
+| Võ Đang | six skills, swords on time, pure yang, nine suns, Man and sword as one |
+
+Helpers:
+
+| Helper | Gives |
+| --- | --- |
+| `setup(seed)` | A new game: `{game, p, send, advance}` |
+| `king(learned)` | A level 120 heavenly spear at (320, −8) with four foes in reach, unlimited mana for the test and `random` fixed at 0.5. `learned` is by **id**: `{6: 1}` |
+| `beggar(learned)`, `sage(learned)` | The same with palms or Võ Đang. `learned` is by **place in the list**: `{5: 20}` |
+| `oneness(rank)` | A `sage` with five placed foes and a record of every blow |
+| `seconds(advance, n)` | Advances n seconds |
+
+Things that surprise:
+
+- `advance(1)` is one step of 0.05 s.
+- Trees and buildings block attacks. South of (320, −8) the view ends about 60 units away. Check with `VK.visible` if a blow does not land.
+- `p.x < 270` is the village, where nothing can be struck.
+- `game.random` is a function that a test may replace to force or prevent a chance.
+
+## `web/test/vite.test.js`
+
+| Test | Update it when |
+| --- | --- |
+| Vite serves every sprite sheet | A sheet is added or removed: the list of ids is in the test |
+| Every discipline has a sprite | A discipline is added |
+| Heroes turn to all eight directions | `lancers`, a cell size or a row order changes |
+| Palm, heavenly, fire and Wudang effects draw at every age | A drawing function gets a new name or argument |
+| Every Wudang blow is still on screen when it lands | Usually never: it reads times from `swords` and fails if the picture does not match |
+| The giant spirit has its own picture for every direction | `avatar.png` or its cells change |
+| Wudang cards go by level | A Võ Đang skill is added: it lists names and levels |
+
+`brush()` is a fake canvas that counts drawing calls and fails on a number that is not finite or a negative radius. It cannot tell whether a picture looks right. Always look at new art in the running game, in all eight directions.
+
+## Which tests a skill needs
+
+1. **Rules:** level, ranks, cost, cooldown, who is hit and who is not, every blow at its time, nothing from the village, nothing after death or a change of discipline.
+2. **Saves:** a save written before the skill existed loads with its ranks and keys unchanged.
+3. **Picture:** draws at every age and angle without an error, stays inside its sheet, and shows something new when each blow lands.
+
+Then break the code on purpose once, for example by moving a blow, and check that a test fails.

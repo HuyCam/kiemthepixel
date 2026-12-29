@@ -1,0 +1,104 @@
+# Assets
+
+[Back to the index](README.md)
+
+All sheets are PNG files in `offline/assets/`. Exact cell sizes, foot positions and animation speeds are in the [main README](../README.md#pixel-configuration). There are no sound files: `effect` in `web/client.js` makes the sounds. `docs/` holds pictures for the README only.
+
+## How a sheet reaches the screen
+
+1. `web/sheets.js` imports the PNG and adds it to `VK.sheets`.
+2. `regions` in `offline/src/atlas.js` registers it. The outer key is the sheet id. Each inner key names a rectangle as `[left, top, right, bottom, anchor x]`.
+3. `loadArt` loads every sheet in `regions` before the game starts. One missing file stops the start with an error.
+4. Drawing code calls `VK.art`:
+
+| Call | For |
+| --- | --- |
+| `art.stamp(g, sheet, sx, sy, w, h, u, v, x, y, flip)` | One cell of a pixel sheet. The pivot (`u`, `v`) lands on (`x`, `y`). One sprite pixel is 0.75 world units |
+| `art.figure(...)` | A hero, villager or enemy with its animation |
+| `art.object(...)` | A map prop |
+| `art.paint(...)` | A named rectangle, scaled smoothly to a height |
+| `art.fire(...)` | One flame of `fire.png` |
+| `art.heading(angle, previous)` | Direction 0 to 7, clockwise from east |
+
+## Two kinds of art
+
+- **Pixel sheets** have a fixed cell grid and hard edges, and are drawn with `stamp`. Every pixel is fully opaque or fully transparent in the hero sheets; keep new art that way.
+- **Illustrated sheets** (`cast`, `places`, `garden`, `moves`, `extras`) are large pictures scaled down smoothly when first used, with a dark rim added. Their cells are uneven rectangles listed in `regions`.
+
+## Hero sheets
+
+Five drawn rows; the other three directions are mirrored. The row order differs per sheet: `ways` in `lancers` (`atlas.js`) maps headings to `[row, mirror]`.
+
+| Sheet | Size | Hero | Columns |
+| --- | --- | --- | --- |
+| `general.png` | 1720×515 | Thương Thiên Vương | 8 standing, 6 running, 6 thrust |
+| `ember.png` | 1848×545 | Thương Thiên Nhẫn | 8 standing, 8 running, 6 thrust |
+| `palm.png` | 1342×465 | Cái Bang | 8 standing, 8 running, 6 strike |
+| `sage.png` | 1716×535 | Võ Đang | 8 standing, 8 running, 6 slash |
+
+Each also holds the 100×100 HUD portrait below the rows. `run` in `lancers` gives the true length of each running loop, because some rows repeat frames.
+
+## Effect sheets
+
+| Sheet | Size | Content | Used by |
+| --- | --- | --- | --- |
+| `kingfx.png` | 896×644 | Icons; thunder dragon ring, bolts, spear of light, star flash | `king.js`, `icons.js` |
+| `heaven.png` | 1152×488 | War spirit, trigram ring, light pillar, sparks, star streak | `king.js` |
+| `guard.png` | 912×268 | Dragon ring and bell | `king.js` |
+| `army.png` | 1152×640 | Golden horsemen and foot soldiers in three views | `king.js` |
+| `flamefx.png` | 1760×404 | Icons; thrust, lotus explosion, small flames, lightning | `flame.js`, `aura.js`, `icons.js` |
+| `aura.png` | 1512×268 | Fire, halo, lotus circle | `aura.js`, and `skyspear` in `view.js` |
+| `fire.png` | 832×64 | One flame, 13 frames | `art.fire` |
+| `demon.png` | 1336×320 | Fire demon and crater | `view.js` |
+| `skyspear.png` | 1280×352 | Falling spear and blast | `view.js` |
+| `palmfx.png` | 1440×532 | Icons; palm wind, bolts, circles, torn ground, shock rings | `dragon.js`, `icons.js` |
+| `dragon.png` | 1792×976 | Emerald dragons: flying, rising, diving, leaving, coiling | `dragon.js` |
+| `swordfx.png` | 1584×892 | Icons; yin-yang disc, circles, swords, waves, shield, bursts | `sword.js`, `icons.js` |
+| `avatar.png` | 2560×1136 | Giant spirit, crescent, lightning for Nhân Kiếm Hợp Nhất | `sword.js` |
+
+Cell positions are in the code: `parts` and `kinds` in `dragon.js`, `parts` in `sword.js`, and the `stamp` calls elsewhere.
+
+## Illustrated sheets
+
+| Sheet | Size | Content |
+| --- | --- | --- |
+| `cast.png` | 1254×1254 | Standing sword and staff heroes, villagers, enemies, two portraits |
+| `moves.png` | 1536×1024 | Four moving poses each for the sword and staff heroes |
+| `places.png` | 1262×1246 | Buildings, trees, rock, stone lantern, well |
+| `garden.png` | 1254×1254 | Willow, cedar, lamp, tea table, cart and other props |
+| `extras.png` | 1254×1254 | Gate, tent, sign, icons `s0`–`s3`, potion and auto |
+
+Heights are in `pose` (characters) and `sizes` (props) in `atlas.js`.
+
+## Icons
+
+`icon(id)` in `icons.js` returns a canvas, and `iconURL` caches it as an image address.
+
+| Id | Source |
+| --- | --- |
+| `k0`, `f1`, `p4`, `w5`… | Skill k in the top row of `kingfx`, `flamefx`, `palmfx`, `swordfx`: 64×64 px at x = 64 × k |
+| `kb`, `pb`, `wb` | Basic attack, cell 8. The flame spear's basic attack is `f0` |
+| `s0`–`s3`, `potion`, `auto` | `extras.png` |
+| `elixir` | The potion with its reds turned blue in code |
+| `portrait`, `portrait1`… | `face…` rectangle of the discipline |
+| Others (`bag`, `coin`, `spear`…) | Drawn in code |
+
+`flamefx` cells 0–2 are the three skills, 3 and 4 the two forms, 5 `bloom`, 6 `reaver`.
+
+## Raw art and prompts
+
+Raw frames, prompts, PixelLab job ids and the scripts that pack sheets are kept **outside this repository**, in the owner's `../reference/` folder beside it. It may be missing on another machine; the game does not need it.
+
+| Folder in `../reference/` | Made |
+| --- | --- |
+| `spear-general-64`, `spear-general-run`, `spear-general-test` | `general.png` |
+| `ember-spear-warrior` | `ember.png` |
+| `cai-bang` (with `dragons`) | `palm.png`, `dragon.png` |
+| `vo-dang` (with `icons`, `effects`, `avatar`) | `sage.png`, `swordfx.png`, `avatar.png` |
+| `r-warspirit`, `e-warcry`, `e-startrail` | `heaven.png` |
+| `r-march` | `guard.png` |
+| `e-army` | `army.png` |
+| `skill-art` (`king`, `flame`, `palm`) | `kingfx.png`, `flamefx.png`, `palmfx.png` |
+| `e-aura`, `q-fire`, `r-inferno`, `r-spear` | `aura.png`, `fire.png`, `demon.png`, `skyspear.png` |
+
+Start with `notes.txt`, `prompts.txt` or `hero-notes.txt` in a folder. To change a sheet, change the raw art or its packing script and pack again; do not edit the packed PNG by hand. `vo-dang/storm` holds approved art for a planned skill, Kiếm Khí Tung Hoành, which is not in the game.

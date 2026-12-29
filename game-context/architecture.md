@@ -1,0 +1,120 @@
+# Architecture
+
+[Back to the index](README.md)
+
+## Files of the current game
+
+| File | Role |
+| --- | --- |
+| `web/index.html` | The page: canvases `world`, `labels`, `trim`, `radar`, and HUD buttons |
+| `web/main.js` | Imports everything in the required order |
+| `web/sheets.js` | Imports the PNG files and sets `VK.sheets` (id → URL) |
+| `web/client.js` | Start-up, main loop, input, HTML panels, translation, sound, local storage |
+| `offline/style.css` | All styles |
+| `offline/src/world.js` | Map shape, roads, water, props, villagers, spawn points, walkability, `path`, `visible`. Creates the global `VK` |
+| `offline/src/game.js` | All rules and numbers: skills, combat, enemies, quests, gear, saves. No DOM |
+| `offline/src/paint.js` | `surface` (new canvas) and `pen` (`box`, `line`, `oval`, `poly`, `glow`…) |
+| `offline/src/terrain.js` | Paints the ground once |
+| `offline/src/scenery.js` | `propSprite`: walls and camp fires, the props without sheet art |
+| `offline/src/atlas.js` | Sheet registry (`regions`), hero animation (`lancers`, `figure`), `stamp`, prop sizes |
+| `offline/src/aura.js` | Flame spear: E aura and lotus circle |
+| `offline/src/flame.js` | Flame spear: basic thrust, lotus explosion, burning foes |
+| `offline/src/king.js` | Heavenly spear effects |
+| `offline/src/dragon.js` | Cái Bang palm effects, and the paralysis mark on any stunned foe |
+| `offline/src/sword.js` | Võ Đang effects |
+| `offline/src/icons.js` | `icon`, `iconURL`, `skillIcon` |
+| `offline/src/view.js` | `View`: camera, depth sorting, units, effects, names, mini-map. Also draws the flame spear's Q and R |
+| `offline/src/hud.js` | Desktop HUD positions (`layout`) and painting (`hud`) |
+| `vite.config.mjs`, `vite.dev.config.mjs` | Servers and build. Root is `web/`, output is `dist/` (not committed) |
+
+## The global `VK` and load order
+
+Each file is a closure that adds its exports to one global, `VK`. Most files read what they need from `VK` when they load, so the import order in `web/main.js` matters:
+
+`world → game → paint → terrain → scenery → atlas → aura → flame → king → dragon → sword → sheets → icons → view → hud → client`
+
+A new drawing file goes after `atlas.js` and before `view.js`. Tests load the same files with `require`, in the same order.
+
+## Main loop
+
+`frame` in `web/client.js` runs on every animation frame:
+
+1. Run `Game.step()` as often as needed at a fixed 20 steps per second (`VK.dt` is 0.05 s). No steps run while a panel is open, so the game pauses.
+2. Pass each event from the step to `handle`, which calls `view.event` and shows messages or plays a sound.
+3. Refresh the HTML HUD at most every 90 ms.
+4. Call `view.draw` with the real time.
+
+So rules use game time in 0.05 s steps, while pictures use real time from the moment their event arrived. A blow can land up to one step after its nominal time.
+
+`Game.step()` runs `playerStep`, then `enemyStep`, then `lotusStep`. Randomness comes from `game.random`, which is seeded, so tests can repeat a fight.
+
+## Commands and events
+
+**Commands go in** through `game.command(player, {type, …})`: `walk`, `keys`, `target`, `guide`, `auto`, `stop`, `school`, `form`, `bind`, `skill`, `potion`, `elixir`, `home`, `buy`, `forge`, `equip`, `sell`, `rank`, `rename`, `dev`. The client never edits the hero directly.
+
+**Events come out** through `game.event(type, info, to)`:
+
+| Kind | Events |
+| --- | --- |
+| Drawn by the view | `cast`, `launch`, `slash`, `damage`, `dodge`, `repel`, `lotus`, `burst`, `strike`, `heal`, `level` |
+| Messages and panels | `talk`, `reward`, `quest`, `drop`, `death`, `locked`, `unlearned`, `mana`, `buy`, `forge` |
+
+`cast` carries `i` (skill id), `school`, `x`, `y`, `angle`, and for most aimed skills `tx`, `ty`. `launch` is the dragon leaving the hero after its coil. `slash` tells the picture whom one slash of Nhân Kiếm Hợp Nhất struck. An event draws only if it has a duration in `View.event`; `slash` instead adds marks to its running `cast` effect. The client also sends the view a `walk` event of its own for the ring under a click.
+
+## Drawing order
+
+`View.draw` paints, from back to front:
+
+1. The ground.
+2. `drawEffects(t, true)`: effects lying on the ground.
+3. Everything that stands, sorted by its `y`: props, villagers, enemies, the hero, and effect pieces with a depth of their own. Add such a piece with `layer(y, draw)`; a larger `y` is nearer to the viewer.
+4. Lamp glows, then `drawEffects(t, false)`: effects above everybody.
+5. Names and damage numbers, on the separate `labels` canvas so that text stays sharp.
+
+One world unit is 2 canvas pixels. Hero and effect sheets draw one sprite pixel as 0.75 world units.
+
+## Combat
+
+- **Safe zone:** west of `x = 270` is the village. No blow lands from there, enemies ignore heroes there, and disciplines can only be changed there.
+- **Damage dealt** (`strike`): `attack × buffs × skill power × (1.8 if critical) × 0.9…1.1`. All damage by a hero ends in `hurt`.
+- **Damage taken** (`wound`): dodge, then Hoành Hành Vô Kỵ, then the 80% cut during Bôn Lôi, then mana pays its share under Thuần Dương Vô Cực.
+- **Rank bonus:** the four shared skills gain 18% per rank after the first. Path skills (heaven, palms, swords) gain 5%.
+- **Stuns:** the Oni King is immune. A stunned foe cannot be stunned again for some seconds (`dazed`).
+- **Targeting:** the focused enemy if it is in reach and visible, otherwise the nearest. With no enemy, the skill goes where the hero faces and still costs mana.
+- **Death:** the hero returns to the village at full health and loses nothing.
+- **Timing of input:** a skill pressed during a swing waits in `queued`. One pressed out of range waits in `pending` while the hero runs there.
+- **Speed:** all heroes run at 168 world units per second.
+
+## Progress
+
+| Topic | Where | Notes |
+| --- | --- | --- |
+| Levels | `need`, `grant`, `cap` | Top level 120, one skill point each |
+| Stats | `stats` | From level, gear and passive skills |
+| Gear | `item`, `cost`, `sale`, `gearValue` | 3 slots (weapon, robe, charm), tiers 1 to 5, refined to +5, bag of 24 |
+| Quests | `quests`, `progress`, `objective` | 6 story steps, then endless bounties. Texts are `chapters` and `tasks` in `web/client.js` |
+| Enemies | `monsters`, `enemyStep` | `fox`, `rogue`, `boss`. They return 12 s after death, the boss 30 s. Every third boss attack is a large one |
+
+## Saves
+
+The hero is stored in the browser as JSON every 4 seconds, when a panel closes and when the page is hidden.
+
+| Key in local storage | Content |
+| --- | --- |
+| `vankiem.solo.v1` | The hero, as written by `VK.save` |
+| `vankiem.lang`, `vankiem.sfx` | Language, sound |
+
+Storage belongs to one address, so ports 8080 and 8081 have separate heroes. The original edition uses the same key on the same port.
+
+- `newHero` lists the required fields. `load` returns a **new hero** if a save lacks one or has an impossible value.
+- Optional fields are written only when they are not at their default: `form`, `elixirs`, `heaven`, `palms`, `swords`, `binds`. If one is damaged, only that field is dropped.
+- `refit` upgrades older saves. A rank list must have exactly the length of its skill list, so a longer list needs a line in `refit` that pads old saves with 0.
+- `binds` maps a discipline to its four skill ids, for the keys 1, Q, E and R.
+
+## Map
+
+The playable area is x −416 to 1120, y −352 to 352. y grows downwards. `zone(x, y)` returns `town`, `grove`, `camp` or `shrine`. `open` says whether a point can be walked on, `visible` whether a straight line is free, and `path` finds a route on an 8-unit grid. Props with a width block both movement and attacks. Placement uses seeded random numbers: adding a prop early in `world.js` can change the seeds, and so the look, of all later ones.
+
+## Dev mode
+
+`npm run dev` sets `game.cheats` and gives the Oni King 52,500 health. The skills panel (**K**) gains buttons for points, levels, a reset and no cooldowns. `npm start` and builds refuse these commands.

@@ -4,6 +4,10 @@ A small, original wuxia adventure in Vietnamese and English. Meet Elder Trúc at
 
 ![Vân Kiếm at Lantern Ferry](docs/lantern-ferry.png)
 
+## Working on the code
+
+Developers and coding agents: start with [game-context/README.md](game-context/README.md). It explains the code structure, every skill, the sprite sheets and the tests, and has checklists for common changes.
+
 ## Run with Vite
 
 With Node.js 20.19 or newer (or 22.12 or newer), run these commands in the repository directory.
@@ -279,4 +283,4 @@ Run `npm install` once, then run every edition's tests.
 npm test
 ```
 
-The tests exercise reachability, campaigns for all four disciplines, respawns, inventory, shared rewards, save restoration and the file server. They start the Vite edition and check its sprites.
+The tests exercise reachability, campaigns for every discipline, respawns, inventory, shared rewards, save restoration and the file server. They start the Vite edition and check its sprites. [game-context/tests.md](game-context/tests.md) says which file covers what.
