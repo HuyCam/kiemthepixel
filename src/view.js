@@ -106,7 +106,7 @@
         g.restore();
       }
     }
-    map(g,p,players,enemies,full=false) {
+    map(g,p,enemies,full=false) {
       const w=g.canvas.width,h=g.canvas.height;
       const scale=full?w/1536:w/500;
       const ox=full?416*scale:w/2-p.x*scale,oy=full?352*scale:h/2-p.y*scale;
@@ -121,10 +121,10 @@
       for(const n of npcs)mark(n,'#f8e099',4);
       const dest=objective(p,enemies);
       ring(g,ox+dest.x*scale,oy+dest.y*scale,8,8,'#ffca32',2);
-      for(const player of players)mark(player,player.id===p.id?'#66fff3':'#c0a3ff',6);
+      mark(p,'#66fff3',6);
       if(p.route.length)mark(p.route[p.route.length-1],'#fffae4',4);
     }
-    draw(t,p,players,enemies,lang) {
+    draw(t,p,enemies,lang) {
       const g=this.g,W=g.canvas.width,H=g.canvas.height;
       const {box,glow,oval,line}=pen(g);
       const elapsed=Math.min(.1,Math.max(0,t-this.last));this.last=t;
@@ -199,7 +199,7 @@
           const costume=u.school===1?'spear':u.school===2?'staff':type;
           g.drawImage(actor(costume,frame),-32,-53);g.restore();
           if(!name)return;
-          const showBar=monster||type==='friend'||hero&&p.x>=270;
+          const showBar=monster||hero&&p.x>=270;
           if(showBar){
             const width=boss?68:30, hp=monster?monsters[u.kind].hp:VK.stats(u).hp;
             box(x-width/2-1,y-h-6,width+2,4,'#1b1627');
@@ -220,7 +220,6 @@
       drawUnit({face:Math.cos(t*.5)>0?1:-1,moving:true},'cat',{x:round(-44+13*Math.sin(t*.5)),y:round(3+5*Math.cos(t*.6))});
       for(const n of npcs)drawUnit(n,n.id,n,n.name[lang],'#ffdc80',p.focus===n.id);
       for(const m of enemies)if(m.hp>0)drawUnit(m,m.kind,track('m'+m.id,m),monsters[m.kind].name[lang],'#ffbe9e',p.focus===m.id);
-      for(const other of players)if(other.id!==p.id)drawUnit(other,'friend',track('p'+other.id,other),other.name,'#f3ceff');
       drawUnit(p,'hero',me,p.name,'#9fffea');
       layers.sort((a,b)=>a.y-b.y).forEach(o=>o.draw());
       g.globalCompositeOperation='lighter';
@@ -235,7 +234,7 @@
         else if(Math.sin(t*2+i)>.2){glow(x,y,4,'#fdec6b88');box(x,y,1,1,'#fffdb7')}
       }
       g.restore();
-      this.map(this.mini,p,players,enemies);
+      this.map(this.mini,p,enemies);
     }
   }
   VK.View=View;

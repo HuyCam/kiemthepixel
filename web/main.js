@@ -15,5 +15,4 @@ import './sheets.js';
 import '../offline/src/icons.js';
 import '../offline/src/view.js';
 import '../offline/src/hud.js';
-import './party.css';
 import './client.js';

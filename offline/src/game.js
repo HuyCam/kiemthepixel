@@ -89,7 +89,7 @@
     {name:['Thương Thiên Vương','Heavenly King Spear'],attack:['Liệt Hỏa Thương','Blazing Spear'],range:55,damage:.84,
       description:['Ngoại công cận chiến, ra đòn nhanh, sinh lực dồi dào. Đòn thường quét nhiều mục tiêu trước mặt, thêm 4 thủ.','Fast, sturdy melee. The basic attack sweeps a frontal arc and adds 4 defense.']},
     {name:['Trượng','Staff'],attack:['Linh Quang','Spirit bolt'],range:96,damage:.74,
-      description:['Đánh tầm xa. Liên Hoa hồi 15% máu cho đồng đội và bản thân trong vùng.','Ranged bolts. Lotus heals you and nearby allies for 15% of max health.']},
+      description:['Đánh tầm xa. Liên Hoa hồi 15% máu cho bản thân.','Ranged bolts. Lotus heals you for 15% of max health.']},
     {name:['Thương Thiên Nhẫn','Flame Spear'],attack:embers[0].name,range:58,damage:.9,
       description:['Thương lửa cận chiến. Đốt cháy, tích lửa trong vòng sen rồi cho nổ.','A burning polearm. Sets foes alight and stores fire in a lotus that explodes.']},
     {name:['Cái Bang Chưởng Pháp','Beggars\' Sect Palms'],attack:['Khai Sơn Chưởng','Mountain-opening palm'],range:50,damage:.9,
@@ -625,13 +625,6 @@
           }
           break;
         case 'rename':p.name=clean(a.name,16)||p.name;break;
-        case 'chat': {
-          const text=clean(a.text,100);
-          if(text && (p.lastChat==null||this.tick-p.lastChat>=20)) {
-            this.event('chat',{name:p.name,text});p.lastChat=this.tick;
-          }
-          break;
-        }
       }
     }
     playerStep(p) {

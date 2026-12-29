@@ -203,7 +203,6 @@
       const fist=e.school===4&&(e.type==='cast'||e.type==='launch'),wind=e.type==='cast'&&fist&&VK.palms[e.i-VK.den]?.wind;
       const spear=flames||fist&&!wind||e.type==='cast'&&e.i===0&&e.school===1||royal&&!!skill.power;
       if(e.type==='cast'||fist)this.headings.set(e.id,art.heading(e.angle));
-      // From the cast itself, because teammates' buffs are not sent in co-op.
       if(flames&&e.i===2)this.blessed.set(e.id,performance.now()/1000+5.5);
       if(duration)this.effects.push({...e,spear,start:performance.now()/1000,royal,fist,flurry:skill?.every,pose:skill?.hits*skill?.every||.32,
         duration:royal?king.lasts[e.i-4]:wind?wind+.15:fist&&e.i?dragon.lasts[e.i-VK.den]:flames?[.32,.9,2,e.form===1?1.6:2.3][e.i]:spear?.32:duration});
@@ -297,7 +296,7 @@
         g.restore();
       }
     }
-    map(g,p,players,enemies,full=false) {
+    map(g,p,enemies,full=false) {
       const w=g.canvas.width,h=g.canvas.height;
       const scale=full?w/1536:w/500;
       const ox=full?416*scale:w/2-p.x*scale,oy=full?352*scale:h/2-p.y*scale;
@@ -312,10 +311,10 @@
       for(const n of npcs)mark(n,'#f8e099',4);
       const dest=objective(p,enemies);
       ring(g,ox+dest.x*scale,oy+dest.y*scale,8,8,'#ffca32',2);
-      for(const player of players)mark(player,player.id===p.id?'#66fff3':'#c0a3ff',6);
+      mark(p,'#66fff3',6);
       if(p.route.length)mark(p.route[p.route.length-1],'#fffae4',4);
     }
-    draw(t,p,players,enemies,lang) {
+    draw(t,p,enemies,lang) {
       const g=this.g,W=g.canvas.width/2,H=g.canvas.height/2;
       const {box,glow,oval,line}=pen(g);
       const elapsed=Math.min(.1,Math.max(0,t-this.last));this.last=t;
@@ -375,7 +374,7 @@
       const drawUnit=(u,type,at,name,c,selected=false)=>{
         const {x,y}=at;
         const monster=!!u.kind,hero=type==='hero',boss=type==='boss';
-        const costume=u.school===4?'palm':u.school===3?'flame':u.school===1?'spear':u.school===2?'staff':type==='friend'?'hero':type;
+        const costume=u.school===4?'palm':u.school===3?'flame':u.school===1?'spear':u.school===2?'staff':type;
         const h=art.pose[costume][0];
         if(!onscreen(x,y))return;
         if(monster||u===dest||npcs.includes(u))this.hits.push({id:u.id,x,y,h:h+16});
@@ -413,7 +412,7 @@
             const a=t*6+i*tau/3;box(x+Math.cos(a)*9-1,y-h-1+Math.sin(a)*3,3,3,'#ffe27a');
           }
           if(!name)return;
-          const showBar=monster||type==='friend'||hero&&p.x>=270;
+          const showBar=monster||hero&&p.x>=270;
           // Keep a close target's name clear of the player and their weapon.
           const ny=y-h-(showBar?8:3);
           const crowded=!hero && Math.abs(x-me.x)<38 && ny>me.y-62 && ny<me.y+6;
@@ -436,7 +435,6 @@
       };
       for(const n of npcs)drawUnit(n,n.id,n,n.name[lang],n.id==='elder'?'#ffe379':'#7de8c3',p.focus===n.id);
       for(const m of enemies)if(m.hp>0)drawUnit(m,m.kind,track('m'+m.id,m),monsters[m.kind].name[lang],'#ffbe9e',p.focus===m.id);
-      for(const other of players)if(other.id!==p.id)drawUnit(other,'friend',track('p'+other.id,other),other.name,'#f3ceff');
       drawUnit(p,'hero',me,p.name,'#ffdf6d');
       this.drawEffects(t,true);
       // The wave, the ultimates and their fire stand among the characters, so nearer ones hide it and it hides others.
@@ -463,7 +461,7 @@
         else if(Math.sin(t*2+i)>.2){glow(x,y,4,'#fdec6b88');box(x,y,1,1,'#fffdb7')}
       }
       g.restore();
-      this.map(this.mini,p,players,enemies);
+      this.map(this.mini,p,enemies);
     }
   }
   VK.View=View;

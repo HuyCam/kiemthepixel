@@ -12,7 +12,7 @@
   }
   const solo=new Game(),hero=solo.add('solo',read(key));
   let lang=read('vankiem.lang')===1?1:0,sound=!!read('vankiem.sfx');
-  let me=hero,players=solo.players,enemies=solo.enemies,party=null,joining=false;
+  const me=hero,enemies=solo.enemies;
   let view,screen='',lastNpc=null,log=[],audio=null,warned=false;
   const keys=new Set();
   const say=(vi,en)=>lang?en:vi;
@@ -57,7 +57,7 @@
   function note(text,show=false) {
     log.push(text);if(log.length>50)log.shift();
     if(show)toast(text);
-    $('#log').innerHTML='<span>'+say('Nhật ký','Journal')+(party?' · '+say('Kênh ','Room ')+(party.channel+1)+' · '+players.length+' online':'')+'</span>'+
+    $('#log').innerHTML='<span>'+say('Nhật ký','Journal')+'</span>'+
       log.slice(-2).map(s=>'<span>'+escape(s)+'</span>').join('');
   }
   function store() {
@@ -81,7 +81,6 @@
     if(['cast','heal','strike','drop','level','forge'].includes(e.type)&&(!e.x||dist(me,e)<220))effect(e.type);
     switch(e.type) {
       case 'talk':lastNpc=e;panel('npc');break;
-      case 'chat':note(e.name+' · '+e.text,true);if(screen==='history')panel('history');break;
       case 'level':if(own)note(say('Lên cấp ','Level ')+e.level+say(' • +1 điểm võ học',' • +1 skill point'),true);break;
       case 'reward':note('+'+e.xp+' EXP   ·   +'+e.coins+say(' bạc',' silver'));break;
       case 'quest':note(say('Hoàn thành • ','Complete • ')+chapters[e.old][lang],true);break;
@@ -94,15 +93,9 @@
     }
   }
   function send(type,info={}) {
-    const cmd={type,...info};
-    if(party) {
-      if(party.queue.length<40)party.queue.push(cmd);
-      if(['school','buy','forge','equip','sell','rank','rename'].includes(type))party.refresh=true;
-    } else {
-      solo.command(hero,cmd);
-      for(const e of solo.events.splice(0))handle(e);
-      if(['school','buy','forge','equip','sell','rank','rename'].includes(type)&&screen)panel(screen);
-    }
+    solo.command(hero,{type,...info});
+    for(const e of solo.events.splice(0))handle(e);
+    if(['school','buy','forge','equip','sell','rank','rename'].includes(type)&&screen)panel(screen);
   }
   function hud() {
     const s=stats(me),q=me.quest,region=zone(me.x,me.y);
@@ -125,7 +118,7 @@
     const boss=enemies.find(e=>e.kind==='boss');
     text('#track',q===4&&boss?.hp===0?say('Hồi sinh sau ','Respawns in ')+Math.ceil(boss.respawn)+'s':
       me.seeking?say('■  Dừng tìm đường','■  Stop tracking'):say('➤  Tự tìm đường','➤  Track quest'));
-    text('#zone',zones[region][lang]);text('#safety',(region==='town'?say('Khu an toàn','Safe zone'):say('Vùng chiến đấu','Combat zone'))+(party?'  ·  '+players.length+' online':''));
+    text('#zone',zones[region][lang]);text('#safety',(region==='town'?say('Khu an toàn','Safe zone'):say('Vùng chiến đấu','Combat zone')));
     $('#safety').style.color=region==='town'?'var(--jade)':'#ffac7b';
     text('#coords',Math.round((me.x+416)/8)+' , '+Math.round((me.y+352)/8));
     for(let i=0;i<4;i++){
@@ -140,7 +133,7 @@
     text('#potion b',me.potions);
     $('#potion em').hidden=me.potionCD<=0;text('#potion em',Math.ceil(me.potionCD));
     text('#bag b',me.bag.length||'');text('#skills b',me.points?'+'+me.points:'');
-    if(screen==='map')view.map($('#atlas').getContext('2d'),me,players,enemies,true);
+    if(screen==='map')view.map($('#atlas').getContext('2d'),me,enemies,true);
   }
   function setupHUD() {
     $('#hero').dataset.school='';
@@ -174,7 +167,7 @@
   }
   function close() {
     screen='';$('#overlay').hidden=true;$('#body').innerHTML='';
-    if(!party)store();
+    store();
   }
   function panel(id) {
     release();
@@ -183,7 +176,6 @@
     const s=stats(me);
     const basic='<p>'+escape(me.name)+' · Lv. '+me.level+'　'+money(me.coins)+'　'+icon('potion')+' × '+me.potions+'</p>';
     const current=me.gear.map((it,i)=>equipment(it,i,'current')).join('');
-    const fileMode=location.protocol==='file:';
     switch(id) {
       case 'bag':
         show(say('Nhân vật','Character'),basic+
@@ -232,71 +224,17 @@
           '<form id="rename"><input maxlength="16" required aria-label="Name" value="'+escape(me.name)+'"><button>'+say('Đổi tên','Rename')+'</button></form>'+
           '<div class="buttons">'+action('lang',lang?'Tiếng Việt':'English')+action('sound',say('Âm thanh','Sound')+' '+(sound?'ON':'OFF'))+
           action('zoom',say('Thu phóng','Zoom')+' '+Math.round(view.zoom*100)+'%')+'</div>'+
-          '<div class="buttons">'+action('history',say('Nhật ký','Journal'))+action('map',say('Bản đồ','Map'))+action('party',say('Tổ đội','Co-op'),true)+'</div>'+
+          '<div class="buttons">'+action('history',say('Nhật ký','Journal'))+action('map',say('Bản đồ','Map'))+'</div>'+
           '<h3>'+say('Điều khiển','Controls')+'</h3><p>'+say('Chạm đất để đi, chạm người để trò chuyện hoặc đánh. Chạm nhiệm vụ để tự tìm đường. Vòng đỏ báo đòn đánh sắp tới.','Tap to move, talk or attack. Tap the quest to follow it. Step outside red circles before enemies strike.')+'</p>'+
           '<small>WASD / ↑ ↓ ← → · '+say('Di chuyển','Move')+'　 F · '+say('Tương tác','Interact')+'<br>1 / Q / E / R · '+say('Chiêu thức','Skills')+'　 H · '+say('Thuốc','Potion')+'<br>J · '+say('Nhiệm vụ','Quest')+'　 Z · Auto　 T · '+say('Về làng','Home')+
           '<br>B · '+say('Túi đồ','Bag')+'　 K · '+say('Võ học','Skills')+'　 M · '+say('Bản đồ','Map')+'</small><h3>'+
-          (party?say('Đang chơi tổ đội • Không tạm dừng','Co-op • Live world'):warned?say('Lưu trữ không khả dụng','Storage unavailable'):say('Chơi đơn • Tự lưu trên trình duyệt','Solo • Autosaves in this browser'))+'</h3>');
+          (warned?say('Lưu trữ không khả dụng','Storage unavailable'):say('Tự lưu trên trình duyệt','Autosaves in this browser'))+'</h3>');
         break;
-      case 'party':
-        show(say('Tổ đội','Co-op'),'<p>'+say('Mỗi kênh có tối đa 8 người. Hạ quái gần nhau để cùng nhận thưởng.','Up to 8 players per room. Fight near each other to share rewards.')+'</p>'+
-          '<p>'+say('Tiến trình tổ đội lưu riêng trong bộ nhớ máy chủ, mất khi máy chủ khởi động lại hoặc sau 4 giờ ngoại tuyến.','Co-op progress is separate and temporary. It expires after 4 hours offline or when the host restarts.')+'</p>'+
-          (fileMode?'<p>'+say('Chạy npm start và mở http://127.0.0.1:8080 để lập đội.','Run npm start and open http://127.0.0.1:8080 to host a party.')+'</p>':
-          party?'<p>'+players.map(p=>escape(p.name)+' (Lv. '+p.level+')').join(' · ')+'</p><div class="buttons">'+action('history',say('Trò chuyện','Chat'),true)+action('leave',say('Về chơi đơn','Return to solo'))+'</div>':
-          '<div class="buttons">'+[0,1,2].map(i=>action('join:'+i,say('Kênh ','Room ')+(i+1),true,joining)).join('')+'</div>'));
-        break;
-      case 'history': {
-        const draft=$('#chat input')?.value||'';
-        show(say('Nhật ký','Journal'),(party?'<form id="chat"><input required maxlength="100" value="'+escape(draft)+'" placeholder="'+say('Nhắn trong kênh…','Message room…')+'"><button>'+say('Gửi','Send')+'</button></form>':'')+
-          '<div class="buttons">'+action('party',say('Tổ đội','Co-op'))+'</div><h3>'+say('Gần đây','Recent events')+'</h3>'+
+      case 'history':
+        show(say('Nhật ký','Journal'),'<h3>'+say('Gần đây','Recent events')+'</h3>'+
           log.slice().reverse().map(s=>'<p>'+escape(s)+'</p>').join(''));
         break;
-      }
     }
-  }
-  const sessions=new Map();
-  async function api(route,data,token) {
-    const res=await fetch('./party/'+route,{
-      method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(token||'')},
-      body:JSON.stringify(data),signal:AbortSignal.timeout(5500)
-    });
-    if(!res.ok)throw new Error(String(res.status));
-    return res.json();
-  }
-  function offline() {
-    const old=party;
-    party=null;keys.clear();
-    if(old)api('leave',{},old.token).catch(()=>{});
-    me=hero;players=solo.players;enemies=solo.enemies;log=[];
-    view.effects=[];close();note(say('Đã về chơi đơn','Back in solo mode'),true);hud();
-  }
-  async function sync(session) {
-    const actions=session.queue.splice(0,12);
-    const refresh=session.refresh;session.refresh=false;
-    try{
-      const state=await api('sync',{actions},session.token);
-      if(session!==party)return;
-      players=state.players;enemies=state.enemies;me=players.find(p=>p.id===session.id);
-      for(const e of state.events)handle(e);
-      if(refresh&&screen)panel(screen);
-      setTimeout(()=>{if(session===party)sync(session)},75);
-    } catch {
-      if(session===party){offline();toast(say('Mất kết nối tổ đội','Party disconnected'))}
-    }
-  }
-  async function join(channel) {
-    if(party||joining)return;
-    joining=true;panel('party');store();
-    try{
-      const info=await api('join',{channel,name:me.name},sessions.get(channel));
-      sessions.set(channel,info.token);
-      party={...info,channel,queue:[]};
-      close();log=[];view.effects=[];
-      note(say('Đã vào kênh ','Joined room ')+(channel+1),true);
-      sync(party);
-    }catch(e) {
-      toast(e.message==='409'?say('Kênh đầy','Room full'):say('Không tìm thấy máy chủ. Chạy npm start.','Party host unavailable. Run npm start.'));
-    }finally{joining=false;if(screen==='party')panel('party')}
   }
   function go(point) {
     close();send('walk',point);view.event({...point,type:'walk'});
@@ -305,7 +243,7 @@
     const [id,arg]=command.split(':'),i=Number(arg);
     switch(id) {
       case 'close':close();break;
-      case 'bag':case 'skills':case 'map':case 'options':case 'party':case 'history':
+      case 'bag':case 'skills':case 'map':case 'options':case 'history':
         if(screen===id)close();else panel(id);
         break;
       case 'visit':close();send('target',{i:arg});break;
@@ -333,8 +271,6 @@
       case 'sound':
         sound=!sound;write('vankiem.sfx',sound);
         unlockAudio();effect('heal');panel('options');break;
-      case 'join':join(i);break;
-      case 'leave':offline();break;
       default:
         if(/^s[0-3]$/.test(id)) {
           const k=Number(id[1]);
@@ -384,7 +320,6 @@
       const input=e.target.querySelector('input'),text=input.value.trim();
       if(!text)return;
       if(e.target.id==='rename')send('rename',{name:text});
-      if(e.target.id==='chat'){send('chat',{text});input.value=''}
     });
     window.addEventListener('keydown',e=>{
       if(e.ctrlKey||e.altKey||e.metaKey)return;
@@ -420,21 +355,21 @@
   function frame(time) {
     bank+=Math.min(.2,(time-lastTime)/1000);lastTime=time;
     while(bank>=VK.dt) {
-      if(!party&&!screen) {
+      if(!screen) {
         solo.step();for(const e of solo.events.splice(0))handle(e);
       }
       bank-=VK.dt;
     }
     if(time-lastHUD>90){hud();lastHUD=time}
-    view.draw(time/1000,me,players,enemies,lang);
+    view.draw(time/1000,me,enemies,lang);
     requestAnimationFrame(frame);
   }
   function start() {
     try {
       view=new View($('#world'),$('#labels'),$('#radar'));
       resize();setupHUD();controls();welcome();store();
-      setInterval(()=>{if(!party)store()},4000);
-      view.draw(performance.now()/1000,me,players,enemies,lang);
+      setInterval(store,4000);
+      view.draw(performance.now()/1000,me,enemies,lang);
       $('#loading').hidden=true;
       requestAnimationFrame(frame);
     }catch(err){

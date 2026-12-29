@@ -13,13 +13,13 @@ npm install
 npm start
 ```
 
-Open [http://127.0.0.1:8080](http://127.0.0.1:8080). It has the illustrated sprites and the co-op rooms. The page reloads when you edit a source file.
+Open [http://127.0.0.1:8080](http://127.0.0.1:8080). It has the illustrated sprites. The page reloads when you edit a source file.
 
-- `web/` holds the page, the module entry and the client: input, menus, saves and co-op.
-- `offline/` holds the world, rules, renderer, styles and sprite sheets that Vite loads. The folder name is historical, and the game needs it. Restart `npm start` after editing `offline/src/world.js` or `offline/src/game.js` so the co-op host picks up the change too.
+- `web/` holds the page, the module entry and the client: input, menus and saves.
+- `offline/` holds the world, rules, renderer, styles and sprite sheets that Vite loads. The folder name is historical, and the game needs it.
 - Source rectangles, drawing sizes and foot positions for the sprites live in `offline/src/atlas.js`.
-- Use **Esc → Xuất tiến trình** to export a solo save and **Nhập tiến trình** to import one.
-- `npm run build` writes a production version to `dist/`. `npm run preview` serves it with co-op.
+- Use **Esc → Xuất tiến trình** to export a save and **Nhập tiến trình** to import one.
+- `npm run build` writes a production version to `dist/`. `npm run preview` serves it.
 
 ### Dev mode
 
@@ -27,7 +27,7 @@ Open [http://127.0.0.1:8080](http://127.0.0.1:8080). It has the illustrated spri
 npm run dev
 ```
 
-Open [http://127.0.0.1:8081](http://127.0.0.1:8081). The **Võ học** panel gains five buttons: 5 free skill points, 5 levels, straight to level 120, a reset that refunds every rank, and a switch that drops every skill's cooldown until you turn it off or reload. Skills still cost mana. Rooms on this server accept them too. Quỷ Vương has 52,500 health instead of 1,050, so skills can be tried on it. `npm start` and production builds refuse them. The port differs, so dev saves stay apart from your real hero and both servers can run together. PORT can override it.
+Open [http://127.0.0.1:8081](http://127.0.0.1:8081). The **Võ học** panel gains five buttons: 5 free skill points, 5 levels, straight to level 120, a reset that refunds every rank, and a switch that drops every skill's cooldown until you turn it off or reload. Skills still cost mana. Quỷ Vương has 52,500 health instead of 1,050, so skills can be tried on it. `npm start` and production builds refuse them. The port differs, so dev saves stay apart from your real hero and both servers can run together. PORT can override it.
 
 ## Pixel configuration
 
@@ -161,7 +161,7 @@ Run `claude mcp list` to check that `pixellab` is connected, then start a new Cl
 
 The token is saved in your own Claude Code settings, outside this repository. Never commit it.
 
-## Original edition with optional co-op
+## Original edition
 
 ![The original edition at the village hall and river bridge](docs/village.webp)
 
@@ -169,18 +169,18 @@ The token is saved in your own Claude Code settings, outside this repository. Ne
 
 - Press **J** or tap the quest card to approach Elder Trúc. Once the conversation opens, choose the next objective to follow it, or leave to explore on your own.
 - Press **Esc** or choose **Cài đặt** in the bottom right, then **English** to switch languages.
-- Press **K** in the village to try the sword, Thương Thiên Vương (heavenly spear), staff, Thương Thiên Nhẫn (flame spear) or Cái Bang Chưởng Pháp (dragon palms). Each changes your basic attack. The heavenly spear can strike several foes at once. The staff turns Lotus into a team heal as well as an attack. The flame spear has its own skills: from level 12 its lotus stores damage and explodes, and at level 15 **R** has two forms to choose from in the village.
+- Press **K** in the village to try the sword, Thương Thiên Vương (heavenly spear), staff, Thương Thiên Nhẫn (flame spear) or Cái Bang Chưởng Pháp (dragon palms). Each changes your basic attack. The heavenly spear can strike several foes at once. The staff turns Lotus into a heal as well as an attack. The flame spear has its own skills: from level 12 its lotus stores damage and explodes, and at level 15 **R** has two forms to choose from in the village.
 - In the same panel, press **1**, **Q**, **E** or **R** under a skill to put it on that key. Two skills trade places if the key is taken. Each discipline remembers its own layout. Attacks lead with the skill on **1**, and auto-training uses all four.
 - The highest level is 120. Thương Thiên Vương has only its basic attack until level 70, then learns 7 skills, one point per rank. Its other keys stay empty until you fill them:
 
 | Level | Skill | Ranks | Kind | Effect |
 | --- | --- | --- | --- | --- |
-| 70 | Thiên Vương Chiến Ý | 20 | Party buff | Attack and critical chance for 30 s |
+| 70 | Thiên Vương Chiến Ý | 20 | Buff | Attack and critical chance for 30 s |
 | 80 | Thiên Canh Chiến Khí | 20 | Passive | Critical chance, and hits may restore 2% health |
 | 90 | Truy Tinh Trục Nguyệt | 20 | Active | 5 rapid thrusts ahead |
 | 100 | Huyết Chiến Bát Phương | 10 | Passive | Attack, critical chance and health |
 | 110 | Bôn Lôi Toàn Long Thương | 10 | Active | 10 blows to all sides, 80% less damage taken meanwhile |
-| 120 | Hoành Hành Vô Kỵ | 10 | Party buff | Less damage taken for 8 s |
+| 120 | Hoành Hành Vô Kỵ | 10 | Buff | Less damage taken for 8 s |
 | 120 | Thiên Binh Vạn Mã | 10 | Active | 4 golden warriors and 4 iron horsemen charge ahead, each striking every foe in the lane |
 
 The skills, their levels and top ranks follow the spear path of Kiếm Thế, except Thiên Binh Vạn Mã, which is this game's own; the numbers are this game's own and sit in `heaven` and `gift` in `offline/src/game.js`. `offline/src/king.js` draws their effects.
@@ -200,20 +200,11 @@ The skills, their levels and top ranks follow the spear path of Kiếm Thế, ex
 These also follow Kiếm Thế in name, level and top rank; the numbers are this game's own and sit in `palms` and `gift` in `offline/src/game.js`.
 - Step out of red circles before enemies strike. After the final story objective you can hunt repeatable bounties and improve your equipment at the forge.
 
-Solo progress saves locally every four seconds and when the page is hidden or closed. Browser storage for local files varies. For a consistent save location, use the same browser and server address below each time. Moving between a local file and a hosted page starts a separate save.
+Progress saves locally every four seconds and when the page is hidden or closed. Browser storage for local files varies. For a consistent save location, use the same browser and server address each time. Moving between a local file and a hosted page starts a separate save.
 
-## Play co-op
+To serve this edition from an address instead of opening the file, run `npm run start:classic`, which needs no packages. It uses port 8080, like `npm start`, so run one at a time or set PORT.
 
-Co-op starts together with `npm start`. To host the original edition instead, run `npm run start:classic`, which needs no packages.
-
-Open [http://127.0.0.1:8080](http://127.0.0.1:8080) in two tabs. Choose **Cài đặt → Tổ đội** or **Menu → Co-op** in each tab and join the same room. Move one character to see the other. Use **Enter** to open room chat. Solo remains available on the same page.
-
-The host binds to loopback by default. To play on a trusted home network, bind to the host computer's LAN interface with the HOST environment variable. Other players should open that computer's LAN address on port 8080. PORT can override the default.
-
-- Three independent rooms support up to eight players each. Players near a defeated enemy receive experience, silver and their own loot rolls.
-- Room characters start fresh. Rejoin the same room in the same open tab to resume. Reloading the tab loses its session key. The host forgets inactive sessions after four hours and all characters at shutdown.
-- Solo pauses while a panel is open. Co-op continues to run. After 15 seconds without updates the server removes an idle client from the room.
-- This is a trusted-network prototype. It has no accounts, durable multiplayer database, public matchmaking, trading, guilds or PvP. Keep it off the public internet.
+The game pauses while a panel is open.
 
 ## Controls
 
@@ -232,7 +223,7 @@ The host binds to loopback by default. To play on a trusted home network, bind t
 | K | Change discipline in town, spend skill points and choose the key of each skill |
 | M | Open the world map and select a destination |
 | T | Recall to the village |
-| Enter | Journal and room chat |
+| Enter | Journal |
 | Esc | Close a panel or open settings |
 
 ## Original edition architecture
@@ -242,14 +233,14 @@ The client uses classic JavaScript files and the Canvas 2D API. The game draws t
 | Source | Responsibility |
 | --- | --- |
 | src/world.js | Terrain geometry, static obstacles and navigation graph |
-| src/game.js | Shared fixed-step simulation, combat, rewards, quests and saves |
+| src/game.js | Fixed-step simulation, combat, rewards, quests and saves |
 | src/paint.js, src/terrain.js, src/scenery.js | Pixel drawing primitives, cached terrain and props |
 | src/actors.js, src/icons.js | Character animation frames and interface art |
 | src/view.js | Camera, depth ordering, effects, maps and hit testing |
-| src/client.js, index.html, style.css | HUD, input, translation, local storage and party client |
-| server.js | Static file allowlist, room sessions and authoritative co-op simulation |
+| src/client.js, index.html, style.css | HUD, input, translation and local storage |
+| server.js | Static server with a file allowlist |
 
-The simulation advances at 20 ticks per second. In co-op, the client sends batches of commands over same-origin HTTP and receives snapshots and events. Movement, damage, cooldowns and item transactions are computed by the host.
+The simulation advances at 20 ticks per second.
 
 ## Tests
 
@@ -259,4 +250,4 @@ Run `npm install` once, then run every edition's tests.
 npm test
 ```
 
-The tests exercise reachability, campaigns for all four disciplines, respawns, inventory, shared rewards, save restoration and real HTTP room sessions. They start the Vite edition and check its sprites and co-op.
+The tests exercise reachability, campaigns for all four disciplines, respawns, inventory, shared rewards, save restoration and the file server. They start the Vite edition and check its sprites.

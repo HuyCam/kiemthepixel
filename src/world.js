@@ -1,4 +1,4 @@
-// Shared by the offline game and the co-op host. World units are art pixels.
+// World units are art pixels.
 (() => {
   const bounds = {left:-416, right:1120, top:-352, bottom:352};
   const clamp = (v,a,b) => Math.max(a,Math.min(b,v));

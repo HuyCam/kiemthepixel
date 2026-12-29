@@ -21,7 +21,7 @@ async function start(t) {
   return 'http://127.0.0.1:'+process.env.PORT;
 }
 
-test('Vite serves the illustrated client, every sprite sheet and co-op',{timeout:20000},async t=>{
+test('Vite serves the illustrated client and every sprite sheet',{timeout:20000},async t=>{
   const base=await start(t);
   assert.match(await (await fetch(base)).text(),/main\.js/);
   for(const id of ['cast','places','garden','moves','extras','general','ember','palm','dragon','fire','aura','demon','skyspear','heaven','army','guard']){
@@ -31,21 +31,9 @@ test('Vite serves the illustrated client, every sprite sheet and co-op',{timeout
     assert.ok(fs.readFileSync(file).equals(Buffer.from(await res.arrayBuffer())),id);
   }
   assert.notEqual((await fetch(base+'/@fs'+path.join(root,'server.js'))).status,200);
-
-  const post=async(route,data,token='')=>{
-    const res=await fetch(base+'/party/'+route,{method:'POST',headers:{
-      'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(data)});
-    assert.equal(res.status,200);return res.json();
-  };
-  const a=await post('join',{channel:0,name:'First'});
-  await post('join',{channel:0,name:'Second'});
-  const state=await post('sync',{},a.token);
-  assert.equal(state.players.length,2);
-  // The host must simulate the illustrated map, not the original edition's.
-  assert.ok(VK.props.some(p=>p.type==='willow'));
 });
 
-test('teammates of every discipline have a sprite',()=>{
+test('every discipline has a sprite',()=>{
   const view=fs.readFileSync(path.join(root,'offline/src/view.js'),'utf8');
   const rule=view.match(/const costume=(.*?);/)[1];
   const costume=new Function('u','type','return '+rule);
@@ -53,7 +41,7 @@ test('teammates of every discipline have a sprite',()=>{
   require('../../offline/src/world.js');
   VK.surface=()=>({});
   require('../../offline/src/atlas.js');
-  for(const school of [0,1,2,3,4])assert.ok(VK.art.pose[costume({school},'friend')],'school '+school);
+  for(const school of [0,1,2,3,4])assert.ok(VK.art.pose[costume({school},'hero')],'school '+school);
 });
 
 test('spear and palm heroes turn to all eight directions and mirror only the missing three',()=>{

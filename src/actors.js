@@ -9,8 +9,7 @@
     rogue:['#23182b','#442637','#893345','#d64249','#da4941'],
     boss:['#231633','#55264b','#a93847','#ee7246','#ffae2b'],
     spear:['#421e29','#87363c','#d66231','#ffca65','#f12f46'],
-    staff:['#372350','#815aa2','#af86de','#ffe1fe','#ffd75c'],
-    friend:['#352647','#67428b','#bc80c8','#ffe2dc','#f6ad46']
+    staff:['#372350','#815aa2','#af86de','#ffe1fe','#ffd75c']
   };
   const cache=new Map();
   function actor(type,frame=0) {
