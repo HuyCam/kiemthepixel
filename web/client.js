@@ -13,6 +13,7 @@
   }
   // Set by `npm run dev`, never by `npm start` or a production build.
   const dev=import.meta.env.MODE==='dev';
+  if(dev)VK.toughen();
   const solo=new Game(),hero=solo.add('solo',read(key));
   solo.cheats=dev;
   let lang=read('vankiem.lang')===1?1:0,sound=!!read('vankiem.sfx');
@@ -214,7 +215,8 @@
     ()=>say('Đâm liên tiếp 5 thương cực nhanh vào kẻ địch phía trước.','Five lightning-fast thrusts at every foe ahead.'),
     r=>say('Tăng toàn bộ năng lực thương pháp: +'+pct(gift.war(r))+' công, +'+gift.warCrit(r)+'% chí mạng, +'+pct(gift.warVigor(r))+' sinh lực.','Raises all spear ability: attack +'+pct(gift.war(r))+', critical chance +'+gift.warCrit(r)+'%, health +'+pct(gift.warVigor(r))+'.'),
     ()=>say('Đánh liền 10 chiêu như sét vào mọi kẻ địch xung quanh. Trong lúc ra chiêu giảm 80% sát thương phải chịu.','Ten blows like lightning at every foe around you. You take 80% less damage meanwhile.'),
-    r=>say('Vòng sáng hộ thể: bạn và đồng đội ở gần giảm '+pct(gift.march(r))+' sát thương phải chịu trong 8 giây.','A protective ring: you and nearby allies take '+pct(gift.march(r))+' less damage for 8 seconds.')
+    r=>say('Vòng sáng hộ thể: bạn và đồng đội ở gần giảm '+pct(gift.march(r))+' sát thương phải chịu trong 8 giây.','A protective ring: you and nearby allies take '+pct(gift.march(r))+' less damage for 8 seconds.'),
+    ()=>say('Gọi 4 chiến binh vàng và 4 thiết kỵ từ sau lưng xông lên. Mỗi người đánh một đòn vào mọi kẻ địch trên đường đi.','Four golden warriors and four iron horsemen charge from behind you. Each strikes every foe in their path once.')
   ];
   // Skills panel: one tab per discipline. The flame spear lists every technique as a card.
   function arts() {
@@ -238,7 +240,8 @@
       '</small><h3>'+say('Chiêu thức','Techniques')+'</h3><p>'+say('Điểm tiềm năng','Skill points')+' • '+me.points+'</p><small>'+say('Bấm 1, Q, E hoặc R dưới mỗi chiêu để gán phím. Đánh thường dùng chiêu ở phím 1 trước.','Press 1, Q, E or R under a skill to put it on that key. Attacks lead with the skill on key 1.')+'</small>'+
       (dev?'<div class="buttons">'+action('dev:points',say('DEV: +5 điểm','DEV: +5 points'))+action('dev:level',say('DEV: +5 cấp','DEV: +5 levels'),false,me.level>=cap)+
         action('dev:max',say('DEV: Cấp '+cap,'DEV: Level '+cap),false,me.level>=cap)+
-        action('dev:reset',say('DEV: Tẩy điểm','DEV: Reset ranks'),false,me.ranks.every(r=>r===1)&&!me.heaven.some(r=>r))+'</div>':'');
+        action('dev:reset',say('DEV: Tẩy điểm','DEV: Reset ranks'),false,me.ranks.every(r=>r===1)&&!me.heaven.some(r=>r))+
+        action('dev:eager',say('DEV: Không hồi chiêu ','DEV: No cooldown ')+(me.eager?say('BẬT','ON'):say('TẮT','OFF')),me.eager)+'</div>':'');
     const foot='<p></p><small>'+say('Mỗi cấp nhân vật cho 1 điểm. '+(tab===1?'Đòn thường: mỗi bậc cộng 18% sát thương cơ bản. Chiêu Thiên Vương: học bằng 1 điểm, mỗi bậc sau cộng 5%.':'Mỗi bậc cộng 18% sát thương cơ bản của chiêu.')+'','Each level awards 1 point. '+(tab===1?'The basic attack gains 18% base damage a rank. Heavenly skills take 1 point to learn and gain 5% a rank after that.':'Each rank adds 18% of the base skill damage.')+'')+'</small>';
     const card=(pic,level,name,tag,text,meta,button='',cls='',dock='')=>
       '<div class="tech '+cls+(me.level<level?' shut':'')+'">'+icon(pic)+'<span><small class="tag">'+tag+'</small><b>'+name+'</b><small>'+text+'</small>'+

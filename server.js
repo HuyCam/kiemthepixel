@@ -24,6 +24,7 @@ const expireAfter=4*3600000;
 function host() {
   // Only `npm run dev` sets this; it lets players give themselves points and levels.
   const cheats=process.env.VAN_KIEM_DEV==='1';
+  if(cheats)VK.toughen();
   const rooms=Array.from({length:3},()=>Object.assign(new VK.Game(),{cheats}));
   const sessions=new Map();
   function remove(s) {

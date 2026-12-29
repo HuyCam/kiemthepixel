@@ -34,7 +34,8 @@
     aura:{aura:[0,0,1512,268]},
     demon:{demon:[0,0,1336,320]},
     skyspear:{skyspear:[0,0,1280,352]},
-    heaven:{heaven:[0,0,1152,240]}
+    heaven:{heaven:[0,0,1152,488]},
+    army:{army:[0,0,1152,192]}
   };
   const cache=new Map(),assets=new Map();
   async function loadArt(loader) {

@@ -27,7 +27,7 @@ Open [http://127.0.0.1:8080](http://127.0.0.1:8080). It has the illustrated spri
 npm run dev
 ```
 
-Open [http://127.0.0.1:8081](http://127.0.0.1:8081). The **Võ học** panel gains four buttons: 5 free skill points, 5 levels, straight to level 120, and a reset that refunds every rank. Rooms on this server accept them too. `npm start` and production builds refuse them. The port differs, so dev saves stay apart from your real hero and both servers can run together. PORT can override it.
+Open [http://127.0.0.1:8081](http://127.0.0.1:8081). The **Võ học** panel gains five buttons: 5 free skill points, 5 levels, straight to level 120, a reset that refunds every rank, and a switch that drops every skill's cooldown until you turn it off or reload. Skills still cost mana. Rooms on this server accept them too. Quỷ Vương has 52,500 health instead of 1,050, so skills can be tried on it. `npm start` and production builds refuse them. The port differs, so dev saves stay apart from your real hero and both servers can run together. PORT can override it.
 
 ## Pixel configuration
 
@@ -88,7 +88,8 @@ Thương Thiên Nhẫn uses `offline/assets/ember.png`, at the same pixel scale 
 | E aura | Only while Hỏa Liên Phần Hoa is active (6 s). `offline/assets/aura.png`, 1512×268 px: 8 looping fire frames of 96×112 at y 0, the 80×80 halo at x 768, and 7 lotus circle frames of 216×156 at y 112, from bud to full bloom. `offline/src/aura.js` places them and draws the lightning and embers; the glowing outline is in `offline/src/atlas.js` |
 | R demon | Ma Diễm Phá Không only. `offline/assets/demon.png`, 1336×320 px: 14 demon frames of 160×160 in two rows of 7 (1 at rest, 8 roaring, 5 burning away) and the 216×156 crater at x 1120. `offline/src/view.js` times them over 2.3 s and rings them with the Q flames |
 | R spear | Liệt Hỏa Phần Tâm only. `offline/assets/skyspear.png`, 1280×352 px: 13 spear frames of 64×224 (1 falling, 7 with the dragon uncoiling, 5 burning away) and 8 blast frames of 160×128 at y 224. `offline/src/view.js` times them over 1.6 s and adds the E aura's fire and the Q flames |
-| Heavenly spear | `offline/assets/heaven.png`, 1152×240 px: 9 frames of 128×160 of the Thiên Vương Chiến Ý spirit, and the 160×80 star streak of Truy Tinh Trục Nguyệt at y 160, pointing right. `offline/src/king.js` raises the spirit behind the hero for 1.3 s and turns one streak towards the foes for each of the 5 thrusts. The other Thương Thiên Vương effects are drawn in code |
+| Heavenly spear | `offline/assets/heaven.png`, 1152×488 px. Thiên Vương Chiến Ý: 9 spirit frames of 128×160 at y 0, the ring of eight trigrams dim and lit (216×136 each) at y 240, and at y 376 a 32×96 light pillar, then back sparks, front sparks and wisps of 96×112. Truy Tinh Trục Nguyệt: the 160×80 star streak at y 160, pointing right. `offline/src/king.js` places them, scrolls the sparks and draws the other Thương Thiên Vương effects in code |
+| Golden army | Thiên Binh Vạn Mã only. `offline/assets/army.png`, 1152×192 px: 8 gallop frames of 144×112, then 8 run frames of 96×80 at y 112, both facing right and flipped for left. `army` in `offline/src/game.js` holds the formation that both the rules and `offline/src/king.js` use |
 | Q fire | `offline/assets/fire.png`, 832×64 px: one row of 13 frames of 64×64, base of the flame at x 31, y 53. Frames 0–6 burst up, 7–12 die down. `wave` in `offline/src/view.js` places the flames: two widening rows, or five fanned lines at rank 5 |
 
 There is no walking animation. All heroes run at 168 world units per second.
@@ -154,7 +155,7 @@ The token is saved in your own Claude Code settings, outside this repository. Ne
 - Press **Esc** or choose **Cài đặt** in the bottom right, then **English** to switch languages.
 - Press **K** in the village to try the sword, Thương Thiên Vương (heavenly spear), staff or Thương Thiên Nhẫn (flame spear). Each changes your basic attack. The heavenly spear can strike several foes at once. The staff turns Lotus into a team heal as well as an attack. The flame spear has its own skills: from level 12 its lotus stores damage and explodes, and at level 15 **R** has two forms to choose from in the village.
 - In the same panel, press **1**, **Q**, **E** or **R** under a skill to put it on that key. Two skills trade places if the key is taken. Each discipline remembers its own layout. Attacks lead with the skill on **1**, and auto-training uses all four.
-- The highest level is 120. Thương Thiên Vương has only its basic attack until level 70, then learns 6 skills, one point per rank. Its other keys stay empty until you fill them:
+- The highest level is 120. Thương Thiên Vương has only its basic attack until level 70, then learns 7 skills, one point per rank. Its other keys stay empty until you fill them:
 
 | Level | Skill | Ranks | Kind | Effect |
 | --- | --- | --- | --- | --- |
@@ -164,8 +165,9 @@ The token is saved in your own Claude Code settings, outside this repository. Ne
 | 100 | Huyết Chiến Bát Phương | 10 | Passive | Attack, critical chance and health |
 | 110 | Bôn Lôi Toàn Long Thương | 10 | Active | 10 blows to all sides, 80% less damage taken meanwhile |
 | 120 | Hoành Hành Vô Kỵ | 10 | Party buff | Less damage taken for 8 s |
+| 120 | Thiên Binh Vạn Mã | 10 | Active | 4 golden warriors and 4 iron horsemen charge ahead, each striking every foe in the lane |
 
-The skills, their levels and top ranks follow the spear path of Kiếm Thế; the numbers are this game's own and sit in `heaven` and `gift` in `offline/src/game.js`. `offline/src/king.js` draws their effects.
+The skills, their levels and top ranks follow the spear path of Kiếm Thế, except Thiên Binh Vạn Mã, which is this game's own; the numbers are this game's own and sit in `heaven` and `gift` in `offline/src/game.js`. `offline/src/king.js` draws their effects.
 - Step out of red circles before enemies strike. After the final story objective you can hunt repeatable bounties and improve your equipment at the forge.
 
 Solo progress saves locally every four seconds and when the page is hidden or closed. Browser storage for local files varies. For a consistent save location, use the same browser and server address below each time. Moving between a local file and a hosted page starts a separate save.

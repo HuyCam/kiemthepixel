@@ -1,5 +1,5 @@
-// Effects of the heavenly spear: gold blades of light and heaven's lightning. The spirit
-// of the war cry and the star streak are PixelLab art in assets/heaven.png.
+// Effects of the heavenly spear: gold blades of light and heaven's lightning. The war
+// cry and the star streak are PixelLab art in assets/heaven.png.
 (() => {
   const {pen,rng,aura,art}=VK;
   const tau=2*Math.PI,pale='#fffbe0',gold='#ffd84f',amber='#d98a1c',deep='#7a3b10',sky='#9fd4ff';
@@ -19,17 +19,26 @@
       g.beginPath();g.ellipse(x,y,rx,ry,0,turn+i*tau/(gaps||1),turn+(i+(gaps?.72:1))*tau/(gaps||1));g.stroke();
     }
   }
-  const lasts=[1.3,0,.95,0,1.25,1.6];
+  const lasts=[1.3,0,.95,0,1.25,1.6,1.5];
   // Marks on the ground, under the characters. A frame's clock can run a moment
   // behind the cast, so ages never go below zero.
   function ground(g,t,e) {
     const k=e.i-4,age=Math.max(0,t-e.start),f=age/e.duration,{glow}=pen(g),open=Math.min(1,age*5);
     g.save();g.globalAlpha=1-f*f;
-    if(k===0||k===5) {
-      const c=k===0?gold:sky,r=78*open;
-      glow(e.x,e.y,r*1.25,k===0?'#ffb52e70':'#5ea8ff70');
-      band(g,e.x,e.y,r,r*.62,deep,5);band(g,e.x,e.y,r,r*.62,c,3);
-      band(g,e.x,e.y,r*.84,r*.52,k===0?amber:'#4a7fd8',3,8,t*1.4);band(g,e.x,e.y,r*.6,r*.37,c,1.5,4,-t*2);
+    if(k===0) {
+      // Two gold rings; light sweeps round the eight trigrams between them.
+      glow(e.x,e.y,98*open,'#ffb52e70');g.translate(e.x,e.y);g.scale(open,open);
+      art.stamp(g,'heaven',0,240,216,136,107.5,67,0,0);
+      g.beginPath();
+      for(const a of [t*5,t*5+Math.PI]){g.moveTo(0,0);for(let i=0;i<5;i++)g.lineTo(Math.cos(a+i*.35)*120,Math.sin(a+i*.35)*70)}
+      g.clip();art.stamp(g,'heaven',216,240,216,136,107.5,67,0,0);
+    } else if(k===5) {
+      const r=78*open;
+      glow(e.x,e.y,r*1.25,'#5ea8ff70');
+      band(g,e.x,e.y,r,r*.62,deep,5);band(g,e.x,e.y,r,r*.62,sky,3);
+      band(g,e.x,e.y,r*.84,r*.52,'#4a7fd8',3,8,t*1.4);band(g,e.x,e.y,r*.6,r*.37,sky,1.5,4,-t*2);
+    } else if(k===6) {
+      glow(e.x,e.y,120*open,'#ffb52e60');
     } else if(k===4) {
       glow(e.x,e.y,110,'#ffc23a60');
       for(let i=0;i<2;i++){const q=(f*3+i*.5)%1;band(g,e.x,e.y,100*q,64*q,i?sky:gold,3)}
@@ -39,14 +48,7 @@
   function draw(g,t,e) {
     const k=e.i-4,age=Math.max(0,t-e.start),f=age/e.duration,{box,glow}=pen(g),x=e.x,y=e.y-14;
     g.save();g.globalAlpha=1-f*f;
-    if(k===0) {
-      // War spirit: pillars of golden light climb around the ring.
-      for(let i=0;i<14;i++) {
-        const a=i*tau/14,q=(age*1.5+(i*5%14)/14)%1,h=26*(1-q);
-        const u=x+Math.cos(a)*74,v=e.y+Math.sin(a)*46-q*44;
-        box(u-1,v-h,3,h,amber);box(u,v-h-4,1,h+4,pale);
-      }
-    } else if(k===2) {
+    if(k===2) {
       // Chasing stars: with every blow the moon rides the tip of a new streak of light.
       glow(x+Math.cos(e.angle)*50,y+Math.sin(e.angle)*50,48,'#ffc93a70');
       for(let i=0;i<5;i++) {
@@ -85,11 +87,58 @@
     art.stamp(g,'heaven',Math.floor(f*9)*128,0,128,160,66,158,e.x,e.y+3+24*(1-Math.min(1,age/.3))**2);
     g.restore();
   }
+  // Pillars of light shoot up one after another around the ring. Each has its own depth.
+  const pillars=(g,t,e)=>Array.from({length:10},(_,i)=>{
+    const a=(i+.5)*tau/10,x=e.x+Math.cos(a)*74,y=e.y+Math.sin(a)*43;
+    return {y,draw() {
+      const own=t-e.start-.08-i*7%10*.045,f=own/.7;
+      if(f<0||f>=1)return;
+      const cut=Math.round(88*(1-Math.min(1,own/.12)));
+      g.save();g.globalAlpha=1-f*f;art.stamp(g,'heaven',0,376+cut,32,96-cut,16,91-cut,x,y);g.restore();
+    }};
+  });
+  // Sparks climb without end: the sheet scrolls up and fades at its head and foot.
+  function sparks(g,t,x,y,at,rate,power) {
+    const shift=Math.floor(t*rate)%104;
+    for(let i=0;i<13;i++) {
+      const v=i*8,from=(v+shift)%104,first=Math.min(8,104-from);
+      g.globalAlpha=power*Math.min(1,(v+4)/28,(108-v)/20);
+      art.stamp(g,'heaven',at,378+from,96,first,48,104-v,x,y+2);
+      if(first<8)art.stamp(g,'heaven',at,378,96,8-first,48,104-v-first,x,y+2);
+    }
+  }
+  // The golden army, one entry per soldier, each at its own depth and with two ghosts
+  // behind. It fades in behind the hero and out at the end of its reach.
+  const host=(g,t,e)=>VK.army.map((s,j)=>{
+    const age=Math.max(0,t-e.start),run=VK.ranAt(s,age),c=Math.cos(e.angle),n=Math.sin(e.angle),left=c<0;
+    // Lanes keep their side of the screen when the charge turns left.
+    const lane=left?-s.lane:s.lane,at=d=>[e.x+c*d-n*lane,e.y+n*d+c*lane];
+    return {y:at(run)[1],draw() {
+      const [w,h,sy,u,v]=s.horse?[144,112,0,72,101]:[96,80,112,44,74];
+      const power=Math.min(1,age*6)*Math.max(0,Math.min(1,(VK.heaven[6].reach+45-run)/60));
+      if(!power)return;
+      const frame=Math.floor(age*(s.horse?15:17)+j*3)%8;
+      g.save();
+      for(const [back,a] of [[30,.14],[15,.28],[0,.96]]) {
+        const [x,y]=at(run-back);
+        g.globalAlpha=power*a;art.stamp(g,'army',frame*w,sy,w,h,u,v,x,y,left);
+      }
+      g.restore();
+    }};
+  });
+  const zeal=u=>u.zeal>0?Math.min(1,u.zeal):0;
+  // Behind a hero with the war cry: faint wisps and half of the sparks.
+  function back(g,t,x,y,u) {
+    const power=zeal(u);if(!power)return;
+    g.save();g.globalAlpha=power*(.34+.12*Math.sin(t*3));
+    art.stamp(g,'heaven',224,376,96,112,48,104,x,y+2,Math.floor(t*1.5)%2);
+    sparks(g,t,x,y,32,30,power*.9);g.restore();
+  }
   // Passing effects on a hero's own feet and shoulders.
   function buffs(g,t,x,y,u) {
     const {box}=pen(g);
-    if(u.zeal>0)for(let i=0;i<6;i++){const k=(t*.8+i/6)%1;box(x+Math.cos(i*2.1+t)*13,y-k*46,2,3,i%2?gold:pale)}
+    if(u.zeal>0){g.save();sparks(g,t,x,y,128,44,zeal(u));g.restore()}
     if(u.march>0)band(g,x,y,17,7,sky,2,4,t*3);
   }
-  VK.king={ground,draw,spirit,buffs,lasts};
+  VK.king={ground,draw,spirit,pillars,host,back,buffs,lasts};
 })();

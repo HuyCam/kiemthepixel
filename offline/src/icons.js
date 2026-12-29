@@ -58,6 +58,10 @@
         oval(16,16,4,4,'#c22a2a');break;
       case 'k4':halo(13,'#5de4ee');bolt(9,4,.9);bolt(23,8,.9);beam(5,28,18,10);break;
       case 'k5':halo(13,'#4a7fd8',2);oval(16,16,9,9,'#2f8f86');oval(16,16,8,8,'#7fe0c4');oval(14,13,3,2,white);oval(16,16,3,3,'#12305c');for(let i=0;i<8;i++){const a=i*.7854;box(15+Math.cos(a)*13,15+Math.sin(a)*13,3,3,i%2?'#9fd4ff':white)}break;
+      case 'k6':for(const y of [5,10,15])line(1,y+10,9,y+7,'#a8641a',2);beam(4,26,28,5,1);
+        poly([9,29,10,19,15,11,18,5,20,9,24,12,28,18,26,21,22,20,19,21,22,29],'#7a3b10');
+        poly([11,28,12,19,16,12,18,8,20,11,23,13,26,18,25,19,21,18,17,20,20,28],gold);
+        poly([9,24,10,17,15,10,13,19,12,26],'#e2483a');box(20,13,2,2,'#7a3b10');box(13,22,6,1,white);box(13,25,7,1,white);break;
       case 'f0':
         for(let i=0;i<22;i++){const x=4+i,y=27-i+Math.sin(i*.75)*5;box(x-1,y-1,5,5,i%3?'#e8481a':'#8e1c10');box(x,y,3,3,'#ff9b2b')}
         lance(4,28,24,8);break;

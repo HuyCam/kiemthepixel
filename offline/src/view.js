@@ -389,6 +389,7 @@
           if(!monster)this.auras.set(u.id,divine);
           const seed=divine?[...String(u.id)].reduce((n,c)=>(n*31+c.charCodeAt())%97,0):0;
           if(divine)aura.back(g,t,x,y,seed,divine);
+          if(!monster)king.back(g,t,x,y,u);
           art.figure(g,costume,u,t,x,y,cast&&{angle:cast.angle,f:cast.flurry?.22+.54*((t-cast.start)/cast.flurry%1):clamp((t-cast.start)/.32,0,1)},this.headings.get(u.id),divine);
           if(divine)aura.front(g,t,x,y,seed,divine);
           if(!monster)king.buffs(g,t,x,y,u);
@@ -431,7 +432,11 @@
         for(const q of (e.i===1?wave:e.form===1?scorch:pyre)(e,t))layer(q.y,()=>art.fire(g,q.x,q.y,q.f,q.flip,q.low));
         if(e.i===3)e.form===1?layer(e.ty+1,()=>skyspear(g,t,e)):layer(e.ty-6,()=>demon(g,t,e));
       }
-      for(const e of this.effects)if(e.royal&&e.i===4)layer(e.y-1,()=>king.spirit(g,t,e));
+      for(const e of this.effects)if(e.royal&&e.i===10)for(const o of king.host(g,t,e))layer(o.y,o.draw);
+      for(const e of this.effects)if(e.royal&&e.i===4) {
+        layer(e.y-1,()=>king.spirit(g,t,e));
+        for(const o of king.pillars(g,t,e))layer(o.y,o.draw);
+      }
       layers.sort((a,b)=>a.y-b.y).forEach(o=>o.draw());
       g.globalCompositeOperation='lighter';
       for(const [x,y] of lamps)glow(x,y,17+Math.sin(t*3+y)*2,'#fb76233e');

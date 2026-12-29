@@ -30,8 +30,18 @@
     {name:['Truy Tinh Trục Nguyệt','Chasing stars and moon'],level:90,max:20,cd:5,mp:30,reach:76,power:.9,hits:5,every:.15},
     {name:['Huyết Chiến Bát Phương','Blood war on all sides'],level:100,max:10},
     {name:['Bôn Lôi Toàn Long Thương','Thunder dragon spear'],level:110,max:10,cd:18,mp:70,reach:100,power:.75,hits:10,every:.1,around:true},
-    {name:['Hoành Hành Vô Kỵ','Unbridled march'],level:120,max:10,cd:40,mp:60,reach:160,time:8}
+    {name:['Hoành Hành Vô Kỵ','Unbridled march'],level:120,max:10,cd:40,mp:60,reach:160,time:8},
+    {name:['Thiên Binh Vạn Mã','Ten thousand heavenly troops'],level:120,max:10,cd:30,mp:80,reach:230,lane:84,power:1.2,hits:8}
   ];
+  // The golden army: four horsemen on the flanks and four foot soldiers, leaving a gap for
+  // the hero. Each starts `from` behind, runs down its own `lane` and strikes every foe
+  // it passes once. The rules and the picture share these numbers.
+  const army=[
+    {horse:true,lane:-72,from:-60,late:0},{horse:true,lane:-48,from:-105,late:.05},
+    {lane:-27,from:-30,late:0},{lane:-11,from:-75,late:.06},{lane:34,from:-45,late:.03},{lane:50,from:-85,late:.08},
+    {horse:true,lane:66,from:-100,late:.04},{horse:true,lane:86,from:-55,late:0}
+  ];
+  const ranAt=(s,age)=>s.from+280*Math.max(0,age-s.late);
   const cap=120;
   const first=4;
   // What each rank gives. The skills panel shows the same numbers.
@@ -70,6 +80,8 @@
     rogue:{name:['Hắc Y','Brigand'],hp:170,atk:16,speed:49,xp:43,coins:15,level:3},
     boss:{name:['Quỷ Vương','Oni King'],hp:1050,atk:27,speed:36,xp:220,coins:84,level:6}
   };
+  // Dev mode gives Quỷ Vương 50 times the health, to try skills on.
+  const toughen=()=>{monsters.boss.hp=52500};
   const nearest=(a,arr)=>arr.reduce((v,b)=>!v||dist(a,b)<dist(a,v)?b:v,null);
   // Past level 30 every level costs the same.
   const need=l=>60+40*(Math.min(l,30)-1);
@@ -104,13 +116,15 @@
   // Saves from then get the points spent on those six back, and the keys are cleared.
   const dropped=[20,10,10,20,20,10];
   function refit(data) {
-    const next={...data},old=data.heaven,was=Array.isArray(old)&&old.length===dropped.length+heaven.length;
+    const next={...data},old=data.heaven,was=Array.isArray(old)&&old.length===dropped.length+6;
     if(was) {
       next.heaven=old.slice(dropped.length);
       const spent=old.slice(0,dropped.length);
       if(spent.every((r,k)=>Number.isInteger(r)&&r>=0&&r<=dropped[k]))next.points+=spent.reduce((n,r)=>n+r,0);
       if(!next.heaven.some(r=>r))delete next.heaven;
     }
+    // Saves from before the golden army have six heavenly ranks.
+    if(next.heaven?.length===6)next.heaven=[...next.heaven,0];
     const keys=data.binds?.[1];
     if(Array.isArray(keys)&&keys.length===4) {
       const row=keys.map(i=>i>0&&i<first?null:!was||!(i>=first)?i:i<first+dropped.length?null:i-dropped.length);
@@ -190,7 +204,7 @@
     }
     add(id,data) {
       const p=Object.assign({form:0,heaven:heaven.map(()=>0),binds:{}},load(data),{id,blaze:0,queued:null,face:1,cd:Array(first+heaven.length).fill(0),
-        zeal:0,zealRank:0,march:0,marchRank:0,mendCD:0,chain:null,potionCD:0,recallCD:0,hit:0,attack:0,rest:0});
+        zeal:0,zealRank:0,march:0,marchRank:0,mendCD:0,chain:null,hosts:[],eager:false,potionCD:0,recallCD:0,hit:0,attack:0,rest:0});
       stop(p);
       this.players.push(p);
       return p;
@@ -277,7 +291,7 @@
       p.hp-=amount;p.hit=.2;p.rest=4;
       this.event('damage',{x:p.x,y:p.y,amount,player:true});
       if(p.hp<=0) {
-        p.queued=null;p.chain=null;
+        p.queued=p.chain=null;p.hosts=[];
         stop(p);p.x=0;p.y=0;p.hp=stats(p).hp;p.mp=stats(p).mp;
         this.event('death',{},p.id);
       }
@@ -311,7 +325,8 @@
       const target=foes.find(m=>m.id===p.focus)||foes[0];
       const angle=target?Math.atan2(target.y-p.y,target.x-p.x):p.face===1?0:Math.PI;
       if(target)p.face=Math.cos(angle)>=0?1:-1;
-      p.chain={i,left:skill.hits,next:0,angle,power,around:!!skill.around};
+      if(skill.lane)p.hosts.push({x:p.x,y:p.y,angle,power,age:0,struck:{}});
+      else p.chain={i,left:skill.hits,next:0,angle,power,around:!!skill.around};
       this.event('cast',{id:p.id,x:p.x,y:p.y,i,angle,school:1});
       return true;
     }
@@ -328,6 +343,21 @@
         this.strike(p,m,c.power);
       }
       if(c.left<=0)p.chain=null;
+    }
+    // The army charges on by itself while the hero is free to move.
+    hostStep(p,h) {
+      const skill=heaven[6],c=Math.cos(h.angle),s=Math.sin(h.angle);
+      h.age+=dt;
+      const run=army.map(o=>ranAt(o,h.age));
+      for(const m of this.enemies) {
+        const x=m.x-h.x,y=m.y-h.y,ahead=x*c+y*s;
+        if(m.hp<=0||ahead<-12||ahead>skill.reach||Math.abs(y*c-x*s)>skill.lane||!visible(h,m))continue;
+        const passed=run.filter(r=>r>=ahead).length;
+        if((h.struck[m.id]||0)>=passed)continue;
+        h.struck[m.id]=(h.struck[m.id]||0)+1;this.strike(p,m,h.power);
+      }
+      // A little longer than the last soldier needs, so every blow lands.
+      if(Math.min(...run)>skill.reach+100)p.hosts=p.hosts.filter(o=>o!==h);
     }
     use(p,i) {
       const skill=skillOf(p,i),flame=p.school===3;
@@ -422,7 +452,7 @@
         }
         case 'stop':stop(p);break;
         case 'school':
-          if(Number.isInteger(i)&&schools[i]&&p.x<270){p.school=i;p.queued=p.pending=p.chain=null}
+          if(Number.isInteger(i)&&schools[i]&&p.x<270){p.school=i;p.queued=p.pending=p.chain=null;p.hosts=[]}
           break;
         case 'form':
           if((i===0||i===1)&&p.school===3&&p.x<270)p.form=i;
@@ -480,6 +510,7 @@
           // Testing aids, refused unless the game was started in dev mode.
           if(!this.cheats)break;
           if(a.what==='points')p.points+=5;
+          if(a.what==='eager')p.eager=!p.eager;
           if((a.what==='level'||a.what==='max')&&p.level<cap) {
             const gain=Math.min(a.what==='max'?cap:5,cap-p.level);
             p.level+=gain;p.points+=gain;p.xp=0;p.hp=stats(p).hp;p.mp=stats(p).mp;
@@ -503,9 +534,11 @@
       }
     }
     playerStep(p) {
-      p.cd=p.cd.map(t=>Math.max(0,t-dt));
+      // Dev mode may drop every skill's cooldown. The basic attack keeps its rhythm.
+      p.cd=p.cd.map((t,i)=>p.eager&&i?0:Math.max(0,t-dt));
       for(const k of ['attack','rest','hit','potionCD','recallCD','blaze','zeal','march','mendCD'])p[k]=Math.max(0,p[k]-dt);
       if(p.chain)this.chainStep(p);
+      for(const h of p.hosts)this.hostStep(p,h);
       if(p.queued!==null&&p.attack<=.18&&!p.chain){const i=p.queued;p.queued=null;this.use(p,i)}
       const s=stats(p);
       p.mp=Math.min(s.mp,p.mp+dt*5);
@@ -606,5 +639,5 @@
       if(this.lotuses.length)this.lotusStep();
     }
   }
-  Object.assign(VK,{Game,skills,schools,embers,forms,reaver,bloom,skillOf,heaven,gift,cap,rankOf,topRank,castable,bindsOf,monsters,quests,newHero,save,refit,stats,gearValue,cost,sale,objective,need,nearest,dt});
+  Object.assign(VK,{Game,skills,schools,embers,forms,reaver,bloom,skillOf,heaven,army,ranAt,gift,cap,rankOf,topRank,castable,bindsOf,monsters,toughen,quests,newHero,save,refit,stats,gearValue,cost,sale,objective,need,nearest,dt});
 })();
