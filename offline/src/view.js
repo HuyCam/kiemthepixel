@@ -83,20 +83,34 @@
       g.bezierCurveTo(...at(l*.45,w*1.25),...at(-w*.3,w*1.5),...at(-w*.35,0));g.fill();
     }
   }
-  // Heart-searing spear, drawn from the caster's chest: one great spear of fire that
-  // bursts on its target.
-  function ember(g,e,f) {
-    const {glow}=pen(g),far=Math.max(40,Math.hypot(e.tx-e.x,e.ty-e.y)),k=Math.min(1,f*3.2);
-    g.globalAlpha=1-f*f*f;
-    g.translate(0,-4);g.rotate(e.angle);
-    for(const s of [-1,1])for(let j=0;j<4;j++)blaze(g,far*k*(.2+j*.2),s*4,s*(2.5-.2*j),16+5*j,3.4);
-    for(const [c,q] of tongue)flame(g,-8,0,0,(far*k+22)*(.7+.3*q),15*q,c);
-    if(k===1) {
-      glow(far,0,46,'#ff7a2ab0');star(g,far,0,24+34*Math.sqrt((f-.31)/.69),burst);
+  // Both forms of the ultimate happen at the target, not at the caster.
+  const ultimate=e=>e.type==='cast'&&e.school===3&&e.i===3;
+  // Heart-searing spear: a burning spear drops from the sky and stands in its target
+  // while the dragon uncoils from the shaft, then burns away.
+  const landing=.16;
+  function skyspear(g,t,e) {
+    const age=t-e.start,stuck=age-landing,x=e.tx,y=e.ty+3;
+    const tip=y-(stuck<0?270*(1-(age/landing)**2):0);
+    // The fire around the shaft is the E aura's, dying down before the dragon uncoils.
+    g.save();g.globalAlpha=clamp((.55-stuck)*3.5,0,1);
+    for(const [k,[dx,up]] of [[-2,102],[3,64],[-2,26]].entries())
+      art.stamp(g,'aura',(Math.floor(t*14)+k*3)%8*96,0,96,112,48,101,x+dx,tip-up,k===1);
+    g.restore();
+    const blast=Math.floor(stuck/.07);
+    if(stuck>=0&&blast<8)art.stamp(g,'skyspear',blast*160,224,160,128,77,105,x,y+2);
+    const frame=stuck<.3?0:1+Math.floor((stuck-.3)/.085);
+    if(frame<13)art.stamp(g,'skyspear',frame*64,0,64,224,33,219,x,tip);
+  }
+  // A tight ring of flames, because only one foe is hit.
+  function scorch(e,t) {
+    const out=[];
+    for(let j=0;j<9;j++) {
+      const a=(j+.5)/9*tau,f=(t-e.start-landing-(j*4%9)*.02)/.8;
+      if(f>=0&&f<1)out.push({x:e.tx+Math.cos(a)*36,y:e.ty+Math.sin(a)*20+4,f,flip:j%2>0,low:j%2>0});
     }
+    return out;
   }
   // Skybreak inferno: a demon of fire rises from the cracked ground, roars, then burns away.
-  const skybreak=e=>e.type==='cast'&&e.school===3&&e.i===3&&e.form!==1;
   function crater(g,t,e) {
     const age=t-e.start,show=clamp(Math.min(age*6,(e.duration-age)*1.6),0,1);
     const draw=()=>art.stamp(g,'demon',1120,0,216,156,109,73,e.tx,e.ty);
@@ -188,7 +202,7 @@
       if(e.type==='cast')this.headings.set(e.id,art.heading(e.angle));
       // From the cast itself, because teammates' buffs are not sent in co-op.
       if(flames&&e.i===2)this.blessed.set(e.id,performance.now()/1000+5.5);
-      if(duration)this.effects.push({...e,spear,start:performance.now()/1000,duration:flames?skybreak(e)?2.3:[.32,.9,2,.95][e.i]:spear?.32:duration});
+      if(duration)this.effects.push({...e,spear,start:performance.now()/1000,duration:flames?[.32,.9,2,e.form===1?1.6:2.3][e.i]:spear?.32:duration});
     }
     label(x,y,text,color='#fff1ce',size=13) {
       const u=this.ui;
@@ -204,8 +218,15 @@
       for(const e of this.effects){
         const {x,y,type}=e;
         if(type==='cast'&&e.school===3&&e.i===1)continue;
-        if(below!==(type==='lotus'||type==='burst'||type==='cast'&&e.school===3&&e.i===2||skybreak(e)))continue;
-        if(skybreak(e)){crater(g,t,e);continue}
+        if(below!==(type==='lotus'||type==='burst'||type==='cast'&&e.school===3&&e.i===2||ultimate(e)))continue;
+        if(ultimate(e)) {
+          if(e.form!==1)crater(g,t,e);
+          else if(t-e.start>landing) {
+            g.save();g.globalCompositeOperation='lighter';g.globalAlpha=clamp((e.duration-t+e.start)*1.2,0,1);
+            glow(e.tx,e.ty,52,'#ff7a2ab0');g.restore();
+          }
+          continue;
+        }
         if(type==='cast'&&e.school===3&&e.i===2) {
           // From level 12 the lotus itself draws the circle, for longer.
           if(!this.effects.some(o=>o.type==='lotus'&&o.x===x&&o.y===y&&Math.abs(o.start-e.start)<.2))aura.circle(g,t,x,y,t-e.start,e.duration);
@@ -228,8 +249,6 @@
             const length=96*Math.sqrt(f);
             line(5,0,length,0,'#c48cff',2);line(7,1,length,1,'#fff');
             glow(length,0,12,'#fc92ffeb');
-          } else if(e.spear&&e.i>0){
-            ember(g,e,f);
           } else if(e.spear){
             g.translate(0,-4);g.rotate(e.angle);g.globalAlpha=1;thrust(g,f);
           } else if(e.i===0) {
@@ -403,10 +422,10 @@
       for(const other of players)if(other.id!==p.id)drawUnit(other,'friend',track('p'+other.id,other),other.name,'#f3ceff');
       drawUnit(p,'hero',me,p.name,'#ffdf6d');
       this.drawEffects(t,true);
-      // The wave, the demon and its fire stand among the characters, so nearer ones hide it and it hides others.
-      for(const e of this.effects)if(e.type==='cast'&&e.school===3&&(e.i===1||skybreak(e))) {
-        for(const q of (e.i===1?wave:pyre)(e,t))layer(q.y,()=>art.fire(g,q.x,q.y,q.f,q.flip,q.low));
-        if(e.i===3)layer(e.ty-6,()=>demon(g,t,e));
+      // The wave, the ultimates and their fire stand among the characters, so nearer ones hide it and it hides others.
+      for(const e of this.effects)if(e.type==='cast'&&e.school===3&&(e.i===1||e.i===3)) {
+        for(const q of (e.i===1?wave:e.form===1?scorch:pyre)(e,t))layer(q.y,()=>art.fire(g,q.x,q.y,q.f,q.flip,q.low));
+        if(e.i===3)e.form===1?layer(e.ty+1,()=>skyspear(g,t,e)):layer(e.ty-6,()=>demon(g,t,e));
       }
       layers.sort((a,b)=>a.y-b.y).forEach(o=>o.draw());
       g.globalCompositeOperation='lighter';

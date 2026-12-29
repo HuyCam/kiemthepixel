@@ -87,6 +87,7 @@ Thương Thiên Nhẫn uses `offline/assets/ember.png`, at the same pixel scale 
 | Drawn rows | South, south-east, west, north, north-west. The other three are mirrored |
 | E aura | Only while Hỏa Liên Phần Hoa is active (6 s). `offline/assets/aura.png`, 1512×268 px: 8 looping fire frames of 96×112 at y 0, the 80×80 halo at x 768, and 7 lotus circle frames of 216×156 at y 112, from bud to full bloom. `offline/src/aura.js` places them and draws the lightning and embers; the glowing outline is in `offline/src/atlas.js` |
 | R demon | Ma Diễm Phá Không only. `offline/assets/demon.png`, 1336×320 px: 14 demon frames of 160×160 in two rows of 7 (1 at rest, 8 roaring, 5 burning away) and the 216×156 crater at x 1120. `offline/src/view.js` times them over 2.3 s and rings them with the Q flames |
+| R spear | Liệt Hỏa Phần Tâm only. `offline/assets/skyspear.png`, 1280×352 px: 13 spear frames of 64×224 (1 falling, 7 with the dragon uncoiling, 5 burning away) and 8 blast frames of 160×128 at y 224. `offline/src/view.js` times them over 1.6 s and adds the E aura's fire and the Q flames |
 | Q fire | `offline/assets/fire.png`, 832×64 px: one row of 13 frames of 64×64, base of the flame at x 31, y 53. Frames 0–6 burst up, 7–12 die down. `wave` in `offline/src/view.js` places the flames: two widening rows, or five fanned lines at rank 5 |
 
 There is no walking animation. All heroes run at 168 world units per second.
