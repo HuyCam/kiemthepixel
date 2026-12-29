@@ -131,6 +131,18 @@ Võ Đang uses `offline/assets/sage.png`, at the same pixel scale as the spear h
 
 There is no walking animation. All heroes run at 168 world units per second.
 
+### The five later sects
+
+Each has `offline/assets/<key>.png` (hero sheet with its HUD portrait) and `<key>fx.png` (icons in the top row) for the keys `monk`, `duke`, `lotus`, `venom` and `frost`. Every size, cell, foot position and time is declared in `offline/src/sects/<key>.js`. All of it is PixelLab art; code adds only soft glows, thin rings and the thread of the effigy.
+
+| Sect | Hero sheet | Size | Effect sheet | Size | Effects |
+| --- | --- | --- | --- | --- | --- |
+| Thiếu Lâm | `monk.png` | 1628×420 | `monkfx.png` | 1200×1497 | star ring, staff light, great staff, shock rings, torn ground, ginkgo leaves |
+| Đoàn Thị | `duke.png` | 1254×450 | `dukefx.png` | 1200×798 | sword beams, great sword, camellias, shadow twin |
+| Nga Mi | `lotus.png` | 1738×450 | `lotusfx.png` | 1872×712 | lotus, crystal bursts, falling swords, halo |
+| Ngũ Độc | `venom.png` | 1210×440 | `venomfx.png` | 1248×816 | poison wind, snakes, ghost palm and its print, straw effigy, moths |
+| Thúy Yên | `frost.png` | 1716×445 | `frostfx.png` | 1024×656 | ice crane, ice spikes, block of ice, snow, butterflies |
+
 ### Other characters
 
 These come from larger illustrated sheets that are smoothly scaled down when loaded, so they have no fixed pixel grid. Heights are in world units, and widths follow the source picture.
@@ -190,7 +202,7 @@ The token is saved in your own Claude Code settings, outside this repository. Ne
 
 - Press **J** or tap the quest card to approach Elder Trúc. Once the conversation opens, choose the next objective to follow it, or leave to explore on your own.
 - Press **Esc** or choose **Cài đặt** in the bottom right, then **English** to switch languages.
-- Press **K** in the village to try the sword, Thương Thiên Vương (heavenly spear), staff, Thương Thiên Nhẫn (flame spear), Cái Bang Chưởng Pháp (dragon palms) or Võ Đang (sword energy). Each changes your basic attack. The heavenly spear can strike several foes at once. The staff turns Lotus into a heal as well as an attack. The flame spear has its own skills: from level 12 its lotus stores damage and explodes, and at level 15 **R** has two forms to choose from in the village.
+- Press **K** in the village to try the sword, Thương Thiên Vương (heavenly spear), staff, Thương Thiên Nhẫn (flame spear), Cái Bang Chưởng Pháp (dragon palms), Võ Đang (sword energy), or one of five later sects: Thiếu Lâm (Shaolin staff), Đoàn Thị (Dali finger swords), Nga Mi (Emei), Ngũ Độc (Five Poisons) or Thúy Yên (Emerald Smoke ice). Each changes your basic attack. The heavenly spear can strike several foes at once. The staff turns Lotus into a heal as well as an attack. The flame spear has its own skills: from level 12 its lotus stores damage and explodes, and at level 15 **R** has two forms to choose from in the village.
 - In the same panel, press **1**, **Q**, **E** or **R** under a skill to put it on that key. Two skills trade places if the key is taken. Each discipline remembers its own layout. Attacks lead with the skill on **1**, and auto-training uses all four.
 - The highest level is 120. Thương Thiên Vương has only its basic attack until level 70, then learns 7 skills, one point per rank. Its other keys stay empty until you fill them:
 
@@ -231,6 +243,33 @@ These also follow Kiếm Thế in name, level and top rank; the numbers are this
 | 120 | Vạn Kiếm Quy Tông | 10 | Active | Swords rain on a wide area at the target, 10 hits |
 
 These also follow Kiếm Thế in name, level and top rank; the numbers are this game's own and sit in `swords` and `gift` in `offline/src/game.js`.
+- The five later sects have only their basic attack until level 90. Each skill is learned with 1 point, and each further rank adds 5% power. The names, levels and top ranks follow Kiếm Thế; the numbers are this game's own and sit in `sects` and `gift` in `offline/src/game.js`. Thiếu Lâm starts with **Q** and **E** filled, Đoàn Thị, Nga Mi and Ngũ Độc with **Q**, **E** and **R**, Thúy Yên with **Q** and **E**. A boss is never stunned, frozen, pulled, pushed, slowed or held.
+
+| Sect | Level | Skill | Ranks | Kind | Effect |
+| --- | --- | --- | --- | --- | --- |
+| Thiếu Lâm | 90 | Thất Tinh La Sát Côn | 20 | Active | Spins around you as you move, 5 blows |
+| | 100 | Vô Tướng Thần Công | 10 | Passive | Attack, health and defense |
+| | 110 | Túy Bát Tiên Côn | 10 | Active | Drags foes in reach to you, then one blow that stuns |
+| | 120 | Phong Ma Côn Pháp | 10 | Passive | Shaolin skills recover sooner, critical chance |
+| Đoàn Thị | 90 | Lục Mạch Thần Kiếm | 20 | Active | 6 piercing beams one after another. A hit stores a Sơ Ảnh |
+| | 100 | Đoàn Gia Khí Kiếm | 10 | Passive | Attack and critical chance |
+| | 110 | Kinh Thiên Nhất Kiếm | 10 | Active | One wide beam that pushes foes back. A hit stores a Sơ Ảnh |
+| | 120 | Ám Hương | 1 | Passive | Basic attacks may store a Sơ Ảnh |
+| | 120 | Sơ Ảnh | 9 | Active | Spends one of at most 3 stored charges: your shadow strikes the target |
+| Nga Mi | 90 | Phong Sương Toái Ảnh | 20 | Active | 3 blows on the area at the target |
+| | 100 | Vạn Phật Quy Tông | 10 | Passive | Attack and critical chance |
+| | 110 | Phật Quang Chiến Khí | 10 | Buff | 20 s of attack and health recovery for you and allies nearby |
+| | 110 | Kiếm Ảnh Phật Quang | 10 | Active | 4 blows around you; each that hits heals you |
+| | 120 | Diệp Để Tàng Hoa | 10 | Passive | Wider reach and area for active Nga Mi skills |
+| Ngũ Độc | 90 | Âm Phong Thực Cốt | 20 | Active | A gust ahead, 2 blows, poisons for 4 s |
+| | 100 | Đoạn Cân Hủ Cốt | 10 | Passive | Attack and poison damage |
+| | 110 | Hóa Cốt Miên Chưởng | 10 | Active | Poisons an area and marks: a marked foe is hurt as it moves |
+| | 120 | Lý Đại Đào Cương | 10 | Active | Holds a foe and raises a straw effigy: part of each wound you deal near it is felt again by that foe |
+| Thúy Yên | 90 | Băng Tâm Tiên Tử | 20 | Active | A wave of ice that pierces and slows |
+| | 100 | Phù Vân Tán Tuyết | 10 | Passive | Attack and critical chance |
+| | 110 | Thập Diện Mai Phục | 10 | Buff | Hides you and allies for 6 s with more attack; kills add time |
+| | 120 | Băng Tâm Ngọc Lăng | 10 | Passive | A wound may burst into ice that freezes those around |
+
 - Step out of red circles before enemies strike. After the final story objective you can hunt repeatable bounties and improve your equipment at the forge.
 
 Progress saves locally every four seconds and when the page is hidden or closed. Browser storage for local files varies. For a consistent save location, use the same browser and server address each time. Moving between a local file and a hosted page starts a separate save.

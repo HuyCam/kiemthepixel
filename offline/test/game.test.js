@@ -164,14 +164,17 @@ test('flame spear: levels, forms, burning, lotus explosion and party attack',()=
 });
 
 test('a skill pressed during a normal attack waits for the swing, then casts once',()=>{
-  for(const school of [0,1,2,3,4,5]) {
-    const game=new Game(),p=game.add('p',{...VK.newHero(),level:[1,4,5].includes(school)?90:12,school,
+  for(const school of [0,1,2,3,4,5,6,7,8,9,10]) {
+    const sect=VK.sects[school];
+    const game=new Game(),p=game.add('p',{...VK.newHero(),level:[1,4,5].includes(school)||sect?90:12,school,
+      ...(sect&&{arts:{[sect.key]:[1]}}),
       ...(school===1&&{heaven:[0,0,1,0,0,0,0],binds:{1:[0,null,6,null]}}),
-      ...(school===4&&{palms:[0,0,1,0,0,0,0,0]}),...(school===5&&{swords:[0,1,0,0,0,0]})}),slot={1:6,4:VK.den+2,5:VK.sworn+1}[school]||2;
+      ...(school===4&&{palms:[0,0,1,0,0,0,0,0]}),...(school===5&&{swords:[0,1,0,0,0,0]})}),slot=sect?.first||{1:6,4:VK.den+2,5:VK.sworn+1}[school]||2;
     const m=game.enemies.find(m=>m.kind==='fox'),casts=()=>game.events.filter(e=>e.type==='cast').map(e=>e.i);
     Object.assign(p,{x:306,y:32});Object.assign(m,{x:326,y:32,hp:1e6});
     assert.ok(game.use(p,0));game.events.length=0;
-    const mp=p.mp;game.command(p,{type:'skill',i:2});
+    // A sect's first skill starts on Q.
+    const mp=p.mp;game.command(p,{type:'skill',i:sect?1:2});
     assert.deepEqual(casts(),[]);assert.equal(p.mp,mp);
     for(let n=0;n<8;n++)game.step();
     assert.deepEqual(casts(),[slot]);assert.equal(p.queued,null);
@@ -224,7 +227,7 @@ test('mana potions are bought, used and saved apart from healing potions',()=>{
 });
 
 test('every discipline can finish a campaign using quest tracking',()=>{
-  for(const i of [0,1,2,3,4,5]){
+  for(const i of [0,1,2,3,4,5,6,7,8,9,10]){
     const {p,send,game}=setup(225);
     send('school',{i});
     for(let j=0;j<6;j++){
@@ -493,7 +496,8 @@ function sage(learned={}) {
 
 test('the Võ Đang sword has six skills from level 50, with three on Q, E and R',()=>{
   const {p,send,game}=setup(),{sworn}=VK;send('school',{i:5});
-  assert.equal(sworn,VK.den+VK.palms.length);assert.equal(p.cd.length,sworn+6);
+  // The cooldowns reach past the sword to the blocks of the later sects, without holes.
+  assert.equal(sworn,VK.den+VK.palms.length);assert.ok(p.cd.length>sworn+6&&p.cd.length===90&&p.cd.every(t=>t===0));
   assert.deepEqual(VK.schools[5].name,['Võ Đang','Wudang']);
   assert.deepEqual(VK.swords.map(s=>s.name[0]),['Vô Ngã Vô Kiếm','Thuần Dương Vô Cực','Thiên Địa Vô Cực','Võ Đang Cửu Dương','Vạn Kiếm Quy Tông','Nhân Kiếm Hợp Nhất']);
   assert.deepEqual(VK.swords.map(s=>[s.level,s.max]),[[50,20],[60,10],[90,20],[110,10],[120,10],[90,20]]);

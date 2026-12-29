@@ -24,7 +24,8 @@ async function start(t) {
 test('Vite serves the illustrated client and every sprite sheet',{timeout:20000},async t=>{
   const base=await start(t);
   assert.match(await (await fetch(base)).text(),/main\.js/);
-  for(const id of ['cast','places','garden','moves','extras','general','ember','palm','sage','dragon','fire','aura','demon','skyspear','heaven','army','guard','kingfx','flamefx','palmfx','swordfx','avatar']){
+  for(const id of ['cast','places','garden','moves','extras','general','ember','palm','sage','dragon','fire','aura','demon','skyspear','heaven','army','guard','kingfx','flamefx','palmfx','swordfx','avatar',
+    'monk','monkfx','duke','dukefx','lotus','lotusfx','venom','venomfx','frost','frostfx']){
     const file=path.join(root,'offline/assets',id+'.png');
     const res=await fetch(base+'/@fs'+file);
     assert.equal(res.status,200);
@@ -38,10 +39,127 @@ test('every discipline has a sprite',()=>{
   const rule=view.match(/const costume=(.*?);/)[1];
   const costume=new Function('u','type','return '+rule);
   globalThis.VK??={};
-  require('../../offline/src/world.js');
+  require('../../offline/src/world.js');require('../../offline/src/game.js');require('../../offline/src/paint.js');
   VK.surface=()=>({});
   require('../../offline/src/atlas.js');
-  for(const school of [0,1,2,3,4,5])assert.ok(VK.art.pose[costume({school},'hero')],'school '+school);
+  sectFiles();
+  for(const school of [0,1,2,3,4,5,6,7,8,9,10])assert.ok(VK.art.pose[costume({school},'hero')],'school '+school);
+});
+
+const keys=['monk','duke','lotus','venom','frost'];
+function sectFiles() {
+  require('../../offline/src/world.js');require('../../offline/src/game.js');
+  require('../../offline/src/paint.js');require('../../offline/src/atlas.js');
+  for(const name of ['registry',...keys])require('../../offline/src/sects/'+name+'.js');
+}
+
+test('each sect file declares its sheets, and they fit its frames and icons',()=>{
+  globalThis.VK??={};sectFiles();
+  const size=name=>{const png=fs.readFileSync(path.join(root,'offline/assets',name+'.png'));return [png.readUInt32BE(16),png.readUInt32BE(20)]};
+  const sheets=fs.readFileSync(path.join(root,'web/sheets.js'),'utf8').match(/VK\.sheets=\{(.*)\}/)[1].split(',');
+  const main=fs.readFileSync(path.join(root,'web/main.js'),'utf8');
+  for(const key of keys) {
+    const {hero,fx,words,lasts,gear,school}=VK.sectArt[key],[w,h]=hero.cell,[x,y,right,bottom]=hero.portrait;
+    assert.equal(VK.sects[school].key,key);assert.ok(main.includes('sects/'+key+'.js'));
+    assert.ok(sheets.includes(key)&&sheets.includes(key+'fx'),key);
+    assert.deepEqual(size(key),hero.size,key);assert.deepEqual(size(key+'fx'),fx.size,key+'fx');
+    // Five rows of frames: standing, running and the strike.
+    assert.equal(hero.run.length,5);assert.equal(hero.ways.length,8);
+    assert.ok(hero.ways.every(([row,side])=>row>=0&&row<5&&Math.abs(side)===1));
+    assert.ok((hero.strike+(hero.beats?hero.beats.length+1:6))*w<=hero.size[0]&&5*h<=hero.size[1],key);
+    assert.ok(hero.go+Math.max(...hero.run)<=hero.strike&&hero.idle<=hero.go);
+    assert.ok(x>=0&&y>=0&&right<=hero.size[0]&&bottom<=hero.size[1]&&right>x&&bottom>y);
+    assert.ok(fx.size[0]>=9*64&&fx.size[1]>=64,'nine icon cells');
+    const skills=VK.sects[school].skills;
+    assert.equal(words.length,skills.length);assert.equal(lasts.length,skills.length);assert.equal(gear.name.length,2);
+  }
+});
+
+test('every sect hero shows the landing frame of the strike at every blow',()=>{
+  globalThis.VK??={};sectFiles();
+  for(const [school,{key,skills}] of Object.entries(VK.sects)) {
+    const look=VK.sectArt[key];
+    skills.forEach((skill,k)=>{
+      if(!skill.power)return;
+      const e={type:'cast',sect:key,school:+school,id:'p',k,angle:0,start:10};
+      e.duration=look.duration(e);
+      for(let n=0;n<(skill.hits||1);n++) {
+        const at=(skill.delay||0)+n*(skill.every||0),f=look.pose(10+at+.001,{},[e])?.f;
+        // The third of the six strike columns, still there two frames later.
+        assert.ok(at+.03<e.duration,key+' '+k+' is gone before blow '+n);
+        assert.ok(f>=.3&&f<.5,key+' '+k+' blow '+n+' '+f);
+      }
+    });
+  }
+});
+
+test('every sect effect draws from the events of real casts, at every age and direction',()=>{
+  globalThis.VK??={};sectFiles();
+  const {Game,sects}=VK,seenTypes=new Set();
+  // A cell that a sect stamps from its own sheet must lie inside the size its file declares.
+  const stamp=VK.art.stamp,figure=VK.art.figure;VK.art.figure=()=>{};
+  VK.art.stamp=(g,sheet,x,y,w,h,...at)=>{
+    assert.ok(at.every(Number.isFinite),sheet);
+    const key=keys.find(k=>sheet===k+'fx');
+    if(!key)return;
+    const [width,height]=VK.sectArt[key].fx.size;
+    assert.ok(x>=0&&y>=0&&w>0&&h>0&&x+w<=width&&y+h<=height,[sheet,x,y,w,h].join());
+  };
+  try {
+    for(const [school,{key,first,skills}] of Object.entries(sects)) {
+      const look=VK.sectArt[key];
+      for(const way of [0,1,2,3,4,5,6,7]) {
+        const game=new Game(5),p=game.add('p');
+        game.cheats=true;game.command(p,{type:'school',i:+school});game.command(p,{type:'dev',what:'max'});
+        p.arts[key]=skills.map(()=>1);
+        game.enemies.forEach(m=>{m.hp=0;m.respawn=1e6});Object.assign(p,{x:870,y:50});
+        const m=game.enemies[0];
+        Object.assign(m,{x:p.x+60*Math.cos(way*Math.PI/4),y:p.y+40*Math.sin(way*Math.PI/4),hp:1e7,respawn:0,stun:99,kind:'fox'});
+        game.events=[];
+        for(const i of [0,...skills.map((_,k)=>first+k).filter(i=>VK.castable(+school,i))]) {
+          p.cd.fill(0);p.attack=0;p.mp=1e6;p.shade=1;
+          assert.ok(game.use(p,i),key+' '+i);
+          for(let n=0;n<30;n++)game.step();
+        }
+        // A wound makes the ice heart burst.
+        game.random=()=>0;p.iceCD=0;game.wound(p,1);
+        for(const e of game.events.filter(e=>e.sect)) {
+          seenTypes.add(key+':'+e.type);
+          assert.equal(e.id,'p');assert.equal(e.school,+school);assert.equal(e.sect,key);
+          const duration=look.duration(e);
+          if(!duration)continue;
+          assert.ok(duration>0&&duration<3,key+' '+e.type);
+          const o={...e,start:10,duration};
+          for(let age=-.03;age<=duration+.02;age+=.02) {
+            const seen=brush();
+            look.ground?.(seen.g,10+age,o);
+            for(const q of look.pieces?.(seen.g,10+age,o)||[]){assert.ok(Number.isFinite(q.y));q.draw()}
+            look.draw?.(seen.g,10+age,o);
+            const pose=look.pose(10+age,p,[o]);
+            if(pose){assert.ok(Number.isFinite(pose.angle)&&pose.f>=0&&pose.f<1,key);assert.ok(pose.way===undefined||pose.way>=0&&pose.way<8)}
+          }
+        }
+        // What stays on foes and heroes.
+        const seen=brush(),foe={venom:1,slow:1,mark:1,held:1,frozen:1};
+        look.foe?.(seen.g,3,0,0,foe,24,false);look.foe?.(seen.g,3,0,0,foe,60,true);
+        const hero={school:+school,hp:1,shade:3,halo:5,veil:5,arts:p.arts,effigy:{x:p.x,y:p.y,left:2,radius:120}};
+        for(const front of [false,true])look.buffs?.(seen.g,3,0,0,hero,front);
+        for(const q of look.things?.(seen.g,3,hero)||[]){assert.ok(Number.isFinite(q.y));q.draw()}
+        assert.ok((look.alpha?.(hero)??1)>0);
+      }
+      // Panel words in both languages at every rank, and the weapon icon.
+      skills.forEach((skill,k)=>{
+        for(let r=1;r<=skill.max;r++) {
+          const line=look.words[k](r,skill,{arts:{[key]:skills.map(()=>r)},shade:1});
+          assert.equal(line.length,2);assert.ok(line.every(s=>typeof s==='string'&&s.length>10&&!/undefined|NaN/.test(s)),key+' '+k+' '+line);
+        }
+      });
+      const seen=brush();look.gear.icon(seen.g);assert.ok(seen.marks>0);
+    }
+  } finally {VK.art.stamp=stamp;VK.art.figure=figure}
+  // Every kind of event of every sect was met.
+  for(const type of ['monk:cast','monk:blow','monk:pull','duke:cast','duke:blow','duke:charge','lotus:cast','lotus:blow',
+    'venom:cast','venom:blow','venom:effigy','frost:cast','frost:blow','frost:shatter'])assert.ok(seenTypes.has(type),type);
 });
 
 test('spear, palm and sword heroes turn to all eight directions and mirror only the missing three',()=>{
@@ -92,8 +210,10 @@ const brush=()=>{
   const seen={marks:0};
   seen.g=new Proxy({},{set:()=>true,get:(_,key)=>key==='createRadialGradient'
     ?(...a)=>{assert.ok(a.every(Number.isFinite)&&a[5]>=0);return {addColorStop(){}}}
+    :key==='createLinearGradient'?(...a)=>{assert.ok(a.every(Number.isFinite));return {addColorStop(){}}}
     :(...a)=>{seen.marks++;for(const n of a)if(typeof n==='number')assert.ok(Number.isFinite(n),key);
-      if(key==='ellipse')assert.ok(a[2]>=0&&a[3]>=0,'negative radius')}});
+      if(key==='ellipse')assert.ok(a[2]>=0&&a[3]>=0,'negative radius');
+      if(key==='arc')assert.ok(a[2]>=0,'negative radius')}});
   return seen;
 };
 

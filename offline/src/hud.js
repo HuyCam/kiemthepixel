@@ -137,6 +137,8 @@
         label(locked?'Lv.'+skillOf(p,bound).level:cd.toFixed(1),x+a/2,y+29,12,locked?'#c1a991':ivory,'center');
       }
       smallTag(x-1,y-2,17,['1','Q','E','R','H','G','Z'][i]);
+      // Stored charges of a skill that spends them.
+      if(isSkill&&!empty&&skillOf(p,bound)?.charged)smallTag(x+28,y+33,22,p.shade,p.shade?'#a0ffe2':ivory);
       if(i===4)smallTag(x+28,y+33,22,p.potions,ivory);
       if(i===5)smallTag(x+28,y+33,22,p.elixirs,ivory);
       if(i===6){

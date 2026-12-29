@@ -58,6 +58,18 @@ Each also holds the 100×100 HUD portrait below the rows. `run` in `lancers` giv
 
 Cell positions are in the code: `parts` and `kinds` in `dragon.js`, `parts` in `sword.js`, and the `stamp` calls elsewhere.
 
+## Sheets of the later sects
+
+`monk`, `duke`, `lotus`, `venom` and `frost` each have `<key>.png` (hero) and `<key>fx.png` (icons in the top row, then effect cells). Their sizes and layout are declared only in `offline/src/sects/<key>.js`, which registers them with `art.register`; the hero rectangle is named `hero_<key>` so it cannot clash with a prop.
+
+| Sect | Hero sheet | Size | Effect sheet | Size | Effects |
+| --- | --- | --- | --- | --- | --- |
+| Thiếu Lâm | `monk.png` | 1628×420 | `monkfx.png` | 1200×1497 | star ring, staff light, great staff, shock rings, torn ground, ginkgo leaves |
+| Đoàn Thị | `duke.png` | 1254×450 | `dukefx.png` | 1200×798 | sword beams, great sword, camellias, shadow twin |
+| Nga Mi | `lotus.png` | 1738×450 | `lotusfx.png` | 1872×712 | lotus, crystal bursts, falling swords, halo |
+| Ngũ Độc | `venom.png` | 1210×440 | `venomfx.png` | 1248×816 | poison wind, snakes, ghost palm and its print, straw effigy, moths |
+| Thúy Yên | `frost.png` | 1716×445 | `frostfx.png` | 1024×656 | ice crane, ice spikes, block of ice, snow, butterflies |
+
 ## Illustrated sheets
 
 | Sheet | Size | Content |
@@ -81,6 +93,8 @@ Heights are in `pose` (characters) and `sizes` (props) in `atlas.js`.
 | `s0`–`s3`, `potion`, `auto` | `extras.png` |
 | `elixir` | The potion with its reds turned blue in code |
 | `portrait`, `portrait1`… | `face…` rectangle of the discipline |
+| `a:key:k`, `a:key:b` | Icon of a later sect's skill, or its basic attack, from `<key>fx.png` |
+| `w:key` | Weapon icon, drawn by the sect's file |
 | Others (`bag`, `coin`, `spear`…) | Drawn in code |
 
 `flamefx` cells 0–2 are the three skills, 3 and 4 the two forms, 5 `bloom`, 6 `reaver`.
@@ -100,5 +114,6 @@ Raw frames, prompts, PixelLab job ids and the scripts that pack sheets are kept 
 | `e-army` | `army.png` |
 | `skill-art` (`king`, `flame`, `palm`) | `kingfx.png`, `flamefx.png`, `palmfx.png` |
 | `e-aura`, `q-fire`, `r-inferno`, `r-spear` | `aura.png`, `fire.png`, `demon.png`, `skyspear.png` |
+| `sects/<key>` (with `effects`) | `<key>.png`, `<key>fx.png` of the later sects |
 
 Start with `notes.txt`, `prompts.txt` or `hero-notes.txt` in a folder. To change a sheet, change the raw art or its packing script and pack again; do not edit the packed PNG by hand. `vo-dang/storm` holds approved art for a planned skill, Kiếm Khí Tung Hoành, which is not in the game.

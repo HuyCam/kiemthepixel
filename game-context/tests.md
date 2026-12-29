@@ -20,6 +20,7 @@ node --test --test-name-pattern="golden army" offline/test/game.test.js
 | File | Covers | Loads |
 | --- | --- | --- |
 | `offline/test/game.test.js` | Rules of the current game | `offline/src/world.js`, `game.js`, `hud.js` |
+| `offline/test/sects.test.js` | Rules of the five later sects and their saves | `offline/src/world.js`, `game.js` |
 | `web/test/vite.test.js` | The Vite server, sheets, hero directions, effects, skill cards | A real Vite server on a free port, and the drawing files with a fake canvas |
 | `test/game.test.js` | Rules of the original edition | `src/world.js`, `src/game.js` |
 | `test/host.test.js` | `server.js` serves only its public files | `server.js` |
@@ -65,6 +66,9 @@ Things that surprise:
 | Every Wudang blow is still on screen when it lands | Usually never: it reads times from `swords` and fails if the picture does not match |
 | The giant spirit has its own picture for every direction | `avatar.png` or its cells change |
 | Wudang cards go by level | A Võ Đang skill is added: it lists names and levels |
+| Each sect file declares its sheets | Usually never: sizes and columns are read from the sect file |
+| Every sect effect draws from real casts | A sect gets a new event or drawing function |
+| Every sect hero shows the landing frame | Usually never: fails if `lasts` is shorter than the blows |
 
 `brush()` is a fake canvas that counts drawing calls and fails on a number that is not finite or a negative radius. It cannot tell whether a picture looks right. Always look at new art in the running game, in all eight directions.
 

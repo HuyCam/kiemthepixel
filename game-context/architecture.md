@@ -22,6 +22,8 @@
 | `offline/src/king.js` | Heavenly spear effects |
 | `offline/src/dragon.js` | Cái Bang palm effects, and the paralysis mark on any stunned foe |
 | `offline/src/sword.js` | Võ Đang effects |
+| `offline/src/sects/registry.js` | `VK.addSect`, `VK.sectArt`, the shared strike pose and drawing helpers |
+| `offline/src/sects/monk.js`, `duke.js`, `lotus.js`, `venom.js`, `frost.js` | One per later sect: sheets, weapon, panel words, effects |
 | `offline/src/icons.js` | `icon`, `iconURL`, `skillIcon` |
 | `offline/src/view.js` | `View`: camera, depth sorting, units, effects, names, mini-map. Also draws the flame spear's Q and R |
 | `offline/src/hud.js` | Desktop HUD positions (`layout`) and painting (`hud`) |
@@ -31,7 +33,7 @@
 
 Each file is a closure that adds its exports to one global, `VK`. Most files read what they need from `VK` when they load, so the import order in `web/main.js` matters:
 
-`world → game → paint → terrain → scenery → atlas → aura → flame → king → dragon → sword → sheets → icons → view → hud → client`
+`world → game → paint → terrain → scenery → atlas → aura → flame → king → dragon → sword → sects/registry → sects/* → sheets → icons → view → hud → client`
 
 A new drawing file goes after `atlas.js` and before `view.js`. Tests load the same files with `require`, in the same order.
 
@@ -59,6 +61,8 @@ So rules use game time in 0.05 s steps, while pictures use real time from the mo
 | Drawn by the view | `cast`, `launch`, `slash`, `damage`, `dodge`, `repel`, `lotus`, `burst`, `strike`, `heal`, `level` |
 | Messages and panels | `talk`, `reward`, `quest`, `drop`, `death`, `locked`, `unlearned`, `mana`, `buy`, `forge` |
 
+The five later sects add `blow`, `pull`, `effigy`, `shatter`, `charge` (all with `sect`), and the messages `uncharged` and `aimless`. `damage` may carry `kind` (`venom`, `mark`, `echo`). `View.event` hands every event with `sect` to that sect's file.
+
 `cast` carries `i` (skill id), `school`, `x`, `y`, `angle`, and for most aimed skills `tx`, `ty`. `launch` is the dragon leaving the hero after its coil. `slash` tells the picture whom one slash of Nhân Kiếm Hợp Nhất struck. An event draws only if it has a duration in `View.event`; `slash` instead adds marks to its running `cast` effect. The client also sends the view a `walk` event of its own for the ring under a click.
 
 ## Drawing order
@@ -78,7 +82,7 @@ One world unit is 2 canvas pixels. Hero and effect sheets draw one sprite pixel 
 - **Safe zone:** west of `x = 270` is the village. No blow lands from there, enemies ignore heroes there, and disciplines can only be changed there.
 - **Damage dealt** (`strike`): `attack × buffs × skill power × (1.8 if critical) × 0.9…1.1`. All damage by a hero ends in `hurt`.
 - **Damage taken** (`wound`): dodge, then Hoành Hành Vô Kỵ, then the 80% cut during Bôn Lôi, then mana pays its share under Thuần Dương Vô Cực.
-- **Rank bonus:** the four shared skills gain 18% per rank after the first. Path skills (heaven, palms, swords) gain 5%.
+- **Rank bonus:** the four shared skills gain 18% per rank after the first. Path skills (heaven, palms, swords, sects) gain 5%.
 - **Stuns:** the Oni King is immune. A stunned foe cannot be stunned again for some seconds (`dazed`).
 - **Targeting:** the focused enemy if it is in reach and visible, otherwise the nearest. With no enemy, the skill goes where the hero faces and still costs mana.
 - **Death:** the hero returns to the village at full health and loses nothing.
@@ -107,7 +111,7 @@ The hero is stored in the browser as JSON every 4 seconds, when a panel closes a
 Storage belongs to one address, so ports 8080 and 8081 have separate heroes. The original edition uses the same key on the same port.
 
 - `newHero` lists the required fields. `load` returns a **new hero** if a save lacks one or has an impossible value.
-- Optional fields are written only when they are not at their default: `form`, `elixirs`, `heaven`, `palms`, `swords`, `binds`. If one is damaged, only that field is dropped.
+- Optional fields are written only when they are not at their default: `form`, `elixirs`, `heaven`, `palms`, `swords`, `arts`, `binds`. If one is damaged, only that field is dropped. `arts` holds the ranks of the later sects by key (`{monk:[...]}`); a damaged list is dropped alone, and a short one is filled with zeros.
 - `refit` upgrades older saves. A rank list must have exactly the length of its skill list, so a longer list needs a line in `refit` that pads old saves with 0.
 - `binds` maps a discipline to its four skill ids, for the keys 1, Q, E and R.
 

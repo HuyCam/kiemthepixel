@@ -18,6 +18,17 @@
       pic.scale(2,2);art.paint(pic,id,15,30,30,30,false,false);
       return pic.canvas;
     }
+    // The later sects: a:key:k is a skill icon (b the basic attack), w:key the weapon, drawn by the sect's file.
+    const sect=/^(a|w):([a-z]+)(?::(b|\d))?$/.exec(id);
+    if(sect?.[1]==='a') {
+      const pic=surface(64,64);
+      pic.scale(1/.75,1/.75);art.stamp(pic,sect[2]+'fx',(sect[3]==='b'?8:Number(sect[3]))*64,0,64,64,0,0,0,0);
+      return pic.canvas;
+    }
+    if(sect) {
+      const g=surface(32,32);VK.sectArt[sect[2]].gear.icon(g);
+      return g.canvas;
+    }
     // Skill icons: kb, fb, pb or wb is a basic attack, a digit is the skill's own number.
     const skill=/^([kfpw])(b|\d)$/.exec(id);
     if(skill) {
@@ -106,6 +117,6 @@
     return data.get(id);
   }
   // The icon of a skill depends on the discipline, and on the chosen form.
-  const skillIcon=(p,i)=>p.school===5?(i?'w'+(i-VK.sworn):'wb'):p.school===4?(i?'p'+(i-VK.den):'pb'):p.school===1&&i>=4?'k'+(i-4):p.school===3?'f'+(i===3&&p.form===1?4:i):i?'s'+i:['s0','kb','staff'][p.school];
+  const skillIcon=(p,i)=>VK.sects[p.school]?'a:'+VK.sects[p.school].key+':'+(i?i-VK.sects[p.school].first:'b'):p.school===5?(i?'w'+(i-VK.sworn):'wb'):p.school===4?(i?'p'+(i-VK.den):'pb'):p.school===1&&i>=4?'k'+(i-4):p.school===3?'f'+(i===3&&p.form===1?4:i):i?'s'+i:['s0','kb','staff'][p.school];
   Object.assign(VK,{icon,iconURL,skillIcon});
 })();

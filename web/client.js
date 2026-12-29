@@ -1,7 +1,7 @@
 // Input, HUD, menus and saves.
 (() => {
   'use strict';
-  const {Game,View,skills,schools,embers,forms,reaver,bloom,heaven,palms,den,swords,sworn,gift,cap,skillOf,rankOf,topRank,castable,bindsOf,skillIcon,npcs,stats,cost,sale,gearValue,quests,need,zone,nearest,dist,iconURL}=VK;
+  const {Game,View,sects,skills,schools,embers,forms,reaver,bloom,heaven,palms,den,swords,sworn,gift,cap,skillOf,rankOf,topRank,castable,bindsOf,skillIcon,npcs,stats,cost,sale,gearValue,quests,need,zone,nearest,dist,iconURL}=VK;
   const $=s=>document.querySelector(s);
   const escape=text=>String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   const key='vankiem.solo.v1';
@@ -40,8 +40,8 @@
     ['Mang tin về cho Lão Trúc','Return to Elder Trúc'],
     ['Diệt yêu quái để nhận thưởng','Defeat enemies for a bounty']
   ];
-  const weaponIcon=()=>['s0','spear','staff','spear','palm','item0'][me.school];
-  const gearName=slot=>slot===0?(me.school===4?['Hộ Thủ','Bracers']:me.school===5?['Kiếm','Sword']:me.school%2?['Thương','Spear']:schools[me.school].name)[lang]:slotNames[slot][lang];
+  const weaponIcon=()=>sects[me.school]?'w:'+sects[me.school].key:['s0','spear','staff','spear','palm','item0'][me.school];
+  const gearName=slot=>slot===0?(sects[me.school]?VK.sectArt[sects[me.school].key].gear.name:me.school===4?['Hộ Thủ','Bracers']:me.school===5?['Kiếm','Sword']:me.school%2?['Thương','Spear']:schools[me.school].name)[lang]:slotNames[slot][lang];
   const slotNames=[['Vũ khí','Weapon'],['Áo','Robe'],['Ngọc','Charm']];
   const tierNames=[['Mộc','Ash'],['Hàn Thiết','Iron'],['Bích Thủy','Jade'],['Tử Vân','Amethyst'],['Thiên Long','Dragon']];
   const colors=['#dee7dc','#9ef6a4','#71ceff','#db9cff','#ffc45b'];
@@ -93,6 +93,8 @@
       case 'death':close();note(say('Trọng thương • Đã về bến','Wounded • Returned to the village'),true);break;
       case 'locked':toast(say('Mở ở cấp ','Unlocks at level ')+e.level);break;
       case 'unlearned':toast(say('Chưa học chiêu này • Bấm K','Not learned yet • Press K'));break;
+      case 'uncharged':toast(say('Chưa có Sơ Ảnh • Đánh trúng bằng kiếm khí để tích','No Sparse Shadow stored • Land a sword beam to store one'));break;
+      case 'aimless':toast(say('Không có mục tiêu trong tầm','No target in reach'));break;
       case 'mana':toast(say('Không đủ nội lực','Not enough energy'));break;
       case 'forge':toast(say('Cường hóa thành công','Gear refined'));break;
       case 'buy':toast(e.kind==='elixirs'?say('Đã mua bình nội lực','Mana potion purchased'):say('Đã mua bình sinh lực','Healing potion purchased'));break;
@@ -146,6 +148,8 @@
     for(let i=0;i<4;i++){
       const el=$('#s'+i),cd=me.cd[binds[i]]||0,level=skillOf(me,binds[i])?.level||0,locked=level>me.level;
       el.classList.toggle('locked',locked);
+      // A skill that spends stored charges shows how many there are.
+      text('#s'+i+' b',skillOf(me,binds[i])?.charged?me.shade:'');
       const display=el.querySelector('em');display.hidden=!locked&&!cd;
       display.textContent=locked?'Lv.'+level:cd.toFixed(1);
     }
@@ -249,9 +253,9 @@
       '</small><h3>'+say('Chiêu thức','Techniques')+'</h3><p>'+say('Điểm tiềm năng','Skill points')+' • '+me.points+'</p><small>'+say('Bấm 1, Q, E hoặc R dưới mỗi chiêu để gán phím. Đánh thường dùng chiêu ở phím 1 trước.','Press 1, Q, E or R under a skill to put it on that key. Attacks lead with the skill on key 1.')+'</small>'+
       (dev?'<div class="buttons">'+action('dev:points',say('DEV: +5 điểm','DEV: +5 points'))+action('dev:level',say('DEV: +5 cấp','DEV: +5 levels'),false,me.level>=cap)+
         action('dev:max',say('DEV: Cấp '+cap,'DEV: Level '+cap),false,me.level>=cap)+
-        action('dev:reset',say('DEV: Tẩy điểm','DEV: Reset ranks'),false,me.ranks.every(r=>r===1)&&!me.heaven.some(r=>r)&&!me.palms.some(r=>r)&&!me.swords.some(r=>r))+
+        action('dev:reset',say('DEV: Tẩy điểm','DEV: Reset ranks'),false,me.ranks.every(r=>r===1)&&[me.heaven,me.palms,me.swords,...Object.values(me.arts)].every(list=>!list.some(r=>r)))+
         action('dev:eager',say('DEV: Không hồi chiêu ','DEV: No cooldown ')+(me.eager?say('BẬT','ON'):say('TẮT','OFF')),me.eager)+'</div>':'');
-    const clan={1:['Thiên Vương','Heavenly'],4:['Cái Bang','Palm'],5:['Võ Đang','Wudang']}[tab];
+    const clan={1:['Thiên Vương','Heavenly'],4:['Cái Bang','Palm'],5:['Võ Đang','Wudang']}[tab]||sects[tab]&&schools[tab].name;
     const foot='<p></p><small>'+say('Mỗi cấp nhân vật cho 1 điểm. '+(clan?'Đòn thường: mỗi bậc cộng 18% sát thương cơ bản. Chiêu '+(clan[0])+': học bằng 1 điểm, mỗi bậc sau cộng 5%.':'Mỗi bậc cộng 18% sát thương cơ bản của chiêu.')+'','Each level awards 1 point. '+(clan?'The basic attack gains 18% base damage a rank. '+(clan[1])+' skills take 1 point to learn and gain 5% a rank after that.':'Each rank adds 18% of the base skill damage.')+'')+'</small>';
     const card=(pic,level,name,tag,text,meta,button='',cls='',dock='')=>
       '<div class="tech '+cls+(me.level<level?' shut':'')+'">'+icon(pic)+'<span><small class="tag">'+tag+'</small><b>'+name+'</b><small>'+text+'</small>'+
@@ -259,17 +263,23 @@
     const cost=sk=>'CD '+sk.cd+'s · '+sk.mp+' '+say('nội lực','MP');
     // Cards go by level; ids, keys and ranks still go by a skill's place in its list.
     const crown=(title,list,start,text,letter)=>'<h3>'+title+'</h3>'+list.map((sk,k)=>[sk,k]).sort((a,b)=>a[0].level-b[0].level).map(([sk,k])=>{
-      const i=k+start,r=rank(i),kind=sk.power?say('Chủ động','Active'):sk.time?say('Hỗ trợ','Buff'):say('Bị động','Passive');
-      const hits=(sk.hits?sk.hits+' × ':'')+Math.round(sk.power*(1+.05*(Math.max(1,r)-1))*100)+'% ATK · ';
+      const i=k+start,r=rank(i),kind=sk.power||sk.effigy?say('Chủ động','Active'):sk.time?say('Hỗ trợ','Buff'):say('Bị động','Passive');
+      const hits=(sk.hits>1?sk.hits+' × ':'')+Math.round(sk.power*(1+.05*(Math.max(1,r)-1))*100)+'% ATK · ';
       return card(letter+k,sk.level,sk.name[lang]+' '+r+'/'+sk.max,kind+' · Lv.'+sk.level,text[k](Math.max(1,r)),
         sk.cd?(sk.power?hits:'')+cost(sk):'',up(i),'',keys(i));
     }).join('');
+    // A later sect brings the words of its own skills.
+    function sectCards({key,first,skills}) {
+      const words=VK.sectArt[key].words.map((line,k)=>r=>say(...line(r,skills[k],shown)));
+      return crown(say('Võ công '+schools[tab].name[0],schools[tab].name[1]+' arts'),skills,first,words,'a:'+key+':');
+    }
     if(tab!==3)return head+skills.filter((_,i)=>castable(tab,i)).map((sk,i)=>
       '<div class="row">'+icon(skillIcon(shown,i))+'<span><b>'+(i?sk.name[lang]:schools[tab].attack[lang])+' '+rank(i)+'/5</b><small>'+
         (i?(lang?['','Piercing wave','Lotus area attack','Dragon area attack']:['','Kiếm khí xuyên địch','Liên hoa diện rộng','Long khí diện rộng'])[i]:schools[tab].name[lang])+
         ' · '+bonus(i)+'</small><small>'+sk.cd+'s · '+sk.mp+' MP</small>'+keys(i)+'</span>'+up(i)+'</div>').join('')+(tab===1?crown(say('Võ công Thiên Vương','Heavenly king arts'),heaven,4,deeds,'k'):
         tab===4?crown(say('Võ công Cái Bang',"Beggars' Sect arts"),palms,den,lore,'p'):
-        tab===5?crown(say('Võ công Võ Đang','Wudang arts'),swords,sworn,verses,'w'):'')+foot;
+        tab===5?crown(say('Võ công Võ Đang','Wudang arts'),swords,sworn,verses,'w'):
+        sects[tab]?sectCards(sects[tab]):'')+foot;
 
     const lock=level=>me.level<level?say('Chưa mở','Locked')+' · Lv.'+level:say('Đã mở','Unlocked');
     const own=[

@@ -136,6 +136,15 @@
       ways:[[2,1],[1,1],[0,1],[1,-1],[2,-1],[4,1],[3,1],[4,-1]]}
   };
   const strikes=[.22,.3,.5,.76,.9];
+  // A later sect brings its own hero and effect sheets (see sects/registry.js). `school` is its
+  // discipline, which names the portrait; `idle` and `go` are the standing frames and the first running one.
+  function register(key,school,hero,fx) {
+    const {size:[width,height],cell:[w,h],foot:[x,y],run,idle,go,strike,beats,ways}=hero;
+    regions[key]={['hero_'+key]:[0,0,width,height],['face'+school]:hero.portrait};
+    regions[key+'fx']={[key+'fx']:[0,0,...fx.size]};
+    lancers[key]={sheet:'hero_'+key,w,h,x,y,run,idle,go,strike,beats,ways};
+    pose[key]=[hero.height];
+  }
   // Eighths of a turn, clockwise from east. A walker keeps the previous heading
   // until clearly past the halfway line, so it never flickers between two.
   function heading(angle,previous) {
@@ -155,9 +164,10 @@
   }
   function lancer(g,cell,u,t,x,y,thrust,way,shine) {
     const [row,flip]=cell.ways[way??(u.face===-1?3:1)];
-    const beat=strikes.findIndex(end=>thrust&&thrust.f<end);
-    const column=thrust?cell.strike+(beat<0?5:beat):u.attack>0?cell.strike+2:
-      u.moving?8+Math.floor(t*13)%cell.run[row]:Math.floor(t*6)%8;
+    const beats=cell.beats||strikes,beat=beats.findIndex(end=>thrust&&thrust.f<end);
+    const idle=cell.idle??8;
+    const column=thrust?cell.strike+(beat<0?beats.length:beat):u.attack>0?cell.strike+2:
+      u.moving?(cell.go??idle)+Math.floor(t*13)%cell.run[row]:Math.floor(t*6)%idle;
     const push=thrust?lunging(thrust.f):0;
     if(thrust){x+=Math.cos(thrust.angle)*push;y+=Math.sin(thrust.angle)*push*.7}
     const {w,h}=cell;
@@ -202,5 +212,5 @@
     if(p.type==='lotus')y+=.5*Math.sin(p.x+t*1.7);
     paint(g,p.type,p.x,y+1,h,w,flip);
   }
-  Object.assign(VK,{loadArt,art:{paint,object,figure,fire,stamp,heading,size,pose,has:key=>assets.has(key)}});
+  Object.assign(VK,{loadArt,art:{paint,object,figure,fire,stamp,heading,size,pose,register,has:key=>assets.has(key)}});
 })();

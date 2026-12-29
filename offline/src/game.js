@@ -84,20 +84,93 @@
     claw:r=>.01*r,clawDef:r=>r,grip:r=>.1*r,
     repel:r=>r?.2+.04*r:0,daze:r=>1.2+.05*(r-1),
     // Võ Đang swords.
-    ward:r=>.3+.03*r,jolt:r=>.02*r,inner:r=>.01*r
+    ward:r=>.3+.03*r,jolt:r=>.02*r,inner:r=>.01*r,
+    // The five later sects. A passive returns what its ranks add to the hero's own numbers.
+    formless:r=>({atk:.03*r,hp:.02*r,def:r}),
+    madDemon:r=>({cdr:.02*r,crit:.5*r}),
+    duanSword:r=>({atk:.03*r,crit:r}),
+    allBuddhas:r=>({atk:.03*r,crit:r}),
+    underLeaves:r=>({span:.02*r}),
+    sinews:r=>({atk:.03*r,venom:.05*r}),
+    clouds:r=>({atk:.03*r,crit:r}),
+    halo:r=>.05+.01*r,haloMend:r=>.005+.0005*r,
+    veil:r=>.1+.02*r,
+    shatter:r=>.2+.04*r,
+    echo:r=>.3+.03*r
   };
+  // Five Poisons: one tick a second of a share of attack. It refreshes and never stacks.
+  const poison={time:4,share:.25};
+  // The five later sects, after their paths in Kiếm Thế, in one table keyed by school. Each owns
+  // a block of ten ids from `first`, so a list can grow without moving another, and its ranks are
+  // saved in `arts[key]`. `keys` are the skills that start on 1, Q, E and R; `arc` makes the basic
+  // attack sweep ahead and `def` adds defense.
+  // A skill with `power` or `effigy` is used, one with `time` is a buff, the rest work by themselves.
+  // Blows come `delay` seconds after the cast and then `every` so often, `hits` in all:
+  // `area` on the spot aimed at, `beam` along a line, `cone` ahead, `pace` as a flying wave,
+  // and otherwise all round the hero.
+  const sects={
+    6:{key:'monk',first:40,keys:[0,40,42,null],arc:true,def:6,skills:[
+      {name:['Thất Tinh La Sát Côn','Seven-star Raksha staff'],level:90,max:20,cd:6,mp:40,reach:95,power:1.05,hits:5,every:.15,around:true},
+      {name:['Vô Tướng Thần Công','Formless divine art'],level:100,max:10,gives:gift.formless},
+      {name:['Túy Bát Tiên Côn','Drunken eight immortals staff'],level:110,max:10,cd:14,mp:60,reach:150,power:3.2,delay:.4,around:true,pull:24,stun:.8},
+      {name:['Phong Ma Côn Pháp','Mad demon staff'],level:120,max:10,gives:gift.madDemon}
+    ]},
+    7:{key:'duke',first:50,keys:[0,50,52,54],skills:[
+      {name:['Lục Mạch Thần Kiếm','Six meridian divine sword'],level:90,max:20,cd:5,mp:35,reach:160,lane:15,power:.72,hits:6,every:.1,delay:.1,beam:true,spread:.12,stores:true},
+      {name:['Đoàn Gia Khí Kiếm','Duan family energy sword'],level:100,max:10,gives:gift.duanSword},
+      {name:['Kinh Thiên Nhất Kiếm','Heaven-shaking sword'],level:110,max:10,cd:12,mp:60,reach:160,lane:34,power:4.8,delay:.35,beam:true,push:45,stores:true},
+      {name:['Ám Hương','Hidden fragrance'],level:120,max:1,chance:.25},
+      {name:['Sơ Ảnh','Sparse shadows'],level:120,max:9,cd:1.5,mp:15,reach:150,area:45,power:2.4,delay:.25,charged:true,store:3}
+    ]},
+    8:{key:'lotus',first:60,keys:[0,60,62,64],skills:[
+      {name:['Phong Sương Toái Ảnh','Wind and frost shatter shadows'],level:90,max:20,cd:5,mp:35,reach:155,area:58,power:1.35,hits:3,delay:.3,every:.2},
+      {name:['Vạn Phật Quy Tông','Ten thousand Buddhas return'],level:100,max:10,gives:gift.allBuddhas},
+      {name:['Phật Quang Chiến Khí','Buddha light battle spirit'],level:110,max:10,cd:28,mp:45,reach:160,time:20,state:'halo'},
+      {name:['Diệp Để Tàng Hoa','Flower hidden under leaves'],level:120,max:10,gives:gift.underLeaves},
+      {name:['Kiếm Ảnh Phật Quang','Sword shadow, Buddha light'],level:110,max:10,cd:12,mp:60,reach:105,power:1.2,hits:4,delay:.35,every:.2,around:true,heal:.015}
+    ]},
+    9:{key:'venom',first:70,keys:[0,70,72,73],skills:[
+      {name:['Âm Phong Thực Cốt','Yin wind erodes bones'],level:90,max:20,cd:5,mp:35,reach:110,power:1.6,hits:2,delay:.25,every:.35,cone:.3,poison:true},
+      {name:['Đoạn Cân Hủ Cốt','Severed sinews, rotten bones'],level:100,max:10,gives:gift.sinews},
+      {name:['Hóa Cốt Miên Chưởng','Bone-melting cotton palm'],level:110,max:10,cd:12,mp:55,reach:150,area:55,power:2.8,delay:.35,poison:true,mark:6,markShare:.35,markStep:20,markWait:.5},
+      {name:['Lý Đại Đào Cương','Plum tree dies for the peach'],level:120,max:10,cd:20,mp:60,reach:160,effigy:6,hold:2,radius:120}
+    ]},
+    10:{key:'frost',first:80,keys:[0,80,82,null],skills:[
+      {name:['Băng Tâm Tiên Tử','Ice-hearted fairy'],level:90,max:20,cd:5,mp:35,reach:165,lane:28,pace:480,power:3.3,delay:.15,slow:.35,slowFor:3},
+      {name:['Phù Vân Tán Tuyết','Floating clouds, scattered snow'],level:100,max:10,gives:gift.clouds},
+      {name:['Thập Diện Mai Phục','Ambush from ten sides'],level:110,max:10,cd:25,mp:45,reach:160,time:6,state:'veil',extend:1,most:10},
+      {name:['Băng Tâm Ngọc Lăng','Ice heart, jade water chestnut'],level:120,max:10,shatter:.9,radius:62,freeze:1,rest:1}
+    ]}
+  };
+  // Every id has a cooldown, up to the end of the last block.
+  const ids=Math.max(...Object.values(sects).map(s=>s.first+10));
+  // The sect that the skill with id `i` belongs to, whatever the hero's discipline.
+  const sectOf=i=>Object.values(sects).find(s=>i>=s.first&&i<s.first+10);
+  const artsOf=(p,s)=>s.skills.map((_,k)=>p.arts?.[s.key]?.[k]||0);
+  // What all the passives of the hero's sect add to one number.
+  const gives=(p,what)=>{
+    const s=sects[p.school];
+    return s?s.skills.reduce((n,skill,k)=>n+(skill.gives?.(p.arts?.[s.key]?.[k]||0)[what]||0),0):0;
+  };
+  // The learned skill of the hero's sect that has `field`, with its place and rank.
+  const knows=(p,field)=>{
+    const s=sects[p.school],k=s?s.skills.findIndex(skill=>skill[field]!==undefined):-1,rank=k<0?0:p.arts?.[s.key]?.[k]||0;
+    return rank?{skill:s.skills[k],k,rank}:null;
+  };
+  // Lists of sect ranks saved before a skill was added are filled up with zeros.
+  const filled=(list,n)=>Array.isArray(list)&&list.length<n?[...list,...Array(n-list.length).fill(0)]:list;
   // Rank of a heavenly skill. They only work for the spear they belong to.
   const learned=(p,k)=>p.school===1?p.heaven?.[k]||0:0;
   const trained=(p,k)=>p.school===4?p.palms?.[k]||0:0;
   const honed=(p,k)=>p.school===5?p.swords?.[k]||0:0;
-  const skillOf=(p,i)=>p.school===5&&i!==0?swords[i-sworn]:p.school===4&&i!==0?palms[i-den]:p.school===1&&i!==0?heaven[i-first]:p.school!==3?skills[i]:i===3?forms[p.form===1?1:0]:embers[i];
-  const rankOf=(p,i)=>i<first?p.ranks[i]:i<den?learned(p,i-first):i<sworn?trained(p,i-den):honed(p,i-sworn);
-  const topRank=i=>i<first?5:i<den?heaven[i-first].max:i<sworn?palms[i-den].max:swords[i-sworn].max;
+  const skillOf=(p,i)=>sects[p.school]&&i!==0?sects[p.school].skills[i-sects[p.school].first]:p.school===5&&i!==0?swords[i-sworn]:p.school===4&&i!==0?palms[i-den]:p.school===1&&i!==0?heaven[i-first]:p.school!==3?skills[i]:i===3?forms[p.form===1?1:0]:embers[i];
+  const rankOf=(p,i)=>sectOf(i)?sects[p.school]===sectOf(i)&&p.arts?.[sects[p.school].key]?.[i-sects[p.school].first]||0:i<first?p.ranks[i]:i<den?learned(p,i-first):i<sworn?trained(p,i-den):honed(p,i-sworn);
+  const topRank=i=>sectOf(i)?sectOf(i).skills[i-sectOf(i).first]?.max||0:i<first?5:i<den?heaven[i-first].max:i<sworn?palms[i-den].max:swords[i-sworn].max;
   // Skills that can sit on a key, and the four chosen for 1, Q, E and R. A key may be
   // empty (null): the heavenly spear starts with nothing but its basic attack.
   const castable=(school,i)=>Number.isInteger(i)&&i>=0&&
-    (school===5?i===0||!!(swords[i-sworn]?.power||swords[i-sworn]?.time):school===4?i===0||!!palms[i-den]?.power:school===1?i===0||!!(heaven[i-first]?.power||heaven[i-first]?.time):i<first);
-  const layout=school=>school===5?[0,sworn,sworn+1,sworn+2]:school===4?[0,den+1,den+2,den+4]:school===1?[0,null,null,null]:[0,1,2,3];
+    (sects[school]?i===0||(skill=>!!(skill?.power||skill?.time||skill?.effigy))(sects[school].skills[i-sects[school].first]):school===5?i===0||!!(swords[i-sworn]?.power||swords[i-sworn]?.time):school===4?i===0||!!palms[i-den]?.power:school===1?i===0||!!(heaven[i-first]?.power||heaven[i-first]?.time):i<first);
+  const layout=school=>sects[school]?[...sects[school].keys]:school===5?[0,sworn,sworn+1,sworn+2]:school===4?[0,den+1,den+2,den+4]:school===1?[0,null,null,null]:[0,1,2,3];
   const bindsOf=p=>p.binds?.[p.school]||layout(p.school);
   // Switching discipline at the village retains equipment, skill ranks and cooldowns.
   const schools=[
@@ -112,7 +185,17 @@
     {name:['Cái Bang Chưởng Pháp','Beggars\' Sect Palms'],attack:['Khai Sơn Chưởng','Mountain-opening palm'],range:50,damage:.9,
       description:['Chưởng pháp cận chiến. Đánh mạnh theo đường thẳng, gọi rồng làm tê liệt kẻ địch và né đòn.','Bare-handed melee. Dragons strike in a line, paralyse foes and fall from the sky, while you slip past blows.']},
     {name:['Võ Đang','Wudang'],attack:['Kiếm Khí','Sword energy'],range:96,damage:.74,
-      description:['Kiếm khí đánh tầm xa. Kiếm trận giáng xuống cả một vùng, nội lực vừa hộ thân vừa tăng công.','Ranged sword energy. Swords fall on a whole area, and your mana both shields you and feeds your attack.']}
+      description:['Kiếm khí đánh tầm xa. Kiếm trận giáng xuống cả một vùng, nội lực vừa hộ thân vừa tăng công.','Ranged sword energy. Swords fall on a whole area, and your mana both shields you and feeds your attack.']},
+    {name:['Thiếu Lâm','Shaolin'],attack:['Phổ Độ Côn','Universal staff'],range:55,damage:.88,
+      description:['Côn pháp cận chiến, thân thủ vững chắc. Đòn thường quét mọi kẻ địch trước mặt, thêm 6 thủ.','Sturdy staff fighting up close. The basic attack sweeps a frontal arc and adds 6 defense.']},
+    {name:['Đoàn Thị','Dali Duan'],attack:['Nhất Dương Chỉ','One yang finger'],range:96,damage:.74,
+      description:['Chỉ lực hóa kiếm khí đánh xa. Kiếm khí xuyên cả hàng địch, tích Sơ Ảnh để đánh bồi.','Finger energy turned into swords. Beams pierce whole lines, and stored shadows strike again.']},
+    {name:['Nga Mi','Emei'],attack:['Phiêu Tuyết Chưởng','Drifting snow palm'],range:96,damage:.74,
+      description:['Kiếm pháp và chưởng hoa sen. Đánh cả một vùng, tiếp sức cho đồng đội và tự hồi sinh lực.','Sword and lotus palm. Strikes whole areas, strengthens allies and heals herself.']},
+    {name:['Ngũ Độc','Five Poisons'],attack:['Độc Sa Chưởng','Poison sand palm'],range:96,damage:.72,
+      description:['Độc chưởng, sáo và rắn. Kẻ địch trúng độc mất dần sinh lực, hình nhân rơm gánh đòn thay.','Poison palms, flute and snake. Poisoned foes waste away, and a straw effigy passes wounds on.']},
+    {name:['Thúy Yên','Emerald Smoke'],attack:['Phong Quyển Tàn Tuyết','Wind sweeps the snow'],range:96,damage:.74,
+      description:['Băng tuyết và quạt chiến. Làm chậm, đóng băng kẻ địch và ẩn mình giữa trận.','Ice and war fan. Slows and freezes foes, and hides in the middle of a fight.']}
   ];
   const quests=[
     ['elder',1],['fox',4],['smith',1],['rogue',5],['boss',1],['elder',1],['any',10]
@@ -130,11 +213,11 @@
   const gearValue=i=>i.tier*2+i.plus;
   const manaOf=p=>85+p.level*5+gearValue(p.gear[2])*5;
   const stats=p=>({
-    hp:Math.round((150+p.level*25+gearValue(p.gear[1])*15)*(1+gift.warVigor(learned(p,3)))),
+    hp:Math.round((150+p.level*25+gearValue(p.gear[1])*15)*(1+gift.warVigor(learned(p,3))+gives(p,'hp'))),
     mp:manaOf(p),
-    atk:Math.round((12+p.level*3+gearValue(p.gear[0])*3)*(1+gift.war(learned(p,3))+gift.fist(trained(p,0))+gift.force(trained(p,5))+gift.claw(trained(p,6)))+manaOf(p)*gift.inner(honed(p,3))),
-    def:Math.floor(p.level/2)+gearValue(p.gear[1])+(p.school===1?4:0)+gift.clawDef(trained(p,6)),
-    crit:6+gearValue(p.gear[2])*3+(p.school===0?10:0)+gift.keen(learned(p,1))+gift.warCrit(learned(p,3))+gift.fistCrit(trained(p,0))
+    atk:Math.round((12+p.level*3+gearValue(p.gear[0])*3)*(1+gift.war(learned(p,3))+gift.fist(trained(p,0))+gift.force(trained(p,5))+gift.claw(trained(p,6))+gives(p,'atk'))+manaOf(p)*gift.inner(honed(p,3))),
+    def:Math.floor(p.level/2)+gearValue(p.gear[1])+(p.school===1?4:0)+gift.clawDef(trained(p,6))+(sects[p.school]?.def||0)+gives(p,'def'),
+    crit:6+gearValue(p.gear[2])*3+(p.school===0?10:0)+gift.keen(learned(p,1))+gift.warCrit(learned(p,3))+gift.fistCrit(trained(p,0))+gives(p,'crit')
   });
   const cost=i=>30+i.plus*22;
   const sale=i=>8*i.tier+5*i.plus;
@@ -154,6 +237,9 @@
     if(p.heaven?.some(r=>r>0))kept.heaven=[...p.heaven];
     if(p.palms?.some(r=>r>0))kept.palms=[...p.palms];
     if(p.swords?.some(r=>r>0))kept.swords=[...p.swords];
+    // One field for the five later sects, holding only those in which something was learned.
+    const arts=Object.values(sects).filter(s=>p.arts?.[s.key]?.some(r=>r>0)).map(s=>[s.key,[...p.arts[s.key]]]);
+    if(arts.length)kept.arts=Object.fromEntries(arts);
     const binds=Object.entries(p.binds||{}).filter(([s,b])=>layout(Number(s)).some((id,i)=>id!==b[i]));
     if(binds.length)kept.binds=Object.fromEntries(binds.map(([s,b])=>[s,[...b]]));
     return kept;
@@ -173,6 +259,10 @@
     if(next.heaven?.length===6)next.heaven=[...next.heaven,0];
     // Saves from before Nhân Kiếm Hợp Nhất have five sword ranks.
     if(Array.isArray(next.swords)&&next.swords.length===5)next.swords=[...next.swords,0];
+    if(next.arts&&typeof next.arts==='object'&&!Array.isArray(next.arts)) {
+      next.arts={...next.arts};
+      for(const s of Object.values(sects))if(next.arts[s.key])next.arts[s.key]=filled(next.arts[s.key],s.skills.length);
+    }
     const keys=data.binds?.[1];
     if(Array.isArray(keys)&&keys.length===4) {
       const row=keys.map(i=>i>0&&i<first?null:!was||!(i>=first)?i:i<first+dropped.length?null:i-dropped.length);
@@ -197,17 +287,20 @@
       || !Number.isInteger(data.quest)||!quests[data.quest]||!Number.isInteger(data.level)||data.level<1||data.level>cap)
       return p;
     // A damaged skill list or key layout is dropped without losing the hero.
-    const {heaven:ranks,palms:fists,swords:blades,binds,elixirs,...rest}=data;
+    const {heaven:ranks,palms:fists,swords:blades,arts,binds,elixirs,...rest}=data;
     if(Number.isInteger(elixirs)&&elixirs>0)rest.elixirs=elixirs;
     const fits=(ranks,list)=>Array.isArray(ranks)&&ranks.length===list.length&&
       ranks.every((r,k)=>Number.isInteger(r)&&r>=0&&r<=list[k].max&&(!r||list[k].level<=data.level));
     if(fits(ranks,heaven))rest.heaven=ranks;
     if(fits(fists,palms))rest.palms=fists;
     if(fits(blades,swords))rest.swords=blades;
+    // Each sect's list is checked alone; a damaged one does not take the others along.
+    if(arts&&typeof arts==='object')rest.arts=Object.fromEntries(Object.values(sects)
+      .map(s=>[s.key,filled(arts[s.key],s.skills.length),s.skills]).filter(([,list,skills])=>fits(list,skills)));
     // A skill that does not start on a key must have been learned to be there.
     if(binds&&typeof binds==='object')rest.binds=Object.fromEntries(Object.entries(binds).filter(([s,b])=>
       schools[s]&&Array.isArray(b)&&b.length===4&&
-      b.every((i,k)=>i===null?s==='1':b.indexOf(i)===k&&castable(Number(s),i)&&(layout(Number(s)).includes(i)||rankOf({...rest,school:Number(s)},i)>0))));
+      b.every((i,k)=>i===null?s==='1'||!!sects[s]:b.indexOf(i)===k&&castable(Number(s),i)&&(layout(Number(s)).includes(i)||rankOf({...rest,school:Number(s)},i)>0))));
     Object.assign(p,save(rest));
     if(!open(p.x,p.y)){p.x=0;p.y=0}
     p.name=clean(p.name,16)||'Lăng Vân';
@@ -243,7 +336,9 @@
     return true;
   }
   const front=(p,m,angle)=>Math.cos(Math.atan2(m.y-p.y,m.x-p.x)-angle);
-  const reach=(p,i)=>i===0?schools[p.school].range:skillOf(p,i).reach;
+  // A passive may widen the reach and area of the active skills of a sect.
+  const spanOf=(p,skill)=>skill.power?1+gives(p,'span'):1;
+  const reach=(p,i)=>i===0?schools[p.school].range:skillOf(p,i).reach*spanOf(p,skillOf(p,i));
   const dt=.05;
   class Game {
     constructor(seed=Date.now()) {
@@ -256,8 +351,10 @@
       this.tick=0;
     }
     add(id,data) {
-      const p=Object.assign({form:0,elixirs:0,heaven:heaven.map(()=>0),palms:palms.map(()=>0),swords:swords.map(()=>0),binds:{}},load(data),{id,blaze:0,queued:null,face:1,cd:Array(sworn+swords.length).fill(0),
-        zeal:0,zealRank:0,march:0,marchRank:0,ward:0,wardRank:0,mendCD:0,chain:null,hosts:[],dragons:[],eager:false,potionCD:0,elixirCD:0,recallCD:0,hit:0,attack:0,rest:0});
+      const p=Object.assign({form:0,elixirs:0,heaven:heaven.map(()=>0),palms:palms.map(()=>0),swords:swords.map(()=>0),binds:{}},load(data),{id,blaze:0,queued:null,face:1,cd:Array(ids).fill(0),
+        zeal:0,zealRank:0,march:0,marchRank:0,ward:0,wardRank:0,mendCD:0,chain:null,hosts:[],dragons:[],eager:false,potionCD:0,elixirCD:0,recallCD:0,hit:0,attack:0,rest:0,
+        halo:0,haloRank:0,haloNext:0,veil:0,veilRank:0,iceCD:0,acts:[],effigy:null,shade:0});
+      p.arts=Object.fromEntries(Object.values(sects).map(s=>[s.key,artsOf(p,s)]));
       stop(p);
       this.players.push(p);
       return p;
@@ -293,9 +390,14 @@
       this.event('quest',{old},p.id);
       if(p.seeking)stop(p);
     }
-    kill(m) {
+    kill(m,killer) {
       m.hp=0;m.respawn=m.kind==='boss'?30:12;m.charge=0;
+      // A kill from hiding keeps the hero hidden a little longer.
+      const hide=killer?.veil>0&&sects[10].skills[2];
+      if(hide)killer.veil=Math.min(hide.most,killer.veil+hide.extend);
       for(const p of this.players) {
+        // Whoever rises from this spot later is not the one the effigy was made for.
+        if(p.effigy?.target===m.id)p.effigy.target=null;
         if(dist(m,p)>190 || p.x<270)continue;
         const def=monsters[m.kind];
         p.kills++;
@@ -312,11 +414,11 @@
       }
     }
     // Every wound a hero deals goes through here, including burns and explosions.
-    hurt(p,m,amount,crit=false) {
+    hurt(p,m,amount,crit=false,kind) {
       const fire=p.school===3;
       if(fire&&m.sear>0)amount=Math.round(amount*(1+m.searBy));
       m.hp-=amount;m.hit=.17;m.aggro=p.id;
-      this.event('damage',{x:m.x,y:m.y,amount,crit});
+      this.event('damage',{x:m.x,y:m.y,amount,crit,...(kind&&{kind})});
       if(fire) {
         for(const z of this.lotuses)if(z.owner===p.id&&dist(z,m)<=z.r)z.harm[m.id]=(z.harm[m.id]||0)+amount;
         if(p.level>=reaver.level&&p.hp>0)p.hp=Math.min(stats(p).hp,p.hp+amount*reaver.drain);
@@ -326,11 +428,18 @@
         const max=stats(p).hp;
         p.hp=Math.min(max,p.hp+max*.02);p.mendCD=.5;
       }
-      if(m.hp<=0)this.kill(m);
+      if(m.hp<=0)this.kill(m,p);
+      // The straw effigy: part of every wound dealt near it is felt again by the one it stands for.
+      // An echo is never echoed, and nothing is sent from the village.
+      const doll=p.effigy;
+      if(doll&&kind!=='echo'&&p.x>=270&&dist(m,doll)<=doll.radius) {
+        const cursed=this.enemies.find(o=>o.id===doll.target&&o.hp>0);
+        if(cursed)this.hurt(p,cursed,Math.max(1,Math.round(amount*doll.share)),false,'echo');
+      }
     }
     // Attack from passing effects: burning lotus and war spirit.
     might(p) {
-      return (p.blaze>0?1.12:1)*(p.zeal>0?1+gift.zeal(p.zealRank):1);
+      return (p.blaze>0?1.12:1)*(p.zeal>0?1+gift.zeal(p.zealRank):1)*(p.halo>0?1+gift.halo(p.haloRank):1)*(p.veil>0?1+gift.veil(p.veilRank):1);
     }
     strike(p,m,power) {
       const s=stats(p),crit=this.random()*100<s.crit+(p.zeal>0?gift.zealCrit(p.zealRank):0);
@@ -358,7 +467,7 @@
       p.hp-=amount;p.hit=.2;p.rest=4*(1-gift.calm(trained(p,5)));
       this.event('damage',{x:p.x,y:p.y,amount,player:true});
       if(p.hp<=0) {
-        p.queued=p.chain=null;p.hosts=[];p.dragons=[];
+        p.queued=p.chain=null;p.hosts=[];p.dragons=[];this.lapse(p);
         stop(p);p.x=0;p.y=0;p.hp=stats(p).hp;p.mp=stats(p).mp;
         this.event('death',{},p.id);
       } else if(repel&&m?.hp>0&&this.random()<repel) {
@@ -368,7 +477,7 @@
           const a=Math.atan2(m.y-p.y,m.x-p.x);
           stride(m,Math.cos(a)*40,Math.sin(a)*40);m.charge=0;
         }
-      }
+      } else this.shatter(p);
     }
     lotusStep() {
       for(const z of this.lotuses)z.left-=dt;
@@ -420,6 +529,156 @@
       }
       else p.dragons.push({i,x:skill.area?spot.x:p.x,y:skill.area?spot.y:p.y,angle,power,age:0,landed:0,struck:{},target:target?.id});
       return true;
+    }
+    // Tells the picture what a sect skill did: every such event names the hero, school and sect.
+    tell(p,type,info) {
+      this.event(type,{id:p.id,school:p.school,sect:sects[p.school].key,...info});
+    }
+    // What a hero has under way ends with a death and with a new discipline.
+    lapse(p) {
+      p.acts=[];p.effigy=null;p.shade=0;
+    }
+    // Sparse shadows: one more charge stored, or one spent.
+    charge(p,more) {
+      const s=sects[p.school],max=s.skills.find(skill=>skill.charged).store,n=clamp(p.shade+more,0,max);
+      if(n===p.shade)return;
+      p.shade=n;
+      this.tell(p,'charge',{x:p.x,y:p.y,n,max,gain:more>0});
+    }
+    // The skills of the five later sects; `use` has already checked level, mana and cooldown.
+    sectSkill(p,i,skill,rank) {
+      const sect=sects[p.school],k=i-sect.first,far=reach(p,i);
+      const foes=this.enemies.filter(m=>p.x>=270&&m.hp>0&&dist(m,p)<=far&&visible(p,m)).sort((a,b)=>dist(a,p)-dist(b,p));
+      const target=foes.find(m=>m.id===p.focus)||foes[0];
+      // The effigy needs someone to stand for, and the shadow a stored charge.
+      if(skill.effigy&&!target||skill.charged&&!(p.shade>0))return false;
+      const angle=target?Math.atan2(target.y-p.y,target.x-p.x):p.face===1?0:Math.PI;
+      if(target)p.face=Math.cos(angle)>=0?1:-1;
+      const spot=target?{x:target.x,y:target.y}:{x:p.x+Math.cos(angle)*90,y:p.y+Math.sin(angle)*90};
+      p.cd[i]=skill.cd*(1-gives(p,'cdr'));p.mp-=skill.mp;p.attack=.32;p.pending=null;
+      this.tell(p,'cast',{x:p.x,y:p.y,i,k,angle,tx:spot.x,ty:spot.y,reach:far,
+        ...(skill.area&&{area:skill.area*spanOf(p,skill)}),...(skill.lane&&{lane:skill.lane}),
+        // A skill that stays around the hero is drawn where the hero goes.
+        ...(skill.around&&{follow:true})});
+      if(skill.charged)this.charge(p,-1);
+      if(skill.time) {
+        const {state}=skill;
+        for(const ally of this.players)if(dist(ally,p)<=skill.reach) {
+          ally[state]=skill.time;ally[state+'Rank']=rank;
+          if(state==='halo'&&!(ally.haloNext>0))ally.haloNext=1;
+        }
+        return true;
+      }
+      if(skill.effigy) {
+        if(target.kind!=='boss'){target.held=skill.hold;target.charge=0}
+        const side=target.x>=p.x?1:-1,x=[22,-22].map(d=>target.x+d*side).find(x=>open(x,target.y))??target.x;
+        p.effigy={x,y:target.y,target:target.id,left:skill.effigy,share:gift.echo(rank),radius:skill.radius};
+        this.tell(p,'effigy',{i,k,x,y:target.y,tx:target.x,ty:target.y,target:target.id,time:skill.effigy,hold:skill.hold,radius:skill.radius});
+        return true;
+      }
+      if(skill.pull)this.pull(p,i,k,skill,foes);
+      // Beams fan out a little, but never so far that the one aimed at is missed.
+      const fan=skill.spread&&Math.min(skill.spread,Math.atan(skill.lane*.8/Math.max(1,target?dist(p,target):far)));
+      p.acts.push({i,k,angle,x:spot.x,y:spot.y,power:skill.power*(1+(rank-1)*.05),age:0,landed:0,struck:{},
+        ...(fan&&{spread:[-1,.6,-.2,.2,-.6,1].map(n=>n*fan)})});
+      return true;
+    }
+    // Drags every foe but the Oni King to just outside the hero's body. A foe in reach is in plain
+    // sight, so the straight way to the hero crosses no wall.
+    pull(p,i,k,skill,foes) {
+      const moved=[];
+      for(const m of foes) {
+        const d=dist(p,m);
+        if(m.kind==='boss'||d<=skill.pull)continue;
+        const x0=m.x,y0=m.y;
+        stride(m,(p.x-x0)*(1-skill.pull/d),(p.y-y0)*(1-skill.pull/d));
+        m.charge=0;
+        moved.push({id:m.id,x0,y0,x:m.x,y:m.y});
+      }
+      this.tell(p,'pull',{i,k,x:p.x,y:p.y,foes:moved});
+    }
+    // What a blow of a sect skill leaves on a foe that lived through it.
+    afflict(p,m,skill,angle) {
+      const s=stats(p),boss=m.kind==='boss';
+      if(skill.poison) {
+        if(!(m.venom>0))m.venomNext=1;
+        Object.assign(m,{venom:poison.time,venomBy:p.id,venomHarm:Math.round(s.atk*poison.share*(1+gives(p,'venom')))});
+      }
+      if(skill.mark) {
+        if(!(m.mark>0))Object.assign(m,{markWalk:0,markWait:0,markX:m.x,markY:m.y});
+        Object.assign(m,{mark:skill.mark,markBy:p.id,markHarm:Math.round(s.atk*skill.markShare),markStep:skill.markStep,markEvery:skill.markWait});
+      }
+      if(boss)return;
+      if(skill.stun&&!(m.dazed>0)){m.stun=skill.stun;m.dazed=8}
+      if(skill.push){stride(m,Math.cos(angle)*skill.push,Math.sin(angle)*skill.push);m.charge=0}
+      if(skill.slow){m.slow=skill.slowFor;m.slowBy=skill.slow}
+    }
+    // Blows of a sect skill that are still to come.
+    actStep(p,a) {
+      const skill=sects[p.school].skills[a.k],far=skill.reach*spanOf(p,skill);
+      const done=()=>{p.acts=p.acts.filter(o=>o!==a)};
+      const seen=struck=>struck.map(m=>({id:m.id,x:m.x,y:m.y,boss:m.kind==='boss'}));
+      // Whether a foe stands on a line that starts at `from`, up to `long` and no wider than the lane.
+      const along=(from,angle,long,m)=>{
+        const c=Math.cos(angle),s=Math.sin(angle),x=m.x-from.x,y=m.y-from.y,ahead=x*c+y*s;
+        return ahead>=-12&&ahead<=long&&Math.abs(y*c-x*s)<=skill.lane&&visible(from,m);
+      };
+      const blow=(struck,angle)=>{
+        for(const m of struck) {
+          if(m.hp<=0)continue;
+          this.strike(p,m,a.power);
+          if(m.hp>0)this.afflict(p,m,skill,angle);
+        }
+      };
+      a.age+=dt;
+      if(skill.pace) {
+        // A wave leaves from where the hero stands and flies on alone.
+        if(!a.flying) {
+          if(a.age<skill.delay-.001)return;
+          if(p.x<270)return done();
+          a.flying=true;a.x=p.x;a.y=p.y;
+          this.tell(p,'blow',{i:a.i,k:a.k,n:0,x:a.x,y:a.y,angle:a.angle,reach:far,lane:skill.lane,pace:skill.pace,struck:[]});
+        }
+        const head=Math.min(far,skill.pace*(a.age-skill.delay));
+        const struck=p.x<270?[]:this.enemies.filter(m=>m.hp>0&&!a.struck[m.id]&&along(a,a.angle,head,m));
+        for(const m of struck)a.struck[m.id]=true;
+        blow(struck,a.angle);
+        if(head>=far)done();
+        return;
+      }
+      if(a.age<(skill.delay||0)+(skill.every||0)*a.landed-.001)return;
+      const n=a.landed++,angle=a.angle+(a.spread?.[n]||0),area=skill.area&&skill.area*spanOf(p,skill);
+      const spot=area?{x:a.x,y:a.y}:{x:p.x,y:p.y};
+      const near=skill.beam?m=>along(p,angle,far,m):area?m=>dist(m,spot)<=area:
+        m=>dist(m,p)<=far&&visible(p,m)&&(skill.cone===undefined||dist(m,p)<=12||front(p,m,angle)>=skill.cone);
+      // Nothing lands while the hero is in the village.
+      const struck=p.x<270?[]:this.enemies.filter(m=>m.hp>0&&near(m));
+      this.tell(p,'blow',{i:a.i,k:a.k,n,x:spot.x,y:spot.y,angle,tx:a.x,ty:a.y,reach:far,
+        ...(area&&{area}),...(skill.lane&&{lane:skill.lane}),struck:seen(struck)});
+      blow(struck,angle);
+      if(struck.length) {
+        if(skill.heal&&p.hp>0) {
+          const max=stats(p).hp;
+          p.hp=Math.min(max,p.hp+max*skill.heal);
+          // No heal event: the sect's own picture shows it, and four of them would hide the hero.
+        }
+        // One stored shadow for a cast that hits, however many of its beams do.
+        if(skill.stores&&!a.stored){a.stored=true;this.charge(p,1)}
+      }
+      if(a.landed>=(skill.hits||1))done();
+    }
+    // Ice heart: a wound may burst into ice that freezes those around, at most once a second.
+    shatter(p) {
+      const ice=knows(p,'shatter');
+      if(!ice||p.x<270||p.iceCD>0||this.random()>=gift.shatter(ice.rank))return;
+      const {skill,k,rank}=ice;
+      p.iceCD=skill.rest;
+      const struck=this.enemies.filter(m=>m.hp>0&&dist(m,p)<=skill.radius&&visible(p,m));
+      this.tell(p,'shatter',{i:sects[p.school].first+k,k,x:p.x,y:p.y,radius:skill.radius,struck:struck.map(m=>({id:m.id,x:m.x,y:m.y,boss:m.kind==='boss'}))});
+      for(const m of struck) {
+        this.strike(p,m,skill.shatter*(1+(rank-1)*.05));
+        if(m.hp>0&&m.kind!=='boss'&&!(m.dazed>0)){m.frozen=skill.freeze;m.dazed=8;m.charge=0}
+      }
     }
     // A dragon in flight: one passes along the ground, the other falls on a spot, as swords do.
     dragonStep(p,d) {
@@ -494,7 +753,7 @@
     use(p,i) {
       const skill=skillOf(p,i),flame=p.school===3;
       if(!skill||p.cd[i]>0||p.level<skill.level||p.mp<skill.mp||p.attack>.18||p.chain)return false;
-      if(i>=first){const rank=rankOf(p,i);return rank>0&&this[p.school===1||skill.time?'unleash':'palm'](p,i,skill,rank)}
+      if(i>=first){const rank=rankOf(p,i);return rank>0&&this[sects[p.school]?'sectSkill':p.school===1||skill.time?'unleash':'palm'](p,i,skill,rank)}
       const inReach=this.enemies.filter(m=>p.x>=270&&m.hp>0&&dist(m,p)<=reach(p,i)&&visible(p,m));
       const target=inReach.find(m=>m.id===p.focus)||nearest(p,inReach);
       const angle=target?Math.atan2(target.y-p.y,target.x-p.x):p.face===1?0:Math.PI;
@@ -504,7 +763,8 @@
       const s=stats(p);
       const spot=target||{x:p.x+Math.cos(angle)*90,y:p.y+Math.sin(angle)*90};
       this.event('cast',{id:p.id,x:p.x,y:p.y,i,angle,school:p.school,
-        ...(flame&&{form:p.form}),...((flame||p.school===5)&&{tx:spot.x,ty:spot.y}),...(lines.length>1&&{lines})});
+        ...(flame&&{form:p.form}),...((flame||p.school===5)&&{tx:spot.x,ty:spot.y}),...(lines.length>1&&{lines}),
+        ...(sects[p.school]&&{sect:sects[p.school].key,k:-1,tx:spot.x,ty:spot.y,reach:reach(p,i)})});
       if(flame&&i===2) {
         for(const ally of this.players)if(dist(ally,p)<=skill.reach)ally.blaze=6;
         if(p.level>=bloom.level) {
@@ -524,7 +784,7 @@
       for(const m of foes) {
         if(flame&&i===3&&!skill.area&&target!==m)continue;
         if(i===0&&target!==m) {
-          if(p.school!==1&&p.school!==4&&!flame)continue;
+          if(p.school!==1&&p.school!==4&&!flame&&!sects[p.school]?.arc)continue;
           const direction=Math.atan2(m.y-p.y,m.x-p.x);
           if(Math.cos(direction-angle)<.25)continue;
         }
@@ -544,6 +804,9 @@
         if(i===1&&m.kind!=='boss')stride(m,Math.cos(push)*22,Math.sin(push)*22);
         if(i===3)Object.assign(m,{sear:4,searBy:skill.sear,burn:4,burnNext:1,burnBy:p.id,burnHarm:Math.round(s.atk*.3)});
       }
+      // Hidden fragrance: a basic attack that hits may store a shadow.
+      const scent=i===0&&target&&foes.includes(target)&&knows(p,'chance');
+      if(scent&&this.random()<scent.skill.chance)this.charge(p,1);
       return true;
     }
     press(p,i) {
@@ -552,9 +815,11 @@
       if(p.level<skill.level)return this.event('locked',{level:skill.level},p.id);
       if(i>=first&&rankOf(p,i)<1)return this.event('unlearned',{},p.id);
       if(p.cd[i]>0)return;
+      if(skill.charged&&!(p.shade>0))return this.event('uncharged',{},p.id);
       if(p.mp<skill.mp)return this.event('mana',{},p.id);
       const focus=this.enemies[p.focus];
-      if(skill.power&&focus?.hp>0&&dist(p,focus)>reach(p,i))p.pending=i;
+      if((skill.power||skill.effigy)&&focus?.hp>0&&dist(p,focus)>reach(p,i))p.pending=i;
+      else if(skill.effigy&&!this.enemies.some(m=>p.x>=270&&m.hp>0&&dist(p,m)<=reach(p,i)&&visible(p,m)))this.event('aimless',{},p.id);
       // Pressed during a swing: cast as soon as the swing allows it.
       else if(p.attack>.18||p.chain)p.queued=i;
       else this.use(p,i);
@@ -585,7 +850,7 @@
         }
         case 'stop':stop(p);break;
         case 'school':
-          if(Number.isInteger(i)&&schools[i]&&p.x<270){p.school=i;p.queued=p.pending=p.chain=null;p.hosts=[];p.dragons=[]}
+          if(Number.isInteger(i)&&schools[i]&&p.x<270){if(i!==p.school)this.lapse(p);p.school=i;p.queued=p.pending=p.chain=null;p.hosts=[];p.dragons=[]}
           break;
         case 'form':
           if((i===0||i===1)&&p.school===3&&p.x<270)p.form=i;
@@ -647,7 +912,7 @@
           break;
         case 'rank':
           if(Number.isInteger(i)&&i>=0&&skillOf(p,i)?.level<=p.level&&p.points>0&&rankOf(p,i)<topRank(i)){
-            if(i<first)p.ranks[i]++;else if(i<den)p.heaven[i-first]++;else if(i<sworn)p.palms[i-den]++;else p.swords[i-sworn]++;
+            if(i<first)p.ranks[i]++;else if(i<den)p.heaven[i-first]++;else if(i<sworn)p.palms[i-den]++;else if(i<sworn+swords.length)p.swords[i-sworn]++;else p.arts[sects[p.school].key][i-sects[p.school].first]++;
             p.points--;
           }
           break;
@@ -662,10 +927,12 @@
             this.event('level',{id:p.id,level:p.level,x:p.x,y:p.y,points:gain});
           }
           if(a.what==='reset'){
-            p.points+=p.ranks.reduce((n,r)=>n+r-1,0)+[...p.heaven,...p.palms,...p.swords].reduce((n,r)=>n+r,0);
+            p.points+=p.ranks.reduce((n,r)=>n+r-1,0)+[...p.heaven,...p.palms,...p.swords,...Object.values(p.arts).flat()].reduce((n,r)=>n+r,0);
             p.ranks=[1,1,1,1];p.heaven=heaven.map(()=>0);p.palms=palms.map(()=>0);p.swords=swords.map(()=>0);
             // Forgotten skills leave their keys.
             const {1:_,5:__,...others}=p.binds;p.binds=others;
+            for(const [school,s] of Object.entries(sects)){p.arts[s.key]=s.skills.map(()=>0);delete p.binds[school]}
+            this.lapse(p);
           }
           break;
         case 'rename':p.name=clean(a.name,16)||p.name;break;
@@ -674,7 +941,15 @@
     playerStep(p) {
       // Dev mode may drop every skill's cooldown. The basic attack keeps its rhythm.
       p.cd=p.cd.map((t,i)=>p.eager&&i?0:Math.max(0,t-dt));
-      for(const k of ['attack','rest','hit','potionCD','elixirCD','recallCD','blaze','zeal','march','ward','mendCD'])p[k]=Math.max(0,p[k]-dt);
+      for(const k of ['attack','rest','hit','potionCD','elixirCD','recallCD','blaze','zeal','march','ward','mendCD','halo','veil','iceCD'])p[k]=Math.max(0,p[k]-dt);
+      if(p.effigy&&(p.effigy.left-=dt)<=.001)p.effigy=null;
+      // Buddha light heals once a second for as long as it lasts.
+      if(p.haloNext>0&&(p.haloNext-=dt)<=.001) {
+        const max=stats(p).hp;
+        p.hp=Math.min(max,p.hp+max*gift.haloMend(p.haloRank));
+        p.haloNext=p.halo>.001?1:0;
+      }
+      for(const a of p.acts)this.actStep(p,a);
       if(p.chain)this.chainStep(p);
       for(const h of p.hosts)this.hostStep(p,h);
       for(const d of p.dragons)this.dragonStep(p,d);
@@ -729,11 +1004,11 @@
       if(m.hp<=0) {
         m.respawn-=dt;
         if(m.respawn<=0)Object.assign(m,home,{hp:def.hp,aggro:null,cd:0,charge:0,hit:0,moving:false,
-          sear:0,burn:0,stun:0,dazed:0});
+          sear:0,burn:0,stun:0,dazed:0,venom:0,venomNext:0,slow:0,mark:0,markWalk:0,markWait:0,held:0,frozen:0});
         return;
       }
       m.hit=Math.max(0,m.hit-dt);m.cd-=dt;
-      for(const k of ['sear','stun','dazed'])if(m[k]>0)m[k]=Math.max(0,m[k]-dt);
+      for(const k of ['sear','stun','dazed','slow','held','frozen'])if(m[k]>0)m[k]=Math.max(0,m[k]-dt);
       if(m.burn>0) {
         m.burn=Math.max(0,m.burn-dt);m.burnNext-=dt;
         if(m.burnNext<=.001) {
@@ -743,9 +1018,32 @@
           if(m.hp<=0)return;
         }
       }
-      if(m.stun>0){m.charge=0;m.moving=false;return}
+      if(m.venom>0) {
+        m.venom=Math.max(0,m.venom-dt);m.venomNext-=dt;
+        if(m.venomNext<=.001) {
+          m.venomNext+=1;
+          const p=this.players.find(p=>p.id===m.venomBy);
+          if(p)this.hurt(p,m,m.venomHarm,false,'venom');
+          if(m.hp<=0)return;
+        }
+      }
+      // Bone-melting palm: the marked foe is hurt as it moves, however it was moved.
+      if(m.mark>0) {
+        m.mark=Math.max(0,m.mark-dt);m.markWait=Math.max(0,m.markWait-dt);
+        m.markWalk+=Math.hypot(m.x-m.markX,m.y-m.markY);m.markX=m.x;m.markY=m.y;
+        if(m.markWalk>=m.markStep&&m.markWait<=.001) {
+          m.markWalk=Math.min(m.markStep,m.markWalk-m.markStep);m.markWait=m.markEvery;
+          const p=this.players.find(p=>p.id===m.markBy);
+          if(p)this.hurt(p,m,m.markHarm,false,'mark');
+          if(m.hp<=0)return;
+        }
+      }
+      if(m.stun>0||m.held>0||m.frozen>0){m.charge=0;m.moving=false;return}
       const boss=m.kind==='boss';
-      const targets=this.players.filter(p=>p.x>=270&&dist(p,home)<177);
+      // The hidden cannot be seen or chosen, and a foe on their heels loses them.
+      const targets=this.players.filter(p=>p.x>=270&&!(p.veil>0)&&dist(p,home)<177);
+      if(m.aggro!=null&&this.players.some(p=>p.id===m.aggro&&p.veil>0))m.aggro=null;
+      const pace=def.speed*(m.slow>0?1-m.slowBy:1)*dt;
       const target=targets.find(p=>p.id===m.aggro)||nearest(m,targets);
       const x=m.x,y=m.y;
       if(m.charge>0) {
@@ -754,20 +1052,21 @@
           const radius=m.burst?74:boss?44:32;
           this.event('strike',{x,y,radius});
           for(const p of targets) {
-            if(dist(m,p)>radius||!visible(m,p))continue;
+            // Ice may have burst from an earlier wound and ended the blow.
+            if(m.hp<=0||dist(m,p)>radius||!visible(m,p))continue;
             this.wound(p,Math.max(2,Math.round(def.atk*(m.burst?2:1)-stats(p).def)),m);
           }
         }
       } else if(target && (dist(m,target)<(boss?120:66)||target.id===m.aggro) && visible(m,target)) {
         m.aggro=target.id;m.face=target.x>x?1:-1;
-        if(dist(m,target)>(boss?32:21))follow(m,target,def.speed*dt);
+        if(dist(m,target)>(boss?32:21))follow(m,target,pace);
         else if(m.cd<=0){
           m.burst=boss && (m.hits=(m.hits||0)+1)%3===0;
           m.charge=m.burst?1.05:.4;m.cd=m.burst?2.3:1.4;
         }
       } else {
         m.aggro=null;
-        if(dist(m,home)>1)follow(m,home,def.speed*dt);
+        if(dist(m,home)>1)follow(m,home,pace);
         if(this.tick%20===0)m.hp=Math.min(def.hp,m.hp+2);
       }
       m.moving=dist(m,{x,y})>.1;
@@ -779,5 +1078,5 @@
       if(this.lotuses.length)this.lotusStep();
     }
   }
-  Object.assign(VK,{Game,skills,schools,embers,forms,reaver,bloom,skillOf,heaven,palms,den,swords,sworn,army,ranAt,gift,cap,rankOf,topRank,castable,bindsOf,monsters,toughen,quests,newHero,save,refit,stats,gearValue,cost,sale,objective,need,nearest,dt});
+  Object.assign(VK,{Game,sects,sectOf,poison,skills,schools,embers,forms,reaver,bloom,skillOf,heaven,palms,den,swords,sworn,army,ranAt,gift,cap,rankOf,topRank,castable,bindsOf,monsters,toughen,quests,newHero,save,refit,stats,gearValue,cost,sale,objective,need,nearest,dt});
 })();

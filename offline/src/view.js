@@ -117,6 +117,15 @@
       return this.hits.find(t=>Math.abs(t.x-point.x)<20&&point.y<t.y+7&&point.y>t.y-t.h);
     }
     event(e) {
+      // A death ends what the hero's sect skills were showing.
+      if(e.type==='death')this.effects=this.effects.filter(o=>!(o.sect&&o.id===e.to));
+      // Every event of a later sect goes to that sect's own file, as an effect of its own.
+      if(e.sect) {
+        const duration=VK.sectArt[e.sect].duration(e);
+        if(e.type==='cast')this.headings.set(e.id,art.heading(e.angle));
+        if(duration>0)this.effects.push({...e,start:performance.now()/1000,duration});
+        return;
+      }
       // Who a slash of the giant spirit struck: its picture is already on the way.
       if(e.type==='slash') {
         const o=this.effects.findLast(o=>o.type==='cast'&&o.id===e.id&&o.i===e.i);
@@ -150,6 +159,11 @@
       for(const e of this.effects){
         const {x,y,type}=e;
         if(type==='cast'&&e.school===3&&e.i===1)continue;
+        if(e.sect) {
+          const paint=VK.sectArt[e.sect][below?'ground':'draw'];
+          if(paint){g.save();paint(g,t,e);g.restore()}
+          continue;
+        }
         if(e.sage){sword[below?'ground':'draw'](g,t,e);continue}
         if(e.royal){king[below?'ground':'draw'](g,t,e);continue}
         if(e.fist){if(below)dragon.ground(g,t,e);else if(!dragon.behind(e))dragon.draw(g,t,e);continue}
@@ -171,7 +185,7 @@
         if(type==='damage') {
           this.ui.globalAlpha=Math.min(1,(1-f)*3);
           this.label(x+Math.sin(e.start*3)*6,y-34-f*25,(e.player?'−':'')+e.amount+(e.crit?'!':''),
-            e.player?'#ff7561':e.crit?'#ffda4d':'#ffeed4',e.crit?23:17);
+            e.player?'#ff7561':{venom:'#a8e85a',mark:'#d2a4ff',echo:'#ffc27a'}[e.kind]||(e.crit?'#ffda4d':'#ffeed4'),e.crit?23:17);
           this.ui.globalAlpha=1;
           continue;
         }
@@ -300,10 +314,13 @@
       layer(28,()=>g.drawImage(this.rail.canvas,122,0));
       this.hits=[];
       const dest=objective(p,enemies);
+      // The later sects. Each may mark foes, dress heroes in its buffs and leave things standing.
+      const looks=Object.values(VK.sectArt);
+      const dress=(hook,...args)=>{for(const look of looks)if(look[hook]){g.save();look[hook](g,t,...args);g.restore()}};
       const drawUnit=(u,type,at,name,c,selected=false)=>{
         const {x,y}=at;
         const monster=!!u.kind,hero=type==='hero',boss=type==='boss';
-        const costume=u.school===5?'sage':u.school===4?'palm':u.school===3?'flame':u.school===1?'spear':u.school===2?'staff':type;
+        const costume=VK.sects[u.school]?.key||(u.school===5?'sage':u.school===4?'palm':u.school===3?'flame':u.school===1?'spear':u.school===2?'staff':type);
         const h=art.pose[costume][0];
         if(!onscreen(x,y))return;
         if(monster||u===dest||npcs.includes(u))this.hits.push({id:u.id,x,y,h:h+16});
@@ -328,14 +345,21 @@
           if(divine)aura.back(g,t,x,y,seed,divine);
           if(!monster)king.back(g,t,x,y,u);
           if(!monster)sword.shield(g,t,x,y,u,false);
+          if(!monster)dress('buffs',x,y,u,false);
           const coil=costume==='palm'&&u.hp>0&&this.effects.findLast(e=>e.fist&&e.i===VK.den+1&&e.id===u.id);
           if(coil)dragon.coil(g,t,x,y,coil,false);
           const echo=!cast&&costume==='sage'&&sword.mirrored(t,u,this.effects.findLast(e=>e.sage&&e.id===u.id&&e.i===VK.sworn+5));
-          art.figure(g,costume,u,t,x,y,echo||cast&&{angle:cast.angle,f:cast.flurry?.22+.54*((t-cast.start)/cast.flurry%1):clamp((t-cast.start)/.32,0,1)},this.headings.get(u.id),divine);
+          // A later sect poses its own hero, and may fade one who is hidden.
+          const look=VK.sectArt[costume],stance=look?.pose(t,u,this.effects.filter(e=>e.sect===costume&&e.id===u.id));
+          g.globalAlpha=monster?1:looks.reduce((a,o)=>a*(o.alpha?.(u)??1),1);
+          art.figure(g,costume,u,t,x,y,echo||stance||cast&&{angle:cast.angle,f:cast.flurry?.22+.54*((t-cast.start)/cast.flurry%1):clamp((t-cast.start)/.32,0,1)},stance?.way??this.headings.get(u.id),divine);
+          g.globalAlpha=1;
           if(divine)aura.front(g,t,x,y,seed,divine);
           if(coil)dragon.coil(g,t,x,y,coil,true);
           if(!monster)king.buffs(g,t,x,y,u);
           if(!monster)sword.shield(g,t,x,y,u,true);
+          if(!monster)dress('buffs',x,y,u,true);
+          else dress('foe',x,y,u,h,boss);
           if(u.burn>0)flame.burning(g,t,x,y,h,boss);
           if(u.stun>0)dragon.stunned(g,t,x,y,h,boss);
           // Only a hero who knows Võ Đang Cửu Dương stuns this way.
@@ -365,6 +389,9 @@
       for(const n of npcs)drawUnit(n,n.id,n,n.name[lang],n.id==='elder'?'#ffe379':'#7de8c3',p.focus===n.id);
       for(const m of enemies)if(m.hp>0)drawUnit(m,m.kind,track('m'+m.id,m),monsters[m.kind].name[lang],'#ffbe9e',p.focus===m.id);
       drawUnit(p,'hero',me,p.name,'#ffdf6d');
+      // Sect effects vanish with a new discipline; those that stay around the hero go along.
+      this.effects=this.effects.filter(e=>!(e.sect&&e.id===p.id&&e.school!==p.school));
+      for(const e of this.effects)if(e.sect&&e.follow&&e.id===p.id){e.x=me.x;e.y=me.y}
       // The giant spirit goes where its hero goes, and vanishes with them. Its lightning follows the foes.
       this.effects=this.effects.filter(e=>!(e.sage&&e.i===VK.sworn+5&&e.id===p.id)||p.hp>0&&p.school===5);
       for(const e of this.effects)if(e.sage&&e.i===VK.sworn+5) {
@@ -386,6 +413,8 @@
         for(const o of king.pillars(g,t,e))layer(o.y,o.draw);
       }
       for(const e of this.effects)if(e.sage)for(const o of sword.pieces(g,t,e))layer(o.y,o.draw);
+      for(const e of this.effects)if(e.sect)for(const o of VK.sectArt[e.sect].pieces?.(g,t,e)||[])layer(o.y,o.draw);
+      for(const look of looks)for(const o of look.things?.(g,t,p)||[])layer(o.y,o.draw);
       for(const e of this.effects)if(e.fist&&dragon.behind(e))layer(e.y-1,()=>dragon.draw(g,t,e));
       layers.sort((a,b)=>a.y-b.y).forEach(o=>o.draw());
       g.globalCompositeOperation='lighter';

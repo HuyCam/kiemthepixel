@@ -46,17 +46,19 @@ Default keys come from `layout` in `game.js`. Changing them changes the keys of 
 
 If a sheet changes size, update `regions`, both documents and any size in the tests.
 
+## Add a skill to a later sect
+
+1. Add it at the **end** of the sect's list in `sects` (`game.js`). Old `arts` lists are filled with zeros on load, so `refit` needs nothing. Nine icons is the limit (`icons.js` reads one digit; cell 8 is the basic attack).
+2. Passive numbers go in `gift`, returned as `{atk, hp, def, crit, cdr, span, venom}` through `gives`.
+3. In `offline/src/sects/<key>.js` add its `words` entry, its `lasts` time, its picture, and its icon in `<key>fx.png`.
+4. Add rule tests to `offline/test/sects.test.js`.
+
 ## Add a discipline
 
-1. Add an entry at the **end** of `schools` in `game.js`. `p.school` is saved by position.
-2. Add its skill list after `swords`, with its first id behind the last sword skill. Then extend every function that branches by school: `skillOf`, `rankOf`, `topRank`, `castable`, `layout`, `save`, `load`, `Game.add`, and the `rank` and `dev` commands.
-3. Add the hero sheet, its portrait as `face6` in `regions`, a `pose` height and a `lancers` entry in `atlas.js`.
-4. Extend the `costume` rule and the effect branches in `view.js`, and `skillIcon` in `icons.js`.
-5. In `web/client.js`, extend `weaponIcon`, `gearName`, the `clan` names and the `crown` calls in `arts`.
-6. Add a drawing file after `atlas.js` and before `view.js` in `web/main.js`.
-7. Extend the tests that loop over all disciplines.
-
-Searching for `school===5` and `school===4` finds most of these places.
+1. Add an entry at the **end** of `schools` and one in `sects` with a new block of ten ids. Ids, saves, ranks, keys and the panel follow from the table.
+2. Add `offline/src/sects/<key>.js` (copy the closest one), its two PNG files, and its imports in `web/main.js` and `web/sheets.js`.
+3. Add its sheet ids and key to the lists in `web/test/vite.test.js`.
+4. Extend the tests that loop over all disciplines.
 
 ## Add an enemy
 

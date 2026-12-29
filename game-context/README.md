@@ -14,7 +14,7 @@ Player instructions, exact sprite sizes and the full skill tables are in the [ma
 
 ## The game in one minute
 
-A single-player wuxia action RPG on a 2D canvas, in Vietnamese and English. The hero walks out of a village, fights foxes, brigands and the Oni King (Quỷ Vương), levels to 120, and learns one of six disciplines. It is plain JavaScript with no framework. Vite serves and bundles it. All drawing is Canvas 2D; panels are HTML.
+A single-player wuxia action RPG on a 2D canvas, in Vietnamese and English. The hero walks out of a village, fights foxes, brigands and the Oni King (Quỷ Vương), levels to 120, and learns one of eleven disciplines. It is plain JavaScript with no framework. Vite serves and bundles it. All drawing is Canvas 2D; panels are HTML.
 
 ## There are two editions
 
@@ -24,7 +24,7 @@ This is the easiest mistake to make.
 | --- | --- | --- |
 | Code | `offline/src/` + `web/` | `src/` + root `index.html`, `style.css`, `server.js` |
 | Run | `npm start` (8080), `npm run dev` (8081) | Open `index.html`, or `npm run start:classic` (8080) |
-| Disciplines | 6 | 3 (sword, spear, staff) |
+| Disciplines | 11 | 3 (sword, spear, staff) |
 | Art | Sprite sheets in `offline/assets/` | Drawn in code |
 | Tests | `offline/test/`, `web/test/` | `test/` |
 
@@ -34,10 +34,10 @@ This is the easiest mistake to make.
 
 | To change | Go to |
 | --- | --- |
-| Damage, range, cooldown, mana, level, top rank | `skills`, `embers`, `forms`, `heaven`, `palms`, `swords` at the top of `offline/src/game.js` |
+| Damage, range, cooldown, mana, level, top rank | `skills`, `embers`, `forms`, `heaven`, `palms`, `swords`, `sects` at the top of `offline/src/game.js` |
 | What each rank of a passive or buff gives | `gift` in `offline/src/game.js` |
-| Who a skill hits, and when | `use`, `unleash`, `palm`, `dragonStep`, `chainStep`, `hostStep` in `offline/src/game.js` |
-| How a skill looks | `king.js`, `dragon.js`, `sword.js`, `flame.js`, `aura.js` in `offline/src/`, and `view.js` for the flame spear's Q and R |
+| Who a skill hits, and when | `use`, `unleash`, `palm`, `dragonStep`, `chainStep`, `hostStep`, `sectSkill`, `actStep` in `offline/src/game.js` |
+| How a skill looks | `king.js`, `dragon.js`, `sword.js`, `flame.js`, `aura.js` in `offline/src/`, and `view.js` for the flame spear's Q and R. The five later sects: one file each in `offline/src/sects/` |
 | Hero animation, facing, foot position | `lancers`, `figure`, `heading` in `offline/src/atlas.js` |
 | Skill description text | `deeds`, `lore`, `verses` in `web/client.js` |
 | Skill panel, bag, shop, settings, keys | `web/client.js` |

@@ -16,6 +16,11 @@ A discipline is `p.school`, the index in `schools`.
 | 3 | Thương Thiên Nhẫn (Flame Spear) | `flame`: `ember.png` | `embers`, `forms` | `view.js`, `flame.js`, `aura.js` | `f` |
 | 4 | Cái Bang Chưởng Pháp (Beggars' Sect Palms) | `palm`: `palm.png` | `palms` | `dragon.js` | `p` |
 | 5 | Võ Đang (Wudang) | `sage`: `sage.png` | `swords` | `sword.js` | `w` |
+| 6 | Thiếu Lâm (Shaolin) | `monk`: `monk.png` | `sects[6]` | `sects/monk.js` | `a:monk:` |
+| 7 | Đoàn Thị (Dali Duan) | `duke`: `duke.png` | `sects[7]` | `sects/duke.js` | `a:duke:` |
+| 8 | Nga Mi (Emei) | `lotus`: `lotus.png` | `sects[8]` | `sects/lotus.js` | `a:lotus:` |
+| 9 | Ngũ Độc (Five Poisons) | `venom`: `venom.png` | `sects[9]` | `sects/venom.js` | `a:venom:` |
+| 10 | Thúy Yên (Emerald Smoke) | `frost`: `frost.png` | `sects[10]` | `sects/frost.js` | `a:frost:` |
 
 ## Ids
 
@@ -27,6 +32,9 @@ Every skill has one global id. Cooldowns (`p.cd`), key layouts (`binds`) and eve
 | 4–10 | `heaven`, from `first` = 4 | `p.heaven` |
 | 11–18 | `palms`, from `VK.den` = 11 | `p.palms` |
 | 19–24 | `swords`, from `VK.sworn` = 19 | `p.swords` |
+| 40–49, 50–59, 60–69, 70–79, 80–89 | One block of ten for each later sect, from `sects[school].first` | `p.arts[key]` |
+
+Ids 25–39 are free, so the older lists can grow. A later sect's list can grow to ten without moving another.
 
 Write `VK.den + k` and `VK.sworn + k`, not the plain number. Some code for the heavenly spear does use plain ids (`e.i === 10`, `e.i - 4`).
 
@@ -61,7 +69,9 @@ The fields of a skill decide what it is:
 | `dragonStep`, otherwise | `p.dragons` | A dragon that coils for `wind` seconds, then flies down a `lane` at `pace` |
 | `lotusStep` | `game.lotuses` | The flame lotus: stores damage, then explodes |
 
-Death and a change of discipline clear `chain`, `hosts` and `dragons`.
+| `actStep` | `p.acts` | The later sects: `delay`, `every`, `hits`, and by shape `beam`, `area`, `cone`, `pace` or all round |
+
+Death and a change of discipline clear `chain`, `hosts` and `dragons`, and for the later sects `acts`, `effigy` and stored shadows (`lapse`).
 
 ## Shared skills: Kiếm and Trượng
 
@@ -126,6 +136,24 @@ Only the basic attack starts on a key. The other three keys are empty (`null`).
 | 5 | 24 | Nhân Kiếm Hợp Nhất | Active | `dragonStep`, `sweep`; sends `slash` | `spirit`, `crescent`, `thunder`, `mirrored` |
 
 Nhân Kiếm Hợp Nhất was added last, so its place in the list differs from its level. Panels sort by level, but ids do not. `mirrored` gives the hero his own strike pose for each slash. The spirit follows the hero, and `view.js` moves the lightning with the foes.
+
+## The five later sects: `sects`
+
+One table in `game.js`, keyed by school: `key`, `first`, `keys` (the default layout; `null` is empty, and these schools may leave any key empty), `arc` and `def` for the basic attack, and `skills`. The table in the [main README](../README.md#original-edition) gives each skill. The kind of a skill follows its fields: `power` or `effigy` is used, `time` is a buff, `gives` is a passive returning numbers from `gift`, and `chance` (Ám Hương) and `shatter` (Băng Tâm Ngọc Lăng) are read with `knows`.
+
+| What | Where |
+| --- | --- |
+| Cast, buffs, effigy | `sectSkill` |
+| Delayed and repeated blows | `actStep` |
+| Poison, mark, stun, push, slow | `afflict`, then `enemyStep` |
+| Echo from the effigy | `hurt` (never echoes an echo) |
+| Stored shadows | `charge` |
+| Ice burst | `shatter`, from `wound` |
+| Hidden heroes | `enemyStep` leaves them out of its targets |
+
+Foe states (`venom`, `slow`, `mark`, `held`, `frozen`) are cleared on respawn in `enemyStep`. Poison, like burn, keeps ticking after its hero goes home.
+
+Their pictures live in `offline/src/sects/`, one file each, registered with `VK.addSect`. The top of that folder's `registry.js` and any sect file show the fields.
 
 ## What a drawing file offers
 
