@@ -281,7 +281,7 @@
         } else if(type==='strike'||type==='walk'){
           ring(g,0,0,5+(e.radius||10)*f,3+(e.radius||10)*f*.78,type==='strike'?'#ff643b':'#ffec94',2);
         } else {
-          const c=type==='heal'?'#55ffc5':'#ffdb69';
+          const c=type!=='heal'?'#ffdb69':e.mana?'#6fb4ff':'#55ffc5';
           glow(0,-18,36,c+'a0');ring(g,0,0,28*f,15*f,c,2);
           for(let j=0;j<18;j++)box(24*Math.sin(j*13),-f*(20+(j*23)%56),1,6,c);
         }

@@ -4,7 +4,7 @@
   const {surface,pen,icon,skillIcon,stats,skillOf,bindsOf,cap,schools,need,zone,quests}=VK;
   const cache=new Map();
   const ivory='#fff0cd',gold='#ffda80',brass='#be9456',shade='#100c0b';
-  const slots=['s0','s1','s2','s3','potion','auto'];
+  const slots=['s0','s1','s2','s3','potion','elixir','auto'];
   const commands=['bag','skills','home','options'];
   const coords=(v,max)=>Math.round((v+max)/8);
   function layout(w,h) {
@@ -13,9 +13,9 @@
     const pos={
       hero:[14,14,260,121],journal:[14,145,245,78],
       location:[center-109,14,218,54],mini:[w-170,h-193,156,179],
-      log:[14,h-93,Math.min(center-211,305),79]
+      log:[14,h-93,Math.min(center-239,305),79]
     };
-    slots.forEach((key,i)=>pos[key]=[center-166+i*55+(i>3?8:0),h-75,49,49]);
+    slots.forEach((key,i)=>pos[key]=[center-194+i*55+(i>3?8:0),h-75,49,49]);
     commands.forEach((key,i)=>pos[key]=[w-237+i*55,23,50,54]);
     return pos;
   }
@@ -125,10 +125,10 @@
         smallTag(x+32,y-2,19,id==='skills'?'+'+p.points:String(p.bag.length));
       if(id==='home'&&p.recallCD>0)smallTag(x+27,y-2,21,Math.ceil(p.recallCD));
     });
-    [x,y]=pos.s0;plaque(x-13,y-11,358,72);
+    [x,y]=pos.s0;plaque(x-13,y-11,413,72);
     slots.forEach((id,i)=>{
       const [x,y,a,b]=pos[id],isSkill=i<4,bound=bindsOf(p)[i],empty=isSkill&&bound===null,locked=isSkill&&!empty&&p.level<skillOf(p,bound).level;
-      const cd=empty?0:isSkill?p.cd[bound]:i===4?p.potionCD:0;
+      const cd=empty?0:isSkill?p.cd[bound]:i===4?p.potionCD:i===5?p.elixirCD:0;
       trim(x-1,y-1,a+2,a+2,['#6c4b29','#211912']);
       if(empty)box(x,y,a,b,'#0b0a0bd0');
       else badge(isSkill?skillIcon(p,bound):id,x,y,a);
@@ -136,9 +136,10 @@
         box(x,y,a,b,locked?'#0b0a0be0':'#0c070599');
         label(locked?'Lv.'+skillOf(p,bound).level:cd.toFixed(1),x+a/2,y+29,12,locked?'#c1a991':ivory,'center');
       }
-      smallTag(x-1,y-2,17,['1','Q','E','R','H','Z'][i]);
+      smallTag(x-1,y-2,17,['1','Q','E','R','H','G','Z'][i]);
       if(i===4)smallTag(x+28,y+33,22,p.potions,ivory);
-      if(i===5){
+      if(i===5)smallTag(x+28,y+33,22,p.elixirs,ivory);
+      if(i===6){
         const active=p.auto||p.seeking;
         smallTag(x+11,y+33,38,active?(lang?'ON':'BẬT'):'Auto',active?'#a0ffe2':ivory);
         if(active)trim(x-1,y-1,a+2,b+2,['#95ffd1']);

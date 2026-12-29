@@ -125,7 +125,7 @@ h2{font-size:22px;color:var(--gold);margin:0}
  #commands img{height:85%}
 }
 @media(max-width:610px){
- :root{--slot:min(14vw,52px);--gap:10px}
+ :root{--slot:min(12vw,52px);--gap:10px}
  #hero{width:min(63vw,225px)}
  #location{top:132px;right:6px;left:auto;transform:none;padding:3px 8px}#zone{font-size:14px}
  #zone:after,#zone:before{display:none}#safety{font-size:10px}

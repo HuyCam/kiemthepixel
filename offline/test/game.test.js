@@ -208,6 +208,20 @@ test('free points, levels and resets work only in dev mode',()=>{
   assert.equal(Game.prototype.cheats,undefined);assert.equal(save(p).level,120);
 });
 
+test('mana potions are bought, used and saved apart from healing potions',()=>{
+  const {game,p,send,advance}=setup();
+  assert.equal(p.elixirs,0);assert.ok(!('elixirs' in save(p)));
+  p.mp=1;send('elixir');assert.ok(p.mp<2);send('buy',{i:1});assert.equal(p.coins,60);
+  Object.assign(p,{x:-146,y:24});send('buy',{i:1});send('buy',{i:1});send('buy',{i:0});
+  assert.equal(p.elixirs,2);assert.equal(p.potions,6);assert.equal(p.coins,24);
+  assert.equal(game.add('copy',JSON.parse(JSON.stringify(save(p)))).elixirs,2);
+  for(const bad of [-1,1.5,'9',null])assert.equal(game.add('x',{...save(p),elixirs:bad}).elixirs,0);
+  assert.equal(save(game.add('y',{...save(p),elixirs:-1})).coins,24);
+  p.mp=1;send('elixir');assert.equal(p.mp,1+Math.round(stats(p).mp*.55));assert.equal(p.elixirs,1);
+  p.mp=1;send('elixir');assert.equal(p.elixirs,1);advance(81);send('elixir');assert.equal(p.elixirs,0);
+  p.elixirs=1;p.elixirCD=0;p.mp=stats(p).mp;send('elixir');assert.equal(p.elixirs,1);
+});
+
 test('every discipline can finish a campaign using quest tracking',()=>{
   for(const i of [0,1,2,3]){
     const {p,send,game}=setup(225);

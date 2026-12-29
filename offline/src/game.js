@@ -107,6 +107,7 @@
     const kept=JSON.parse(JSON.stringify(Object.fromEntries(Object.keys(newHero()).map(k=>[k,p[k]]))));
     // Only written when changed, so saves made before this choice existed stay valid.
     if(p.form===1)kept.form=1;
+    if(p.elixirs>0)kept.elixirs=p.elixirs;
     if(p.heaven?.some(r=>r>0))kept.heaven=[...p.heaven];
     const binds=Object.entries(p.binds||{}).filter(([s,b])=>layout(Number(s)).some((id,i)=>id!==b[i]));
     if(binds.length)kept.binds=Object.fromEntries(binds.map(([s,b])=>[s,[...b]]));
@@ -149,7 +150,8 @@
       || !Number.isInteger(data.quest)||!quests[data.quest]||!Number.isInteger(data.level)||data.level<1||data.level>cap)
       return p;
     // A damaged skill list or key layout is dropped without losing the hero.
-    const {heaven:ranks,binds,...rest}=data;
+    const {heaven:ranks,binds,elixirs,...rest}=data;
+    if(Number.isInteger(elixirs)&&elixirs>0)rest.elixirs=elixirs;
     if(Array.isArray(ranks)&&ranks.length===heaven.length&&
       ranks.every((r,k)=>Number.isInteger(r)&&r>=0&&r<=heaven[k].max&&(!r||heaven[k].level<=data.level)))rest.heaven=ranks;
     if(binds&&typeof binds==='object')rest.binds=Object.fromEntries(Object.entries(binds).filter(([s,b])=>
@@ -203,8 +205,8 @@
       this.tick=0;
     }
     add(id,data) {
-      const p=Object.assign({form:0,heaven:heaven.map(()=>0),binds:{}},load(data),{id,blaze:0,queued:null,face:1,cd:Array(first+heaven.length).fill(0),
-        zeal:0,zealRank:0,march:0,marchRank:0,mendCD:0,chain:null,hosts:[],eager:false,potionCD:0,recallCD:0,hit:0,attack:0,rest:0});
+      const p=Object.assign({form:0,elixirs:0,heaven:heaven.map(()=>0),binds:{}},load(data),{id,blaze:0,queued:null,face:1,cd:Array(first+heaven.length).fill(0),
+        zeal:0,zealRank:0,march:0,marchRank:0,mendCD:0,chain:null,hosts:[],eager:false,potionCD:0,elixirCD:0,recallCD:0,hit:0,attack:0,rest:0});
       stop(p);
       this.players.push(p);
       return p;
@@ -479,11 +481,23 @@
             this.event('heal',{x:p.x,y:p.y});
           }
           break;
+        // A mana potion: its own supply and its own cooldown.
+        case 'elixir': {
+          const max=stats(p).mp;
+          if(p.elixirs>0&&p.elixirCD<=0&&p.mp<max) {
+            p.elixirs--;p.elixirCD=4;p.mp=Math.min(max,p.mp+Math.round(max*.55));
+            this.event('heal',{x:p.x,y:p.y,mana:true});
+          }
+          break;
+        }
         case 'home':
           if(p.recallCD<=0){stop(p);p.x=0;p.y=0;p.recallCD=15;this.event('heal',{x:0,y:0})}
           break;
         case 'buy':
-          if(near('herbalist')&&p.coins>=12){p.potions++;p.coins-=12;this.event('buy',{},p.id)}
+          if(near('herbalist')&&p.coins>=12) {
+            const kind=i===1?'elixirs':'potions';
+            p[kind]++;p.coins-=12;this.event('buy',{kind},p.id);
+          }
           break;
         case 'forge':
           if(Number.isInteger(i)&&p.gear[i]&&near('smith')&&p.gear[i].plus<5&&p.coins>=cost(p.gear[i])) {
@@ -536,7 +550,7 @@
     playerStep(p) {
       // Dev mode may drop every skill's cooldown. The basic attack keeps its rhythm.
       p.cd=p.cd.map((t,i)=>p.eager&&i?0:Math.max(0,t-dt));
-      for(const k of ['attack','rest','hit','potionCD','recallCD','blaze','zeal','march','mendCD'])p[k]=Math.max(0,p[k]-dt);
+      for(const k of ['attack','rest','hit','potionCD','elixirCD','recallCD','blaze','zeal','march','mendCD'])p[k]=Math.max(0,p[k]-dt);
       if(p.chain)this.chainStep(p);
       for(const h of p.hosts)this.hostStep(p,h);
       if(p.queued!==null&&p.attack<=.18&&!p.chain){const i=p.queued;p.queued=null;this.use(p,i)}
@@ -566,6 +580,7 @@
         } else if(t && t.kind && t.hp>0 && p.x>=270 && dist(p,t)<range && visible(p,t)) {
           p.route=[];
           if((p.auto||p.seeking)&&p.hp<s.hp*.48)this.command(p,{type:'potion'});
+          if((p.auto||p.seeking)&&p.mp<s.mp*.25)this.command(p,{type:'elixir'});
           // The skill on key 1 leads every attack. Training uses all four keys, R first,
           // and renews a buff only when it is about to end.
           const binds=bindsOf(p),spent=i=>i!==null&&(!skillOf(p,i).time||p[i===first?'zeal':'march']<1);

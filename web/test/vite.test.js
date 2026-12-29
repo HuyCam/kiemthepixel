@@ -24,7 +24,7 @@ async function start(t) {
 test('Vite serves the illustrated client, every sprite sheet and co-op',{timeout:20000},async t=>{
   const base=await start(t);
   assert.match(await (await fetch(base)).text(),/main\.js/);
-  for(const id of ['cast','places','garden','moves','extras','general','ember','fire','aura','demon','skyspear','heaven','army']){
+  for(const id of ['cast','places','garden','moves','extras','general','ember','fire','aura','demon','skyspear','heaven','army','guard']){
     const file=path.join(root,'offline/assets',id+'.png');
     const res=await fetch(base+'/@fs'+file);
     assert.equal(res.status,200);

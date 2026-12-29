@@ -1,5 +1,5 @@
 // Effects of the heavenly spear: gold blades of light and heaven's lightning. The war
-// cry and the star streak are PixelLab art in assets/heaven.png.
+// cry and the star streak are PixelLab art in assets/heaven.png, the dragon ring and the bell in guard.png.
 (() => {
   const {pen,rng,aura,art}=VK;
   const tau=2*Math.PI,pale='#fffbe0',gold='#ffd84f',amber='#d98a1c',deep='#7a3b10',sky='#9fd4ff';
@@ -33,10 +33,10 @@
       for(const a of [t*5,t*5+Math.PI]){g.moveTo(0,0);for(let i=0;i<5;i++)g.lineTo(Math.cos(a+i*.35)*120,Math.sin(a+i*.35)*70)}
       g.clip();art.stamp(g,'heaven',216,240,216,136,107.5,67,0,0);
     } else if(k===5) {
-      const r=78*open;
-      glow(e.x,e.y,r*1.25,'#5ea8ff70');
-      band(g,e.x,e.y,r,r*.62,deep,5);band(g,e.x,e.y,r,r*.62,sky,3);
-      band(g,e.x,e.y,r*.84,r*.52,'#4a7fd8',3,8,t*1.4);band(g,e.x,e.y,r*.6,r*.37,sky,1.5,4,-t*2);
+      // A dragon circles the ring; light runs down its body from head to tail.
+      const n=Math.floor(age*10)%8;
+      glow(e.x,e.y,98*open,'#5ea8ff50');g.translate(e.x,e.y);g.scale(open,open);
+      art.stamp(g,'guard',n%4*200,Math.floor(n/4)*134,200,134,99,70,0,0);
     } else if(k===6) {
       glow(e.x,e.y,120*open,'#ffb52e60');
     } else if(k===4) {
@@ -75,7 +75,6 @@
         const a=i*tau/18+t,q=(age*.9+(i*7%18)/18)%1;
         box(x+Math.cos(a)*78*(1-q*.3),e.y+Math.sin(a)*48*(1-q*.3)-q*58,2,5,i%3?sky:pale);
       }
-      band(g,x,y-6,30+4*Math.sin(t*9),38,sky,2);band(g,x,y-6,27,35,pale,1,3,t*3);
     }
     g.restore();
   }
@@ -134,11 +133,22 @@
     art.stamp(g,'heaven',224,376,96,112,48,104,x,y+2,Math.floor(t*1.5)%2);
     sparks(g,t,x,y,32,30,power*.9);g.restore();
   }
+  // A bell of light drops over everyone the march protects, then stays as a faint shell
+  // that flares up when a blow lands on it.
+  function bell(g,t,x,y,u) {
+    const age=Math.max(0,VK.heaven[5].time-u.march),fall=70*(1-Math.min(1,age/.22))**2;
+    const bright=Math.max(0,1-Math.max(0,age-.9)/.5),struck=u.hit>0?.35:0;
+    const power=Math.min(1,age*7,u.march*2)*Math.min(1,.3+.7*bright+struck);
+    g.save();g.globalAlpha=power;art.stamp(g,'guard',800,0,112,144,56,134,x,y+6-fall);
+    // A gleam slides down it.
+    const at=Math.floor(t*90)%260,h=Math.min(14,144-at);
+    if(h>0){g.globalAlpha=Math.min(1,power*1.6);art.stamp(g,'guard',800,at,112,h,56,134-at,x,y+6-fall)}
+    g.restore();
+  }
   // Passing effects on a hero's own feet and shoulders.
   function buffs(g,t,x,y,u) {
-    const {box}=pen(g);
     if(u.zeal>0){g.save();sparks(g,t,x,y,128,44,zeal(u));g.restore()}
-    if(u.march>0)band(g,x,y,17,7,sky,2,4,t*3);
+    if(u.march>0&&u.hp>0)bell(g,t,x,y,u);
   }
   VK.king={ground,draw,spirit,pillars,host,back,buffs,lasts};
 })();

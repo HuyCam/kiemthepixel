@@ -90,6 +90,7 @@ Thương Thiên Nhẫn uses `offline/assets/ember.png`, at the same pixel scale 
 | R spear | Liệt Hỏa Phần Tâm only. `offline/assets/skyspear.png`, 1280×352 px: 13 spear frames of 64×224 (1 falling, 7 with the dragon uncoiling, 5 burning away) and 8 blast frames of 160×128 at y 224. `offline/src/view.js` times them over 1.6 s and adds the E aura's fire and the Q flames |
 | Heavenly spear | `offline/assets/heaven.png`, 1152×488 px. Thiên Vương Chiến Ý: 9 spirit frames of 128×160 at y 0, the ring of eight trigrams dim and lit (216×136 each) at y 240, and at y 376 a 32×96 light pillar, then back sparks, front sparks and wisps of 96×112. Truy Tinh Trục Nguyệt: the 160×80 star streak at y 160, pointing right. `offline/src/king.js` places them, scrolls the sparks and draws the other Thương Thiên Vương effects in code |
 | Golden army | Thiên Binh Vạn Mã only. `offline/assets/army.png`, 1152×192 px: 8 gallop frames of 144×112, then 8 run frames of 96×80 at y 112, both facing right and flipped for left. `army` in `offline/src/game.js` holds the formation that both the rules and `offline/src/king.js` use |
+| Dragon ring and bell | Hoành Hành Vô Kỵ only. `offline/assets/guard.png`, 912×268 px: 8 frames of 200×134 of a dragon circling a ring, in two rows of four, then the 112×144 see-through bell at x 800. `offline/src/king.js` drops the bell over every protected hero and keeps it faint for the 8 s |
 | Q fire | `offline/assets/fire.png`, 832×64 px: one row of 13 frames of 64×64, base of the flame at x 31, y 53. Frames 0–6 burst up, 7–12 die down. `wave` in `offline/src/view.js` places the flames: two widening rows, or five fanned lines at rank 5 |
 
 There is no walking animation. All heroes run at 168 world units per second.
@@ -196,6 +197,7 @@ The host binds to loopback by default. To play on a trusted home network, bind t
 | 1 or Space | Basic attack, or the skill you put on 1 |
 | Q / E / R | Piercing wave, Lotus, Dragon call, or whatever you put there |
 | H | Use a healing potion |
+| G | Use a mana potion. A Liên in the village sells both kinds for 12 silver each |
 | Z | Toggle auto-training or stop guided combat |
 | B / C | Inspect stats, equip or sell gear |
 | K | Change discipline in town, spend skill points and choose the key of each skill |

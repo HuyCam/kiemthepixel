@@ -11,4 +11,5 @@ import demon from '../offline/assets/demon.png';
 import skyspear from '../offline/assets/skyspear.png';
 import heaven from '../offline/assets/heaven.png';
 import army from '../offline/assets/army.png';
-VK.sheets={cast,places,garden,moves,extras,general,ember,fire,aura,demon,skyspear,heaven,army};
+import guard from '../offline/assets/guard.png';
+VK.sheets={cast,places,garden,moves,extras,general,ember,fire,aura,demon,skyspear,heaven,army,guard};

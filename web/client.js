@@ -95,7 +95,7 @@
       case 'locked':toast(say('Mở ở cấp ','Unlocks at level ')+e.level);break;
       case 'mana':toast(say('Không đủ nội lực','Not enough energy'));break;
       case 'forge':toast(say('Cường hóa thành công','Gear refined'));break;
-      case 'buy':toast(say('Đã mua thuốc','Potion purchased'));break;
+      case 'buy':toast(e.kind==='elixirs'?say('Đã mua bình nội lực','Mana potion purchased'):say('Đã mua bình sinh lực','Healing potion purchased'));break;
     }
   }
   function send(type,info={}) {
@@ -164,7 +164,8 @@
     const auto=me.auto||me.seeking;
     $('#auto').classList.toggle('on',auto);
     text('#auto b',auto?say('Bật','ON'):'Auto');
-    text('#potion b',me.potions);
+    text('#potion b',me.potions);text('#elixir b',me.elixirs);
+    $('#elixir em').hidden=me.elixirCD<=0;text('#elixir em',Math.ceil(me.elixirCD));
     $('#potion em').hidden=me.potionCD<=0;text('#potion em',Math.ceil(me.potionCD));
     text('#bag b',me.bag.length||'');text('#skills b',me.points?'+'+me.points:'');
     if(regions)VK.hud($('#trim').getContext('2d'),regions,me,{
@@ -179,7 +180,7 @@
     const slot=(id,key,title,nav=false)=>'<button class="slot" id="'+id+'" data-do="'+id+'" title="'+escape(title+'  ['+key+']')+'" aria-label="'+escape(title)+'">'+icon(id)+
       (nav?'<small>'+title+'</small>':'<kbd>'+key+'</kbd><em hidden></em>')+'<b></b></button>';
     $('#actions').innerHTML=skills.map((s,i)=>slot('s'+i,['1','Q','E','R'][i],s.name[lang]+' • '+s.mp+' MP')).join('')+
-      slot('potion','H',say('Hồi 55% sinh lực','Restore 55% health'))+slot('auto','Z',say('Tự luyện công','Auto-train'));
+      slot('potion','H',say('Hồi 55% sinh lực','Restore 55% health'))+slot('elixir','G',say('Hồi 55% nội lực','Restore 55% mana'))+slot('auto','Z',say('Tự luyện công','Auto-train'));
     $('#commands').innerHTML=slot('bag','B',say('Túi đồ','Bag'),true)+slot('skills','K',say('Võ học','Skills'),true)+
       slot('home','T',say('Hồi thành','Return'),true)+slot('options','Esc',say('Cài đặt','Menu'),true);
     attachHUD();
@@ -290,7 +291,7 @@
     if(id!==screen)$('#body').scrollTop=0;
     screen=id;
     const s=stats(me);
-    const basic='<p>'+escape(me.name)+' · Lv. '+me.level+'　'+money(me.coins)+'　'+icon('potion')+' × '+me.potions+'</p>';
+    const basic='<p>'+escape(me.name)+' · Lv. '+me.level+'　'+money(me.coins)+'　'+icon('potion')+' × '+me.potions+'　'+icon('elixir')+' × '+me.elixirs+'</p>';
     const current=me.gear.map((it,i)=>equipment(it,i,'current')).join('');
 
     switch(id) {
@@ -316,7 +317,9 @@
           html=(lastNpc.before===2?'<p>'+say('Vũ khí của ngươi đã được tôi bằng Hàn Thiết. Dẹp bọn Hắc Y ở phía đông đi!','I tempered your weapon with cold iron. Drive out the brigands to the east!')+'</p>':'')+
             '<p>'+say('Cường hóa trang bị','Refine equipped gear')+' · '+money(me.coins)+'</p>'+me.gear.map((it,i)=>equipment(it,i,'forge')).join('');
         } else {
-          html=basic+'<p>'+say('Một bình thuốc hồi 55% sinh lực.','Each potion restores 55% of your health.')+'</p>'+action('buy',say('Mua 1 bình ','Buy potion ')+money(12),true,me.coins<12);
+          html=basic+'<p>'+say('Bình đỏ hồi 55% sinh lực (phím H). Bình xanh hồi 55% nội lực (phím G).','Red potions restore 55% health (H). Blue potions restore 55% mana (G).')+'</p>'+
+            [['potion',say('Bình sinh lực','Healing potion')],['elixir',say('Bình nội lực','Mana potion')]].map(([pic,name],k)=>
+              '<div class="row">'+icon(pic)+'<span><b>'+name+'</b></span>'+action('buy:'+k,say('Mua ','Buy ')+money(12),true,me.coins<12)+'</div>').join('');
         }
         show(n.name[lang],html+'<div class="buttons">'+action('guide',tasks[me.quest][lang]+' →',true)+action('close',say('Tạm biệt','Leave'))+'</div>');
         break;
@@ -334,7 +337,7 @@
           action('zoom',say('Thu phóng','Zoom')+' '+Math.round(view.zoom*100)+'%')+'</div>'+
           '<div class="buttons">'+action('history',say('Nhật ký','Journal'))+action('map',say('Bản đồ','Map'))+action('party',say('Tổ đội','Co-op'),true)+(party?'':action('backup',say('Xuất tiến trình','Export save'))+action('restore',say('Nhập tiến trình','Import save')))+'</div>'+
           '<h3>'+say('Điều khiển','Controls')+'</h3><p>'+say('Chạm đất để đi, chạm người để trò chuyện hoặc đánh. Chạm nhiệm vụ để tự tìm đường. Vòng đỏ báo đòn đánh sắp tới.','Tap to move, talk or attack. Tap the quest to follow it. Step outside red circles before enemies strike.')+'</p>'+
-          '<small>WASD / ↑ ↓ ← → · '+say('Chạy','Run')+'　 F · '+say('Tương tác','Interact')+'<br>1 / Q / E / R · '+say('Chiêu thức','Skills')+'　 H · '+say('Thuốc','Potion')+'<br>J · '+say('Nhiệm vụ','Quest')+'　 Z · Auto　 T · '+say('Về làng','Home')+
+          '<small>WASD / ↑ ↓ ← → · '+say('Chạy','Run')+'　 F · '+say('Tương tác','Interact')+'<br>1 / Q / E / R · '+say('Chiêu thức','Skills')+'　 H · '+say('Bình sinh lực','Healing potion')+'　 G · '+say('Bình nội lực','Mana potion')+'<br>J · '+say('Nhiệm vụ','Quest')+'　 Z · Auto　 T · '+say('Về làng','Home')+
           '<br>B · '+say('Túi đồ','Bag')+'　 K · '+say('Võ học','Skills')+'　 M · '+say('Bản đồ','Map')+'</small><h3>'+
           (party?say('Đang chơi tổ đội • Không tạm dừng','Co-op • Live world'):warned?say('Lưu trữ không khả dụng','Storage unavailable'):say('Chơi đơn • Tự lưu trên trình duyệt','Solo • Autosaves in this browser'))+'</h3>');
         break;
@@ -440,9 +443,14 @@
         else send('home');
         break;
       case 'potion':
-        if(!me.potions)toast(say('Hết thuốc • Gặp A Liên','No potions • Visit Liên'));
+        if(!me.potions)toast(say('Hết bình sinh lực • Gặp A Liên','No healing potions • Visit Liên'));
         else if(me.hp>=stats(me).hp)toast(say('Sinh lực đã đầy','Health is full'));
         else send('potion');
+        break;
+      case 'elixir':
+        if(!me.elixirs)toast(say('Hết bình nội lực • Gặp A Liên','No mana potions • Visit Liên'));
+        else if(me.mp>=stats(me).mp)toast(say('Nội lực đã đầy','Mana is full'));
+        else send('elixir');
         break;
       case 'auto':
         send(me.seeking?'stop':'auto');break;
@@ -495,7 +503,7 @@
   }
   function release() {if(keys.size){keys.clear();direction()}}
   const moves=['w','a','s','d','arrowup','arrowleft','arrowdown','arrowright'];
-  const shortcuts={'1':'s0',' ':'s0',q:'s1',e:'s2',r:'s3',h:'potion',z:'auto',b:'bag',c:'bag',k:'skills',m:'map',j:'guide',t:'home',enter:'history'};
+  const shortcuts={'1':'s0',' ':'s0',q:'s1',e:'s2',r:'s3',h:'potion',g:'elixir',z:'auto',b:'bag',c:'bag',k:'skills',m:'map',j:'guide',t:'home',enter:'history'};
   function controls() {
     document.addEventListener('pointerover',e=>{hover=e.target.closest('[data-do]')?.id||''});
     document.addEventListener('focusin',e=>{hover=e.target.id||''});

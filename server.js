@@ -109,8 +109,9 @@ function host() {
     }
     const players=s.room.players.map(p=>{
       if(p===s.player)return p;
-      const {id,name,x,y,hp,face,moving,hit,attack,level,gear,school,heaven}=p;
-      return {id,name,x,y,hp,face,moving,hit,attack,level,gear,school,heaven};
+      // `march` lets everyone see whom the bell of Hoành Hành Vô Kỵ protects.
+      const {id,name,x,y,hp,face,moving,hit,attack,level,gear,school,heaven,march}=p;
+      return {id,name,x,y,hp,face,moving,hit,attack,level,gear,school,heaven,march};
     });
     send(200,{players,enemies:s.room.enemies,events:s.buffer.splice(0)});
   });

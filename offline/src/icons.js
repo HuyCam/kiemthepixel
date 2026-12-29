@@ -3,6 +3,16 @@
   const {pen,surface,art}=VK;
   const black='#0c1423',dark='#5d3025',gold='#ffc667',white='#fff5c4',blue='#5de4ee';
   function icon(id) {
+    if(id==='elixir') {
+      // The mana potion is the healing potion with its reds turned blue.
+      const g=surface(60,60);g.drawImage(icon('potion'),0,0,60,60);
+      const pixels=g.getImageData(0,0,60,60),d=pixels.data;
+      for(let i=0;i<d.length;i+=4) {
+        const [r,v,b]=[d[i],d[i+1],d[i+2]];
+        if(r>v*1.6&&r>b*1.3){d[i]=b*.6;d[i+1]=Math.min(255,v+r*.35);d[i+2]=Math.min(255,r*1.1)}
+      }
+      g.putImageData(pixels,0,0);return g.canvas;
+    }
     if(art.has(id)&&['s0','s1','s2','s3','potion','auto'].includes(id)) {
       const pic=surface(60,60);
       pic.scale(2,2);art.paint(pic,id,15,30,30,30,false,false);
