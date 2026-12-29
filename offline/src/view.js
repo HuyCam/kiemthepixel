@@ -1,87 +1,9 @@
 (() => {
-  const {art,ground,pen,surface,rail,propSprite,props,npcs,monsters,objective,river,dist,rng,bounds,clamp,aura,king,dragon}=VK;
+  const {art,ground,pen,surface,rail,propSprite,props,npcs,monsters,objective,river,dist,rng,bounds,clamp,aura,king,dragon,flame}=VK;
   const tau=2*Math.PI;
   const round=Math.round;
   function ring(g,x,y,rx,ry,c,w=1,start=0,end=tau) {
     g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.ellipse(x,y,rx,ry,0,start,end);g.stroke();
-  }
-  // Spear thrust: spark, flame streak, starburst, wisps. Drawn along +x from the
-  // chest, so the caller rotates it to the target. Beats are fractions of the cast.
-  const thrustBeats=[.22,.5,.76];
-  function flame(g,x,y,angle,length,width,c) {
-    const a=Math.cos(angle),b=Math.sin(angle);
-    const at=(u,v)=>[x+a*u-b*v,y+b*u+a*v];
-    g.fillStyle=c;g.beginPath();g.moveTo(x,y);
-    g.quadraticCurveTo(...at(length*.78,-width),...at(length,0));
-    g.quadraticCurveTo(...at(length*.78,width),x,y);g.fill();
-  }
-  function star(g,x,y,r,spikes) {
-    // Every colour is laid down for all spikes before the next, hotter one.
-    for(const [size,wide,c] of [[1,5.6,'#f8651dd0'],[.88,4.6,'#ffa324'],[.76,3.8,'#ffe534'],[.24,2,'#fff68a']]){
-      for(const [a,l] of spikes){
-        const u=Math.cos(a),v=Math.sin(a),w=wide*r/27;
-        g.fillStyle=c;g.beginPath();g.moveTo(x-v*w,y+u*w);
-        g.lineTo(x+u*l*r*size,y+v*l*r*size);g.lineTo(x+v*w,y-u*w);
-        g.lineTo(x-u*w,y-v*w);g.fill();
-      }
-    }
-  }
-  const spark=[[0,.7],[.8,1],[1.6,.65],[2.4,1.05],[3.2,.6],[4,.9],[4.8,.6],[5.6,1.15]];
-  const burst=[[.08,1.02],[.5,.55],[.8,1.12],[1.2,.5],[1.62,1],[2.05,.58],[2.5,.86],[3.02,1.2],
-    [3.7,.6],[4.25,.7],[4.62,1.38],[5.02,.66],[5.42,1.08],[5.84,.52]];
-  const shards=[[-1.15,24],[-.55,31],[.3,29],[.95,26],[1.5,23],[-1.9,25]];
-  function thrust(g,f) {
-    const [aim,drive,hit]=thrustBeats;
-    if(f<aim){
-      const k=f/aim;
-      star(g,6,-2,9+3*k,spark);
-      for(const [w,c] of [[5,'#f8651dd0'],[3.4,'#ffa52a'],[1.8,'#ffe53d']]){
-        flame(g,9,-1,0,25+9*k,w,c);flame(g,21+5*k,0,-2.5,8,w*.6,c);flame(g,21+5*k,0,2.5,8,w*.6,c);
-      }
-    } else if(f<drive){
-      const k=Math.min(1,(f-aim)/(drive-aim)*2.2),tip=42+20*k;
-      const tongues=[[-20,-5,.09,-22,.5],[-9,5,-.05,-13,.42],[4,-7,.1,-20,.34],[10,6,-.13,-6,.36]];
-      for(const [w,c,back] of [[9.5,'#f8651dd0',-26],[7,'#ffa324',-20],[4.8,'#ffe534',-7],[1.4,'#fff68a',14]]){
-        flame(g,back,0,0,tip-back,w,c);
-        if(w<2)continue;
-        for(const [x,y,a,end,size] of tongues)flame(g,x,y,a,tip+end-x,w*size,c);
-        // Barbs swept back from the head of the streak.
-        flame(g,tip-9,-2,-2.62,20,w*.36,c);flame(g,tip-16,3,2.78,17,w*.32,c);
-      }
-      flame(g,14,-13,.04,16,1.3,'#ffa52a');flame(g,4,12,-.04,14,1.3,'#ffa52a');
-    } else if(f<hit){
-      const k=(f-drive)/(hit-drive),x=33;
-      for(const [w,c] of [[8.5,'#f8651dd0'],[6,'#ffa324'],[3.4,'#ffe534']]){
-        flame(g,-22+10*k,-3,.06,x+22-10*k,w,c);flame(g,-12+8*k,6,-.13,x+10-8*k,w*.5,c);
-        flame(g,-8+8*k,-9,.2,x+4-8*k,w*.4,c);
-        flame(g,x,0,.05,30,w*.7,c);
-      }
-      star(g,x,0,23+5*Math.sqrt(k),burst);
-      for(const [a,d] of shards){
-        const r=d+7*k;
-        flame(g,x+Math.cos(a)*r,Math.sin(a)*r,a,7,1.7,'#f8651d');
-        flame(g,x+Math.cos(a)*r,Math.sin(a)*r,a,5,1,'#ffd83c');
-      }
-    } else {
-      const k=(f-hit)/(1-hit);
-      g.globalAlpha=.85*(1-k);
-      g.lineCap='round';
-      for(const [y,bend,reach,w,c] of [[-5,7,47,2.2,'#e9a530'],[-3,5,40,1.2,'#ffe672'],[3,-3,34,1,'#e9a530'],[-12,3,22,1,'#ffd83c']]){
-        g.strokeStyle=c;g.lineWidth=w*(1-.6*k);
-        g.beginPath();g.moveTo(6+14*k,y);g.quadraticCurveTo(20+8*k,y+bend,reach+4*k,y*.3+bend*.4);g.stroke();
-      }
-    }
-  }
-  const tongue=[['#c22a12d0',1],['#f8651d',.8],['#ffa324',.58],['#ffe98a',.3]];
-  // A standing flame: full near its root, drawn out to a point.
-  function blaze(g,x,y,angle,length,width) {
-    const a=Math.cos(angle),b=Math.sin(angle);
-    for(const [c,k] of tongue) {
-      const l=length*(.45+.55*k),w=width*k,at=(u,v)=>[x+a*u-b*v,y+b*u+a*v];
-      g.fillStyle=c;g.beginPath();g.moveTo(...at(-w*.35,0));
-      g.bezierCurveTo(...at(-w*.3,-w*1.5),...at(l*.45,-w*1.25),...at(l,0));
-      g.bezierCurveTo(...at(l*.45,w*1.25),...at(-w*.3,w*1.5),...at(-w*.35,0));g.fill();
-    }
   }
   // Both forms of the ultimate happen at the target, not at the caster.
   const ultimate=e=>e.type==='cast'&&e.school===3&&e.i===3;
@@ -259,7 +181,7 @@
             line(5,0,length,0,'#c48cff',2);line(7,1,length,1,'#fff');
             glow(length,0,12,'#fc92ffeb');
           } else if(e.spear){
-            g.translate(0,-4);g.rotate(e.angle);g.globalAlpha=1;thrust(g,f);
+            g.translate(0,-4);g.rotate(e.angle);g.globalAlpha=1;(e.school===3?flame:king).thrust(g,f,t,e);
           } else if(e.i===0) {
             g.rotate(e.angle);
             for(let i=0;i<5;i++)ring(g,0,0,23+f*16-i,20+f*12-i,i?c:'white',1,-2.6+f*2,2*f+.45);
@@ -282,10 +204,9 @@
           aura.circle(g,t,0,0,t-e.start,e.duration);g.globalAlpha=1;
           ring(g,0,0,e.radius*f,e.radius*.72*f,'#fff0a0',1);
         } else if(type==='burst') {
-          glow(0,0,e.radius,'#ff7a2ab0');star(g,0,-4,e.radius*(.5+.5*Math.sqrt(f)),burst);
-          ring(g,0,0,e.radius*Math.sqrt(f),e.radius*.72*Math.sqrt(f),'#ffe07a',3);
+          flame.explode(g,t,e,f);
         } else if(type==='repel') {
-          for(const [k,c] of [[1,'#2fc98a'],[.8,'#c8ffe0']])ring(g,0,-8,44*k*Math.sqrt(f),30*k*Math.sqrt(f),c,3);
+          dragon.repel(g,t,e,f);
         } else if(type==='strike'||type==='walk'){
           ring(g,0,0,5+(e.radius||10)*f,3+(e.radius||10)*f*.78,type==='strike'?'#ff643b':'#ffec94',2);
         } else {
@@ -404,13 +325,8 @@
           if(divine)aura.front(g,t,x,y,seed,divine);
           if(coil)dragon.coil(g,t,x,y,coil,true);
           if(!monster)king.buffs(g,t,x,y,u);
-          if(u.burn>0)for(let i=0;i<4;i++) {
-            const rise=(t*1.6+i*.27)%1;
-            blaze(g,x+Math.sin(i*2.4)*(boss?15:8),y-2-rise*h*.55,-Math.PI/2+Math.sin(t*9+i)*.25,(boss?17:11)*(1-rise*.6),3);
-          }
-          if(u.stun>0)for(let i=0;i<3;i++) {
-            const a=t*6+i*tau/3;box(x+Math.cos(a)*9-1,y-h-1+Math.sin(a)*3,3,3,'#ffe27a');
-          }
+          if(u.burn>0)flame.burning(g,t,x,y,h,boss);
+          if(u.stun>0)dragon.stunned(g,t,x,y,h,boss);
           if(!name)return;
           const showBar=monster||hero&&p.x>=270;
           // Keep a close target's name clear of the player and their weapon.

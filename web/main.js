@@ -9,6 +9,7 @@ import '../offline/src/terrain.js';
 import '../offline/src/scenery.js';
 import '../offline/src/atlas.js';
 import '../offline/src/aura.js';
+import '../offline/src/flame.js';
 import '../offline/src/king.js';
 import '../offline/src/dragon.js';
 import './sheets.js';

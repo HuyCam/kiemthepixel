@@ -24,7 +24,7 @@ async function start(t) {
 test('Vite serves the illustrated client and every sprite sheet',{timeout:20000},async t=>{
   const base=await start(t);
   assert.match(await (await fetch(base)).text(),/main\.js/);
-  for(const id of ['cast','places','garden','moves','extras','general','ember','palm','dragon','fire','aura','demon','skyspear','heaven','army','guard']){
+  for(const id of ['cast','places','garden','moves','extras','general','ember','palm','dragon','fire','aura','demon','skyspear','heaven','army','guard','kingfx','flamefx','palmfx']){
     const file=path.join(root,'offline/assets',id+'.png');
     const res=await fetch(base+'/@fs'+file);
     assert.equal(res.status,200);
@@ -117,4 +117,16 @@ test('heavenly skill effects draw at every age, even a moment before the cast',(
     for(const t of [9.97,10,10.05,10+duration/2,10+duration]){VK.king.ground(g,t,e);VK.king.draw(g,t,e);if(k===6)VK.king.host(g,t,e).forEach(o=>o.draw());if(k===0){VK.king.spirit(g,t,e);VK.king.pillars(g,t,e).forEach(o=>o.draw())}}
     assert.ok(marks>50,skill.name[1]);
   });
+});
+
+test('fire and thrust effects draw at every age and angle',()=>{
+  require('../../offline/src/game.js');require('../../offline/src/paint.js');require('../../offline/src/flame.js');
+  require('../../offline/src/king.js');require('../../offline/src/dragon.js');
+  for(const angle of [0,1.6,3,-1.6])for(const f of [0,.1,.3,.55,.8,.999,1]) {
+    const e={angle,radius:80,start:0};
+    for(const show of [g=>VK.flame.thrust(g,f,1,e),g=>VK.king.thrust(g,f,1,e),g=>VK.flame.explode(g,1,e,f),
+      g=>VK.flame.burning(g,f*3,0,0,22,false),g=>VK.dragon.repel(g,1,e,f),g=>VK.dragon.stunned(g,f*3,0,0,22)]) {
+      const seen=brush();show(seen.g);assert.ok(seen.marks>0);
+    }
+  }
 });

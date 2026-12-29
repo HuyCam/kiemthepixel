@@ -1,8 +1,7 @@
-// Effects of Cái Bang Chưởng Pháp. The emerald dragons are PixelLab art in
-// assets/dragon.png; the golden glow, the leaping bolts and the palm wind are drawn in code.
+// Effects of Cái Bang Chưởng Pháp, all PixelLab art: the emerald dragons are in assets/dragon.png,
+// palm wind, lightning, circles and torn ground in assets/palmfx.png. Only the soft glow is drawn in code.
 (() => {
   const {pen,art}=VK,tau=2*Math.PI;
-  const deep='#0f6b4c',jade='#2fc98a',pale='#c8ffe0',gold='#ffd84f',amber='#d98a1c',white='#fff6b8';
   // 8 looping frames a row: [y, width, height, pivot x, pivot y]. The pivot of the flying
   // three is the nose, the rising one stands on its lowest coil.
   const kinds={fly:[0,224,112,212,52],rise:[112,80,128,40,121],dive:[240,144,240,71,229],leave:[480,144,240,71,8]};
@@ -10,17 +9,21 @@
     const [top,w,h,u,v]=kinds[kind];
     art.stamp(g,'dragon',Math.floor(frame)%8*w,top,w,h,u,v,x,y,flip);
   }
-  function band(g,x,y,rx,ry,c,w,from=0,to=tau) {
-    g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.ellipse(x,y,Math.max(0,rx),Math.max(0,ry),0,from,to);g.stroke();
+  // Pieces of the effect sheet: [left, top, width, height, pivot x, pivot y, frames].
+  const parts={
+    wind:[0,64,64,64,60,31,8],spark:[512,64,15,15,7,7,1],arc:[544,64,112,40,56,34,8],bolt:[0,128,64,208,31,187,7],
+    circle:[448,128,288,188,143,93,1],seal:[736,128,176,116,87,57,1],crack:[912,128,208,48,0,22,1],
+    shock:[0,336,168,112,80,55,7],swirl:[0,448,120,84,60,41,8]
+  };
+  function piece(g,name,frame,x,y,flip) {
+    const [left,top,w,h,u,v,n]=parts[name];
+    art.stamp(g,'palmfx',left+Math.max(0,Math.min(n-1,Math.floor(frame)))*w,top,w,h,u,v,x,y,flip);
   }
-  // A jagged bolt that leaps to a new shape 12 times a second.
-  function bolt(g,t,seed,x,y,u,v,w=1.5) {
-    const {line}=pen(g),long=Math.hypot(u-x,v-y)||1,n=Math.max(4,Math.round(long/13)),beat=Math.floor(t*12)*7+seed*13;
-    for(let i=1,p=x,q=y;i<=n;i++) {
-      const off=i<n?(i%2?1:-1)*(3+8*Math.abs(Math.sin(beat*3.7+i*12.9)*437.5%1)):0;
-      const a=x+(u-x)*i/n-off*(v-y)/long,b=y+(v-y)*i/n+off*(u-x)/long;
-      line(p,q,a,b,amber,w+1);line(p,q,a,b,white,w);p=a;q=b;
-    }
+  // A circle on the ground opens from its middle; `open` runs from 0 to 1.
+  function unfold(g,name,x,y,open) {
+    const [,,w,h]=parts[name];
+    g.save();g.beginPath();g.ellipse(x,y,w*.38*open,h*.38*open,0,0,tau);if(open<1)g.clip();
+    piece(g,name,0,x,y);g.restore();
   }
   // One lap around the hero in 12 frames of 176x128, and where the nose is in each.
   const noses=[[166,104],[171,55],[154,26],[127,6],[79,7],[42,20],[20,31],[4,50],[19,91],[36,117],[72,124],[122,120]];
@@ -64,7 +67,7 @@
   const lasts=[0,.7,1.35,0,1.4,0,0,0];
   const fade=(age,all,out=.3)=>Math.max(0,Math.min(1,(all-age)/out));
   function ground(g,t,e) {
-    const k=e.i-VK.den,age=Math.max(0,t-e.start),{glow,box}=pen(g);
+    const k=e.i-VK.den,age=Math.max(0,t-e.start),{glow}=pen(g);
     if(k<1)return;
     g.save();g.globalAlpha=fade(age,e.duration,.5);
     if(k===1&&e.type==='cast');
@@ -72,36 +75,34 @@
       // The dragon tears up the ground along its way.
       const far=Math.min(150,45+age*600);
       glow(e.x+Math.cos(e.angle)*far*.6,e.y+Math.sin(e.angle)*far*.6,62,'#ffc23a70');
-      for(let s=12;s<far;s+=9) {
-        const w=Math.sin(s*7)*13;
-        box(e.x+Math.cos(e.angle)*s-Math.sin(e.angle)*w,e.y+Math.sin(e.angle)*s+Math.cos(e.angle)*w,5,2,s%2?'#bfa46a':'#6d5a35');
-      }
+      const [left,top,,h,,v]=parts.crack;
+      g.translate(e.x,e.y);g.rotate(e.angle);
+      art.stamp(g,'palmfx',left+8,top,Math.round((far-8)/.75),h,0,v,8,0);
     } else if(k===2) {
       const open=Math.min(1,age*4);
       glow(e.x,e.y,112*open,'#2fc98a70');glow(e.x,e.y,120*open,'#ffb52e50');
-      band(g,e.x,e.y,108*open,70*open,gold,2);band(g,e.x,e.y,100*open,64*open,jade,2);
-      for(let i=0;i<6;i++){const a=i*tau/6-age;band(g,e.x,e.y,84*open,54*open,pale,3,a,a+.5)}
+      // Fainter than the six dragons that rise out of it.
+      g.globalAlpha*=.6;unfold(g,'circle',e.x,e.y,open);
     } else if(k===4) {
       const open=Math.min(1,age*5);
-      band(g,e.tx,e.ty,62*open,40*open,gold,1.5);
+      unfold(g,'seal',e.tx,e.ty,open);
       if(age>.35)glow(e.tx,e.ty,76,'#ffb52ea0');
       for(let i=0;i<4;i++) {
         const f=(age-.35-i*.2)/.35;
-        if(f>0&&f<1)band(g,e.tx,e.ty,62*Math.sqrt(f),40*Math.sqrt(f),i%2?pale:gold,4*(1-f)+1);
+        if(f>=0&&f<1)piece(g,'shock',f*7,e.tx,e.ty,i%2>0);
       }
     }
     g.restore();
   }
   function draw(g,t,e) {
-    const k=e.i-VK.den,age=Math.max(0,t-e.start),{box,glow}=pen(g);
+    const k=e.i-VK.den,age=Math.max(0,t-e.start),{glow}=pen(g);
     if(k===1&&e.type==='cast')return;
     g.save();g.globalAlpha=fade(age,e.duration);
     if(e.i===0) {
-      // Palm wind: three short crescents pushed out from the open hand.
-      const f=Math.min(1,age/e.duration),far=16+30*Math.sqrt(f);
-      g.translate(e.x,e.y-22);g.rotate(e.angle);g.globalAlpha=f<.25?0:1-f*f;
-      for(const [i,q] of [deep,jade,pale].entries())band(g,far-24-i*3,0,20,17-i*3,q,4-i,-.95,.95);
-      for(let i=0;i<5;i++)box(far-8-i*5,Math.sin(i*5)*11,5,1,pale);
+      // Palm wind: a jade crescent leaves the open hand and tears apart at the end of its reach.
+      const f=Math.min(1,age/e.duration),out=(f-.25)/.75;
+      g.translate(e.x,e.y-22);g.rotate(e.angle);g.globalAlpha=1;
+      if(out>=0)piece(g,'wind',out*8,28+22*Math.sqrt(out),0);
     } else if(k===1) {
       // Let go, it leaves the ring by the nose and bends onto the line of the aim.
       // Aimed up or down it is seen from behind or in front.
@@ -130,8 +131,12 @@
         g.restore();
       }
       if(age>.25&&age<1)for(let i=0;i<3;i++) {
-        const a=i*2.1+Math.floor(t*12),at=q=>[e.x+Math.cos(q)*88,e.y+Math.sin(q)*54-30];
-        bolt(g,t,i,...at(a),...at(a+1.05));
+        // Golden lightning leaps between neighbours; its arch always points up.
+        const a=i*2.1+Math.floor(t*12),at=q=>[Math.cos(q)*88,Math.sin(q)*54-30];
+        let [p,q]=at(a),[u,v]=at(a+1.05);
+        if(u<p)[p,q,u,v]=[u,v,p,q];
+        g.save();g.translate(e.x+(p+u)/2,e.y+(q+v)/2);g.rotate(Math.atan2(v-q,u-p));
+        piece(g,'arc',Math.floor(t*12+i*3)%8,0,0);g.restore();
       }
     } else if(k===4) {
       // It dives onto the marked spot; lightning strikes with each of the four blows.
@@ -140,12 +145,21 @@
       dragon(g,'dive',age*13,e.tx,y);
       for(let i=0;i<4;i++) {
         const f=age-.35-i*.2;
-        if(f>=0&&f<.16)for(const s of [-1,1])bolt(g,t,i*2+s,e.tx+s*44,y-150,e.tx+s*(30+i*7),e.ty+6,2);
+        if(f>=0&&f<.2)for(const s of [-1,1])piece(g,'bolt',f*35,e.tx+s*(30+i*7),e.ty+6,s*(i%2*2-1)>0);
       }
     }
     g.restore();
   }
   // A dragon flying away up the screen passes behind the hero.
   const behind=e=>e.i===VK.den+1&&Math.sin(e.angle)<-.8;
-  VK.dragon={ground,draw,coil,lasts,behind};
+  // Triệt Y Thập Bát Điệp throws an attacker back; centred on (0, 0) at the hero's feet, `f` runs from 0 to 1.
+  function repel(g,t,e,f) {
+    // The first three frames are still closed in the middle and would hide the hero.
+    piece(g,'swirl',3+f*5,0,-8);
+  }
+  // Over the head of a foe that cannot move; (x, y) is under its feet and `h` its height.
+  function stunned(g,t,x,y,h) {
+    for(let i=0;i<3;i++){const a=t*6+i*tau/3;piece(g,'spark',0,x+Math.cos(a)*10,y-h-1+Math.sin(a)*3.5)}
+  }
+  VK.dragon={repel,stunned,ground,draw,coil,lasts,behind};
 })();

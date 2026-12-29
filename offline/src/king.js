@@ -1,24 +1,17 @@
-// Effects of the heavenly spear: gold blades of light and heaven's lightning. The war
-// cry and the star streak are PixelLab art in assets/heaven.png, the dragon ring and the bell in guard.png.
+// Effects of the heavenly spear, all PixelLab art. The war cry and the star streak are in
+// assets/heaven.png, the dragon ring and the bell in guard.png, the thunder dragon, the
+// spear of light, its lightning and the skill icons in kingfx.png.
 (() => {
-  const {pen,rng,aura,art}=VK;
-  const tau=2*Math.PI,pale='#fffbe0',gold='#ffd84f',amber='#d98a1c',deep='#7a3b10',sky='#9fd4ff';
-  // A blade of light from (x, y): four flat colours, drawn in chunky steps.
-  function lance(g,x,y,a,length,width,tail=0) {
-    const {poly}=pen(g),u=Math.cos(a),v=Math.sin(a);
-    const at=(l,w)=>[x+u*l-v*w,y+v*l+u*w];
-    for(const [c,k] of [[deep,1],[amber,.78],[gold,.55],[pale,.26]])
-      poly([...at(tail,0),...at(length*.62,-width*k),...at(length*(.9+.1*k),0),...at(length*.62,width*k)],c);
+  const {pen,art}=VK;
+  const tau=2*Math.PI;
+  // The spear of light, tip at (x, 0) and pointing along +x; nothing shows left of `from`.
+  // Frames 0 to 2 blaze, 3 to 8 break up from the tail.
+  function spear(g,frame,x,from) {
+    const cut=Math.max(0,Math.ceil(69-(x-from)/.75));
+    if(cut<69)art.stamp(g,'kingfx',frame*69+cut,552,69-cut,28,69-cut,14,x,0);
   }
-  function spark(g,x,y,r,turn=0) {
-    for(let i=0;i<8;i++)lance(g,x,y,turn+i*tau/8,r*(i%2?.62:1),r*.13);
-  }
-  function band(g,x,y,rx,ry,c,w,gaps=0,turn=0) {
-    g.strokeStyle=c;g.lineWidth=w;
-    for(let i=0;i<(gaps||1);i++) {
-      g.beginPath();g.ellipse(x,y,rx,ry,0,turn+i*tau/(gaps||1),turn+(i+(gaps?.72:1))*tau/(gaps||1));g.stroke();
-    }
-  }
+  // A star of light bursting around (x, 0): whole, hollow, then shards (frames 0 to 8).
+  const flash=(g,frame,x)=>art.stamp(g,'kingfx',frame*64,580,64,64,32,32,x,0);
   const lasts=[1.3,0,.95,0,1.25,1.6,1.5];
   // Marks on the ground, under the characters. A frame's clock can run a moment
   // behind the cast, so ages never go below zero.
@@ -40,13 +33,15 @@
     } else if(k===6) {
       glow(e.x,e.y,120*open,'#ffb52e60');
     } else if(k===4) {
-      glow(e.x,e.y,110,'#ffc23a60');
-      for(let i=0;i<2;i++){const q=(f*3+i*.5)%1;band(g,e.x,e.y,100*q,64*q,i?sky:gold,3)}
+      // The thunder dragon coils round the hero; light runs along its body.
+      const n=Math.floor(age*14)%8;
+      glow(e.x,e.y,110*open,'#ffc23a60');g.translate(e.x,e.y);g.scale(open,open);
+      art.stamp(g,'kingfx',n%4*224,64+Math.floor(n/4)*164,224,164,118,85,0,0);
     }
     g.restore();
   }
   function draw(g,t,e) {
-    const k=e.i-4,age=Math.max(0,t-e.start),f=age/e.duration,{box,glow}=pen(g),x=e.x,y=e.y-14;
+    const k=e.i-4,age=Math.max(0,t-e.start),f=age/e.duration,{glow}=pen(g),x=e.x,y=e.y-14;
     g.save();g.globalAlpha=1-f*f;
     if(k===2) {
       // Chasing stars: with every blow the moon rides the tip of a new streak of light.
@@ -60,20 +55,26 @@
         art.stamp(g,'heaven',160-shown,160,shown,80,-8,39,0,0);g.restore();
       }
     } else if(k===4) {
-      // Thunder dragon: ten blows to all sides, each with its own bolt.
-      for(let i=0;i<20;i++) {
-        const own=age-i*.05;
-        if(own<0||own>.3)continue;
-        const a=e.angle+i*2.4,u=x+Math.cos(a)*88,v=y+Math.sin(a)*60,pick=rng(Math.floor(t*22)*13+i);
-        g.globalAlpha=1-own/.3;
-        lance(g,x,y,Math.atan2(v-y,u-x),Math.hypot(u-x,v-y)*Math.min(1,own/.06),8,own*180);
-        if(i%2){glow(u,v,30,'#9fd4ff90');aura.bolt(g,pick,u+(pick()-.5)*30,v-115,u,v+8)}
-        spark(g,u,v+6,i%2?22:14,i);
+      // Thunder dragon: ten blows to all sides, a spear of light and a bolt from heaven each.
+      for(let i=0;i<10;i++) {
+        const own=age-i*.1;
+        if(own<0||own>.36)continue;
+        const a=e.angle+i*2.4,u=Math.cos(a)*88,v=Math.sin(a)*60+8,far=Math.hypot(u,v);
+        const frame=own<.18?Math.floor(own/.06):Math.min(8,3+Math.floor((own-.18)/.03));
+        g.globalAlpha=1;g.save();g.translate(x,y);g.rotate(Math.atan2(v,u));
+        spear(g,frame,Math.max(24,far*Math.min(1,own/.07)),12);g.restore();
+        if(own<.05)continue;
+        const bolt=Math.min(5,Math.floor((own-.05)*20));
+        g.globalAlpha=1-bolt/6;glow(x+u,y+v,30,'#9fd4ff90');
+        g.globalAlpha=1;art.stamp(g,'kingfx',bolt*80,392,80,160,39,146,x+u,y+v,i%2);
       }
     } else if(k===5) {
-      for(let i=0;i<18;i++) {
-        const a=i*tau/18+t,q=(age*.9+(i*7%18)/18)%1;
-        box(x+Math.cos(a)*78*(1-q*.3),e.y+Math.sin(a)*48*(1-q*.3)-q*58,2,5,i%3?sky:pale);
+      // Feathers of light rise around the ring and draw in.
+      const show=g.globalAlpha;
+      for(let i=0;i<7;i++) {
+        const a=i*tau/7+t,q=(age*.9+i*3%7/7)%1;
+        g.globalAlpha=show*Math.min(1,q*6,(1-q)*3);
+        art.stamp(g,'kingfx',640,552,26,28,13,26,x+Math.cos(a)*78*(1-q*.3),e.y+Math.sin(a)*48*(1-q*.3)-q*58,i%2);
       }
     }
     g.restore();
@@ -158,5 +159,20 @@
     if(u.zeal>0){g.save();sparks(g,t,x,y,128,44,zeal(u));g.restore()}
     if(u.march>0&&u.hp>0)bell(g,t,x,y,u);
   }
-  VK.king={ground,draw,spirit,pillars,host,back,buffs,lasts};
+  // The basic attack, along +x from the chest; `f` runs from 0 to 1. Sparks gather, the
+  // spear of light shoots out, bursts at the foe and breaks up. Both halves mirror each
+  // other, so it needs no flip when it points left.
+  function thrust(g,f) {
+    f=Math.max(0,Math.min(.999,f));
+    if(f<.22)flash(g,5-Math.floor(f/.22*4),16);
+    else if(f<.5) {
+      const k=(f-.22)/.28;
+      spear(g,Math.floor(k*3),26+34*Math.min(1,k*2),4);
+    } else {
+      // The burst holds for a moment, then all of it scatters.
+      const beat=Math.floor(f<.76?(f-.5)/.26*3:3+(f-.76)/.24*3);
+      spear(g,3+beat,60,4);flash(g,beat,50);
+    }
+  }
+  VK.king={thrust,ground,draw,spirit,pillars,host,back,buffs,lasts};
 })();

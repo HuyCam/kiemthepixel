@@ -38,7 +38,11 @@
     skyspear:{skyspear:[0,0,1280,352]},
     heaven:{heaven:[0,0,1152,488]},
     army:{army:[0,0,1152,640]},
-    guard:{guard:[0,0,912,268]}
+    guard:{guard:[0,0,912,268]},
+    // Skill icons in 64 px cells along the top row, effects below them.
+    kingfx:{kingfx:[0,0,896,644]},
+    flamefx:{flamefx:[0,0,1760,404]},
+    palmfx:{palmfx:[0,0,1440,532]}
   };
   const cache=new Map(),assets=new Map();
   async function loadArt(loader) {

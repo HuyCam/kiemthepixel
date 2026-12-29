@@ -14,4 +14,7 @@ import skyspear from '../offline/assets/skyspear.png';
 import heaven from '../offline/assets/heaven.png';
 import army from '../offline/assets/army.png';
 import guard from '../offline/assets/guard.png';
-VK.sheets={cast,places,garden,moves,extras,general,ember,palm,dragon,fire,aura,demon,skyspear,heaven,army,guard};
+import kingfx from '../offline/assets/kingfx.png';
+import flamefx from '../offline/assets/flamefx.png';
+import palmfx from '../offline/assets/palmfx.png';
+VK.sheets={cast,places,garden,moves,extras,general,ember,palm,dragon,fire,aura,demon,skyspear,heaven,army,guard,kingfx,flamefx,palmfx};
