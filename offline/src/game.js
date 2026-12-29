@@ -25,12 +25,12 @@
   // shared skills, so heaven[0] is skill 4. Of those four it keeps only the basic attack. A strike hurts, a buff helps, and a
   // skill with neither `power` nor `time` works by itself.
   const heaven=[
-    {name:['Thiên Vương Chiến Ý','Heavenly king war spirit'],level:70,max:20,cd:25,mp:45,reach:160,time:30},
+    {name:['Thiên Vương Chiến Ý','Heavenly king war spirit'],level:70,max:20,cd:25,mp:45,reach:160,time:30,state:'zeal'},
     {name:['Thiên Canh Chiến Khí','Heavenly battle aura'],level:80,max:20},
     {name:['Truy Tinh Trục Nguyệt','Chasing stars and moon'],level:90,max:20,cd:5,mp:30,reach:76,power:.9,hits:5,every:.15},
     {name:['Huyết Chiến Bát Phương','Blood war on all sides'],level:100,max:10},
     {name:['Bôn Lôi Toàn Long Thương','Thunder dragon spear'],level:110,max:10,cd:18,mp:70,reach:100,power:.75,hits:10,every:.1,around:true},
-    {name:['Hoành Hành Vô Kỵ','Unbridled march'],level:120,max:10,cd:40,mp:60,reach:160,time:8},
+    {name:['Hoành Hành Vô Kỵ','Unbridled march'],level:120,max:10,cd:40,mp:60,reach:160,time:8,state:'march'},
     {name:['Thiên Binh Vạn Mã','Ten thousand heavenly troops'],level:120,max:10,cd:30,mp:80,reach:230,lane:84,power:1.2,hits:8}
   ];
   // The golden army: four horsemen on the flanks and four foot soldiers, leaving a gap for
@@ -55,8 +55,18 @@
     {name:['Trảo Long Công','Dragon claw art'],level:110,max:10},
     {name:['Triệt Y Thập Bát Điệp','Eighteen robe tumbles'],level:120,max:10}
   ];
+  // Võ Đang, after the sword path of Kiếm Thế. Ids follow the palms: swords[0] is skill 19.
+  // Blows fall on the spot that was aimed at: the first after `delay`, the rest `every` so often.
+  // A buff keeps its seconds left in the hero field named by `state`.
+  const swords=[
+    {name:['Vô Ngã Vô Kiếm','No self, no sword'],level:50,max:20,cd:4,mp:30,reach:150,power:1.7,area:45,hits:2,delay:.2,every:.25},
+    {name:['Thuần Dương Vô Cực','Pure yang without limit'],level:60,max:10,cd:30,mp:40,reach:160,time:15,state:'ward'},
+    {name:['Thiên Địa Vô Cực','Heaven and earth without limit'],level:90,max:20,cd:8,mp:45,reach:160,power:2.6,area:85,hits:2,delay:.45,every:.4},
+    {name:['Võ Đang Cửu Dương','Wudang nine suns'],level:110,max:10,stun:1,rest:8},
+    {name:['Vạn Kiếm Quy Tông','Ten thousand swords return'],level:120,max:10,cd:25,mp:80,reach:170,power:.9,area:100,hits:10,delay:.5,every:.15}
+  ];
   const cap=120;
-  const first=4,den=first+heaven.length;
+  const first=4,den=first+heaven.length,sworn=den+palms.length;
   // What each rank gives. The skills panel shows the same numbers.
   const gift={
     zeal:r=>.05+.01*r,zealCrit:r=>.5*r,
@@ -68,19 +78,22 @@
     dodge:r=>.01*r,kindle:r=>.02*r,haste:r=>.015*r,
     force:r=>.03*r,calm:r=>.05*r,
     claw:r=>.01*r,clawDef:r=>r,grip:r=>.1*r,
-    repel:r=>r?.2+.04*r:0,daze:r=>1.2+.05*(r-1)
+    repel:r=>r?.2+.04*r:0,daze:r=>1.2+.05*(r-1),
+    // Võ Đang swords.
+    ward:r=>.3+.03*r,jolt:r=>.02*r,inner:r=>.01*r
   };
   // Rank of a heavenly skill. They only work for the spear they belong to.
   const learned=(p,k)=>p.school===1?p.heaven?.[k]||0:0;
   const trained=(p,k)=>p.school===4?p.palms?.[k]||0:0;
-  const skillOf=(p,i)=>p.school===4&&i!==0?palms[i-den]:p.school===1&&i!==0?heaven[i-first]:p.school!==3?skills[i]:i===3?forms[p.form===1?1:0]:embers[i];
-  const rankOf=(p,i)=>i<first?p.ranks[i]:i<den?learned(p,i-first):trained(p,i-den);
-  const topRank=i=>i<first?5:i<den?heaven[i-first].max:palms[i-den].max;
+  const honed=(p,k)=>p.school===5?p.swords?.[k]||0:0;
+  const skillOf=(p,i)=>p.school===5&&i!==0?swords[i-sworn]:p.school===4&&i!==0?palms[i-den]:p.school===1&&i!==0?heaven[i-first]:p.school!==3?skills[i]:i===3?forms[p.form===1?1:0]:embers[i];
+  const rankOf=(p,i)=>i<first?p.ranks[i]:i<den?learned(p,i-first):i<sworn?trained(p,i-den):honed(p,i-sworn);
+  const topRank=i=>i<first?5:i<den?heaven[i-first].max:i<sworn?palms[i-den].max:swords[i-sworn].max;
   // Skills that can sit on a key, and the four chosen for 1, Q, E and R. A key may be
   // empty (null): the heavenly spear starts with nothing but its basic attack.
   const castable=(school,i)=>Number.isInteger(i)&&i>=0&&
-    (school===4?i===0||!!palms[i-den]?.power:school===1?i===0||!!(heaven[i-first]?.power||heaven[i-first]?.time):i<first);
-  const layout=school=>school===4?[0,den+1,den+2,den+4]:school===1?[0,null,null,null]:[0,1,2,3];
+    (school===5?i===0||!!(swords[i-sworn]?.power||swords[i-sworn]?.time):school===4?i===0||!!palms[i-den]?.power:school===1?i===0||!!(heaven[i-first]?.power||heaven[i-first]?.time):i<first);
+  const layout=school=>school===5?[0,sworn,sworn+1,sworn+2]:school===4?[0,den+1,den+2,den+4]:school===1?[0,null,null,null]:[0,1,2,3];
   const bindsOf=p=>p.binds?.[p.school]||layout(p.school);
   // Switching discipline at the village retains equipment, skill ranks and cooldowns.
   const schools=[
@@ -93,7 +106,9 @@
     {name:['Thương Thiên Nhẫn','Flame Spear'],attack:embers[0].name,range:58,damage:.9,
       description:['Thương lửa cận chiến. Đốt cháy, tích lửa trong vòng sen rồi cho nổ.','A burning polearm. Sets foes alight and stores fire in a lotus that explodes.']},
     {name:['Cái Bang Chưởng Pháp','Beggars\' Sect Palms'],attack:['Khai Sơn Chưởng','Mountain-opening palm'],range:50,damage:.9,
-      description:['Chưởng pháp cận chiến. Đánh mạnh theo đường thẳng, gọi rồng làm tê liệt kẻ địch và né đòn.','Bare-handed melee. Dragons strike in a line, paralyse foes and fall from the sky, while you slip past blows.']}
+      description:['Chưởng pháp cận chiến. Đánh mạnh theo đường thẳng, gọi rồng làm tê liệt kẻ địch và né đòn.','Bare-handed melee. Dragons strike in a line, paralyse foes and fall from the sky, while you slip past blows.']},
+    {name:['Võ Đang','Wudang'],attack:['Kiếm Khí','Sword energy'],range:96,damage:.74,
+      description:['Kiếm khí đánh tầm xa. Kiếm trận giáng xuống cả một vùng, nội lực vừa hộ thân vừa tăng công.','Ranged sword energy. Swords fall on a whole area, and your mana both shields you and feeds your attack.']}
   ];
   const quests=[
     ['elder',1],['fox',4],['smith',1],['rogue',5],['boss',1],['elder',1],['any',10]
@@ -109,10 +124,11 @@
   // Past level 30 every level costs the same.
   const need=l=>60+40*(Math.min(l,30)-1);
   const gearValue=i=>i.tier*2+i.plus;
+  const manaOf=p=>85+p.level*5+gearValue(p.gear[2])*5;
   const stats=p=>({
     hp:Math.round((150+p.level*25+gearValue(p.gear[1])*15)*(1+gift.warVigor(learned(p,3)))),
-    mp:85+p.level*5+gearValue(p.gear[2])*5,
-    atk:Math.round((12+p.level*3+gearValue(p.gear[0])*3)*(1+gift.war(learned(p,3))+gift.fist(trained(p,0))+gift.force(trained(p,5))+gift.claw(trained(p,6)))),
+    mp:manaOf(p),
+    atk:Math.round((12+p.level*3+gearValue(p.gear[0])*3)*(1+gift.war(learned(p,3))+gift.fist(trained(p,0))+gift.force(trained(p,5))+gift.claw(trained(p,6)))+manaOf(p)*gift.inner(honed(p,3))),
     def:Math.floor(p.level/2)+gearValue(p.gear[1])+(p.school===1?4:0)+gift.clawDef(trained(p,6)),
     crit:6+gearValue(p.gear[2])*3+(p.school===0?10:0)+gift.keen(learned(p,1))+gift.warCrit(learned(p,3))+gift.fistCrit(trained(p,0))
   });
@@ -133,6 +149,7 @@
     if(p.elixirs>0)kept.elixirs=p.elixirs;
     if(p.heaven?.some(r=>r>0))kept.heaven=[...p.heaven];
     if(p.palms?.some(r=>r>0))kept.palms=[...p.palms];
+    if(p.swords?.some(r=>r>0))kept.swords=[...p.swords];
     const binds=Object.entries(p.binds||{}).filter(([s,b])=>layout(Number(s)).some((id,i)=>id!==b[i]));
     if(binds.length)kept.binds=Object.fromEntries(binds.map(([s,b])=>[s,[...b]]));
     return kept;
@@ -174,15 +191,17 @@
       || !Number.isInteger(data.quest)||!quests[data.quest]||!Number.isInteger(data.level)||data.level<1||data.level>cap)
       return p;
     // A damaged skill list or key layout is dropped without losing the hero.
-    const {heaven:ranks,palms:fists,binds,elixirs,...rest}=data;
+    const {heaven:ranks,palms:fists,swords:blades,binds,elixirs,...rest}=data;
     if(Number.isInteger(elixirs)&&elixirs>0)rest.elixirs=elixirs;
     const fits=(ranks,list)=>Array.isArray(ranks)&&ranks.length===list.length&&
       ranks.every((r,k)=>Number.isInteger(r)&&r>=0&&r<=list[k].max&&(!r||list[k].level<=data.level));
     if(fits(ranks,heaven))rest.heaven=ranks;
     if(fits(fists,palms))rest.palms=fists;
+    if(fits(blades,swords))rest.swords=blades;
+    // A skill that does not start on a key must have been learned to be there.
     if(binds&&typeof binds==='object')rest.binds=Object.fromEntries(Object.entries(binds).filter(([s,b])=>
       schools[s]&&Array.isArray(b)&&b.length===4&&
-      b.every((i,k)=>i===null?s==='1':b.indexOf(i)===k&&castable(Number(s),i)&&(s!=='1'||i===0||rest.heaven?.[i-first]>0))));
+      b.every((i,k)=>i===null?s==='1':b.indexOf(i)===k&&castable(Number(s),i)&&(layout(Number(s)).includes(i)||rankOf({...rest,school:Number(s)},i)>0))));
     Object.assign(p,save(rest));
     if(!open(p.x,p.y)){p.x=0;p.y=0}
     p.name=clean(p.name,16)||'Lăng Vân';
@@ -231,8 +250,8 @@
       this.tick=0;
     }
     add(id,data) {
-      const p=Object.assign({form:0,elixirs:0,heaven:heaven.map(()=>0),palms:palms.map(()=>0),binds:{}},load(data),{id,blaze:0,queued:null,face:1,cd:Array(den+palms.length).fill(0),
-        zeal:0,zealRank:0,march:0,marchRank:0,mendCD:0,chain:null,hosts:[],dragons:[],eager:false,potionCD:0,elixirCD:0,recallCD:0,hit:0,attack:0,rest:0});
+      const p=Object.assign({form:0,elixirs:0,heaven:heaven.map(()=>0),palms:palms.map(()=>0),swords:swords.map(()=>0),binds:{}},load(data),{id,blaze:0,queued:null,face:1,cd:Array(sworn+swords.length).fill(0),
+        zeal:0,zealRank:0,march:0,marchRank:0,ward:0,wardRank:0,mendCD:0,chain:null,hosts:[],dragons:[],eager:false,potionCD:0,elixirCD:0,recallCD:0,hit:0,attack:0,rest:0});
       stop(p);
       this.players.push(p);
       return p;
@@ -316,6 +335,9 @@
         if(!(m.burn>0))m.burnNext=1;
         Object.assign(m,{burn:3,burnBy:p.id,burnHarm:Math.round(s.atk*.3)});
       }
+      // Wudang nine suns: a hit may stun. The foe then has a rest, and the Oni King is immune.
+      const jolt=gift.jolt(honed(p,3));
+      if(jolt&&m.hp>0&&m.kind!=='boss'&&!(m.dazed>0)&&this.random()<jolt){m.stun=swords[3].stun;m.dazed=swords[3].rest}
     }
     // Wounds a hero takes, from foe `m` if there is one.
     wound(p,amount,m) {
@@ -324,6 +346,9 @@
       if(p.march>0)amount*=1-gift.march(p.marchRank);
       if(p.chain?.around)amount*=.2;
       amount=Math.max(1,Math.round(amount));
+      // Pure yang: mana pays its share as far as it lasts, health pays the rest.
+      const mana=p.ward>0?Math.min(Math.floor(p.mp),Math.floor(amount*gift.ward(p.wardRank)+.001)):0;
+      p.mp-=mana;amount-=mana;
       p.hp-=amount;p.hit=.2;p.rest=4*(1-gift.calm(trained(p,5)));
       this.event('damage',{x:p.x,y:p.y,amount,player:true});
       if(p.hp<=0) {
@@ -354,14 +379,14 @@
         }
       }
     }
-    // The heavenly spear's own skills; `use` has already checked level, mana and cooldown.
+    // The heavenly spear's own skills, and every buff; `use` has already checked level, mana and cooldown.
     unleash(p,i,skill,rank) {
       const power=(skill.power||0)*(1+(rank-1)*.05);
       p.cd[i]=skill.cd;p.mp-=skill.mp;p.attack=.32;p.pending=null;
       if(skill.time) {
-        const state=i===first?'zeal':'march';
+        const {state}=skill;
         for(const ally of this.players)if(dist(ally,p)<=skill.reach){ally[state]=skill.time;ally[state+'Rank']=rank}
-        this.event('cast',{id:p.id,x:p.x,y:p.y,i,angle:p.face===1?0:Math.PI,school:1});
+        this.event('cast',{id:p.id,x:p.x,y:p.y,i,angle:p.face===1?0:Math.PI,school:p.school});
         return true;
       }
       const foes=this.enemies.filter(m=>p.x>=270&&m.hp>0&&dist(m,p)<=skill.reach&&visible(p,m)).sort((a,b)=>dist(a,p)-dist(b,p));
@@ -373,7 +398,7 @@
       this.event('cast',{id:p.id,x:p.x,y:p.y,i,angle,school:1});
       return true;
     }
-    // The palm skills; `use` has already checked level, mana and cooldown.
+    // The palm and sword skills; `use` has already checked level, mana and cooldown.
     palm(p,i,skill,rank) {
       const power=skill.power*(1+(rank-1)*.05);
       p.cd[i]=skill.cd;p.mp-=skill.mp;p.attack=.32;p.pending=null;
@@ -382,7 +407,7 @@
       const angle=target?Math.atan2(target.y-p.y,target.x-p.x):p.face===1?0:Math.PI;
       if(target)p.face=Math.cos(angle)>=0?1:-1;
       const spot=target||{x:p.x+Math.cos(angle)*90,y:p.y+Math.sin(angle)*90};
-      this.event('cast',{id:p.id,x:p.x,y:p.y,i,angle,school:4,tx:spot.x,ty:spot.y});
+      this.event('cast',{id:p.id,x:p.x,y:p.y,i,angle,school:p.school,tx:spot.x,ty:spot.y});
       if(skill.stun)for(const m of foes) {
         this.strike(p,m,power);
         if(m.hp>0&&m.kind!=='boss'&&!(m.dazed>0)){m.stun=gift.daze(rank)+gift.grip(trained(p,6));m.dazed=8}
@@ -390,14 +415,16 @@
       else p.dragons.push({i,x:skill.area?spot.x:p.x,y:skill.area?spot.y:p.y,angle,power,age:0,landed:0,struck:{},target:target?.id});
       return true;
     }
-    // A dragon in flight: one passes along the ground, the other falls on a spot.
+    // A dragon in flight: one passes along the ground, the other falls on a spot, as swords do.
     dragonStep(p,d) {
-      const skill=palms[d.i-den];
+      const skill=skillOf(p,d.i);
       d.age+=dt;
       if(skill.area) {
         if(d.age<skill.delay+skill.every*d.landed-.001)return;
         d.landed++;
-        for(const m of this.enemies)if(m.hp>0&&dist(m,d)<=skill.area)this.strike(p,m,d.power);
+        // No sword falls while its master is in the village.
+        const idle=p.school===5&&p.x<270;
+        for(const m of this.enemies)if(!idle&&m.hp>0&&dist(m,d)<=skill.area)this.strike(p,m,d.power);
         if(d.landed>=skill.hits)p.dragons=p.dragons.filter(o=>o!==d);
         return;
       }
@@ -450,7 +477,7 @@
     use(p,i) {
       const skill=skillOf(p,i),flame=p.school===3;
       if(!skill||p.cd[i]>0||p.level<skill.level||p.mp<skill.mp||p.attack>.18||p.chain)return false;
-      if(i>=first){const rank=rankOf(p,i);return rank>0&&this[p.school===4?'palm':'unleash'](p,i,skill,rank)}
+      if(i>=first){const rank=rankOf(p,i);return rank>0&&this[p.school===1||skill.time?'unleash':'palm'](p,i,skill,rank)}
       const inReach=this.enemies.filter(m=>p.x>=270&&m.hp>0&&dist(m,p)<=reach(p,i)&&visible(p,m));
       const target=inReach.find(m=>m.id===p.focus)||nearest(p,inReach);
       const angle=target?Math.atan2(target.y-p.y,target.x-p.x):p.face===1?0:Math.PI;
@@ -460,7 +487,7 @@
       const s=stats(p);
       const spot=target||{x:p.x+Math.cos(angle)*90,y:p.y+Math.sin(angle)*90};
       this.event('cast',{id:p.id,x:p.x,y:p.y,i,angle,school:p.school,
-        ...(flame&&{form:p.form,tx:spot.x,ty:spot.y}),...(lines.length>1&&{lines})});
+        ...(flame&&{form:p.form}),...((flame||p.school===5)&&{tx:spot.x,ty:spot.y}),...(lines.length>1&&{lines})});
       if(flame&&i===2) {
         for(const ally of this.players)if(dist(ally,p)<=skill.reach)ally.blaze=6;
         if(p.level>=bloom.level) {
@@ -603,7 +630,7 @@
           break;
         case 'rank':
           if(Number.isInteger(i)&&i>=0&&skillOf(p,i)?.level<=p.level&&p.points>0&&rankOf(p,i)<topRank(i)){
-            if(i<first)p.ranks[i]++;else if(i<den)p.heaven[i-first]++;else p.palms[i-den]++;
+            if(i<first)p.ranks[i]++;else if(i<den)p.heaven[i-first]++;else if(i<sworn)p.palms[i-den]++;else p.swords[i-sworn]++;
             p.points--;
           }
           break;
@@ -618,10 +645,10 @@
             this.event('level',{id:p.id,level:p.level,x:p.x,y:p.y,points:gain});
           }
           if(a.what==='reset'){
-            p.points+=p.ranks.reduce((n,r)=>n+r-1,0)+[...p.heaven,...p.palms].reduce((n,r)=>n+r,0);
-            p.ranks=[1,1,1,1];p.heaven=heaven.map(()=>0);p.palms=palms.map(()=>0);
+            p.points+=p.ranks.reduce((n,r)=>n+r-1,0)+[...p.heaven,...p.palms,...p.swords].reduce((n,r)=>n+r,0);
+            p.ranks=[1,1,1,1];p.heaven=heaven.map(()=>0);p.palms=palms.map(()=>0);p.swords=swords.map(()=>0);
             // Forgotten skills leave their keys.
-            const {1:_,...others}=p.binds;p.binds=others;
+            const {1:_,5:__,...others}=p.binds;p.binds=others;
           }
           break;
         case 'rename':p.name=clean(a.name,16)||p.name;break;
@@ -630,7 +657,7 @@
     playerStep(p) {
       // Dev mode may drop every skill's cooldown. The basic attack keeps its rhythm.
       p.cd=p.cd.map((t,i)=>p.eager&&i?0:Math.max(0,t-dt));
-      for(const k of ['attack','rest','hit','potionCD','elixirCD','recallCD','blaze','zeal','march','mendCD'])p[k]=Math.max(0,p[k]-dt);
+      for(const k of ['attack','rest','hit','potionCD','elixirCD','recallCD','blaze','zeal','march','ward','mendCD'])p[k]=Math.max(0,p[k]-dt);
       if(p.chain)this.chainStep(p);
       for(const h of p.hosts)this.hostStep(p,h);
       for(const d of p.dragons)this.dragonStep(p,d);
@@ -664,7 +691,7 @@
           if((p.auto||p.seeking)&&p.mp<s.mp*.25)this.command(p,{type:'elixir'});
           // The skill on key 1 leads every attack. Training uses all four keys, R first,
           // and renews a buff only when it is about to end.
-          const binds=bindsOf(p),spent=i=>i!==null&&(!skillOf(p,i).time||p[i===first?'zeal':'march']<1);
+          const binds=bindsOf(p),spent=i=>i!==null&&(!skillOf(p,i).time||p[skillOf(p,i).state]<1);
           const sequence=p.pending!==null?[p.pending,0]:p.auto||p.seeking?[...[...binds].reverse().filter(spent),0]:
             !skillOf(p,binds[0])?.power?[0]:[binds[0],0];
           for(const i of sequence)if(this.use(p,i))break;
@@ -735,5 +762,5 @@
       if(this.lotuses.length)this.lotusStep();
     }
   }
-  Object.assign(VK,{Game,skills,schools,embers,forms,reaver,bloom,skillOf,heaven,palms,den,army,ranAt,gift,cap,rankOf,topRank,castable,bindsOf,monsters,toughen,quests,newHero,save,refit,stats,gearValue,cost,sale,objective,need,nearest,dt});
+  Object.assign(VK,{Game,skills,schools,embers,forms,reaver,bloom,skillOf,heaven,palms,den,swords,sworn,army,ranAt,gift,cap,rankOf,topRank,castable,bindsOf,monsters,toughen,quests,newHero,save,refit,stats,gearValue,cost,sale,objective,need,nearest,dt});
 })();

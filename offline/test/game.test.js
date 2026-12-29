@@ -164,9 +164,10 @@ test('flame spear: levels, forms, burning, lotus explosion and party attack',()=
 });
 
 test('a skill pressed during a normal attack waits for the swing, then casts once',()=>{
-  for(const school of [0,1,2,3]) {
-    const game=new Game(),p=game.add('p',{...VK.newHero(),level:school===1?90:12,school,
-      ...(school===1&&{heaven:[0,0,1,0,0,0,0],binds:{1:[0,null,6,null]}})}),slot=school===1?6:2;
+  for(const school of [0,1,2,3,4,5]) {
+    const game=new Game(),p=game.add('p',{...VK.newHero(),level:[1,4,5].includes(school)?90:12,school,
+      ...(school===1&&{heaven:[0,0,1,0,0,0,0],binds:{1:[0,null,6,null]}}),
+      ...(school===4&&{palms:[0,0,1,0,0,0,0,0]}),...(school===5&&{swords:[0,1,0,0,0]})}),slot={1:6,4:VK.den+2,5:VK.sworn+1}[school]||2;
     const m=game.enemies.find(m=>m.kind==='fox'),casts=()=>game.events.filter(e=>e.type==='cast').map(e=>e.i);
     Object.assign(p,{x:306,y:32});Object.assign(m,{x:326,y:32,hp:1e6});
     assert.ok(game.use(p,0));game.events.length=0;
@@ -223,7 +224,7 @@ test('mana potions are bought, used and saved apart from healing potions',()=>{
 });
 
 test('every discipline can finish a campaign using quest tracking',()=>{
-  for(const i of [0,1,2,3,4]){
+  for(const i of [0,1,2,3,4,5]){
     const {p,send,game}=setup(225);
     send('school',{i});
     for(let j=0;j<6;j++){
@@ -479,4 +480,150 @@ test('palm passives: attack, speed, burning, dodging and throwing attackers back
   game.wound(p,50,foes[0]);assert.equal(p.hp,hp);
   game.random=()=>.5;const x=foes[0].x;game.wound(p,50,foes[0]);assert.equal(p.hp,hp-50);assert.ok(foes[0].x>x+20);
   p.x=0;game.command(p,{type:'school',i:0});assert.equal(stats(p).atk,stats(beggar().p).atk);
+});
+
+// A level 120 Võ Đang sword hero with four foes in reach on open ground.
+function sage(learned={}) {
+  const all=king(),{p,send}=all;
+  p.x=0;send('school',{i:5});p.x=320;p.y=-8;
+  for(const [k,r] of Object.entries(learned))p.swords[k]=r;
+  p.hp=stats(p).hp;p.mp=1e6;
+  return all;
+}
+
+test('the Võ Đang sword has five skills from level 50, with three on Q, E and R',()=>{
+  const {p,send,game}=setup(),{sworn}=VK;send('school',{i:5});
+  assert.equal(sworn,VK.den+VK.palms.length);assert.equal(p.cd.length,sworn+5);
+  assert.deepEqual(VK.schools[5].name,['Võ Đang','Wudang']);
+  assert.deepEqual(VK.swords.map(s=>s.name[0]),['Vô Ngã Vô Kiếm','Thuần Dương Vô Cực','Thiên Địa Vô Cực','Võ Đang Cửu Dương','Vạn Kiếm Quy Tông']);
+  assert.deepEqual(VK.swords.map(s=>[s.level,s.max]),[[50,20],[60,10],[90,20],[110,10],[120,10]]);
+  assert.deepEqual(VK.bindsOf(p),[0,sworn,sworn+1,sworn+2]);
+  assert.deepEqual([0,1,2,3,4,5].map(k=>VK.castable(5,sworn+k)),[true,true,true,false,true,false]);
+  // Neither the shared skills nor those of another discipline.
+  p.points=99;p.level=49;for(const i of [1,2,3,4,VK.den,sworn,sworn+5])send('rank',{i});assert.equal(p.points,99);
+  p.level=120;for(const i of [1,2,3,4,VK.den,sworn+5]){send('rank',{i});assert.ok(!game.use(p,i))}assert.equal(p.points,99);
+  p.level=50;game.events=[];send('skill',{i:1});assert.equal(game.events.at(-1).type,'unlearned');
+  send('skill',{i:2});assert.equal(game.events.at(-1).type,'locked');
+  for(let n=0;n<25;n++)send('rank',{i:sworn});assert.equal(p.swords[0],20);assert.equal(p.points,79);
+  send('skill',{i:1});assert.ok(p.cd[sworn]>0);
+  p.x=0;send('school',{i:4});send('rank',{i:sworn});assert.equal(p.points,79);assert.equal(VK.rankOf(p,sworn),0);
+});
+
+test('sword ranks and keys survive a save, and damaged ones are dropped',()=>{
+  const {game,p,send}=sage({0:3,4:2}),{sworn}=VK;
+  send('bind',{i:sworn+4,slot:0});send('bind',{i:sworn+3,slot:1});
+  const kept=save(p);
+  assert.deepEqual(kept.swords,[3,0,0,0,2]);assert.deepEqual(kept.binds,{5:[sworn+4,sworn,sworn+1,sworn+2]});
+  assert.deepEqual(save(game.add('b',JSON.parse(JSON.stringify(kept)))),kept);
+  assert.equal(JSON.stringify(save(game.add('c',kept))),JSON.stringify(VK.refit(kept)));
+  for(const swords of [[1],Array(5).fill(99),Array(5).fill(-1),Array(5).fill(.5),'x',null]) {
+    const back=save(game.add('x',{...kept,swords}));
+    assert.equal(back.level,120);assert.equal(back.swords,undefined);
+    // The key of a skill that is no longer known goes with it.
+    assert.equal(back.binds,undefined);
+  }
+  assert.equal(save(game.add('x',{...kept,level:119})).swords,undefined);
+  for(const row of [[null,sworn,sworn+1,sworn+2],[0,1,sworn+1,sworn+2],[0,0,sworn+1,sworn+2],[0,sworn+3,sworn+1,sworn+2],[0,VK.den+1,sworn+1,sworn+2]])
+    assert.equal(save(game.add('x',{...kept,binds:{5:row}})).binds,undefined);
+  assert.ok(!('swords' in save(game.add('new'))));
+  // A save from before this discipline stays exactly as it was.
+  const old=save(beggar({1:3}).p);assert.ok(!('swords' in old));
+  assert.equal(JSON.stringify(save(game.add('old',old))),JSON.stringify(old));
+  // Dev reset gives the points back and clears the keys.
+  const points=p.points;send('dev',{what:'reset'});
+  assert.equal(p.points,points+5);assert.deepEqual(p.swords,[0,0,0,0,0]);assert.deepEqual(VK.bindsOf(p),[0,sworn,sworn+1,sworn+2]);
+});
+
+test('the sword energy strikes one foe from afar and never heals',()=>{
+  const {game,p,foes}=sage(),struck=[];
+  foes.forEach((m,n)=>Object.assign(m,{x:p.x+90+n,y:p.y}));
+  game.hurt=(_,m,amount)=>struck.push([foes.indexOf(m),amount]);game.events=[];p.hp=1;
+  assert.ok(game.use(p,0));
+  assert.deepEqual(struck,[[0,Math.round(stats(p).atk*.74)]]);assert.equal(p.hp,1);assert.equal(p.cd[0],.55);
+  const cast=game.events.find(e=>e.type==='cast');
+  assert.deepEqual([cast.school,cast.i,cast.tx,cast.ty],[5,0,foes[0].x,foes[0].y]);
+  p.attack=0;p.cd.fill(0);foes.forEach(m=>{m.x=p.x+97});assert.ok(game.use(p,0));assert.equal(struck.length,1);
+});
+
+test('swords fall on the spot that was aimed at, on time and as often as they should',()=>{
+  const {sworn}=VK;
+  for(const [k,hits,first,every,area,power,reach,cd] of [[0,2,.2,.25,45,1.7,150,4],[2,2,.45,.4,85,2.6,160,8],[4,10,.5,.15,100,.9,170,25]]) {
+    const {game,p,foes,advance}=sage({[k]:3}),blows=[];let ticks=0;
+    foes.forEach(m=>{m.stun=99});
+    // The target, one just inside the edge, one just outside, and one that comes too late.
+    [[60,0],[60+area-1,0],[60+area+1,0],[60,area+30]].forEach(([x,y],n)=>Object.assign(foes[n],{x:p.x+x,y:p.y+y}));
+    p.focus=foes[0].id;p.manual={x:0,y:0};game.events=[];
+    game.hurt=(_,m,amount)=>blows.push([foes.indexOf(m),ticks*VK.dt,amount]);
+    const mp=p.mp,atk=stats(p).atk;
+    assert.ok(game.use(p,sworn+k));assert.equal(p.cd[sworn+k],cd);assert.equal(p.mp,mp-VK.swords[k].mp);
+    p.manual=null;p.focus=null;p.cd.fill(99);
+    const cast=game.events.find(e=>e.type==='cast');
+    assert.deepEqual([cast.school,cast.i,cast.tx,cast.ty],[5,sworn+k,p.x+60,p.y]);
+    // The target walks away after the first blow; the swords keep falling where it stood.
+    while(ticks<60){ticks++;advance(1);if(blows.length===2)foes[0].x=p.x+60+area+20}
+    const at=n=>blows.filter(b=>b[0]===n);
+    assert.equal(at(0).length,1);assert.equal(at(1).length,hits);assert.equal(at(2).length+at(3).length,0);
+    at(1).forEach((b,n)=>{assert.ok(Math.abs(b[1]-(first+n*every))<.051,'skill '+k+', blow '+n+' at '+b[1]);
+      assert.equal(b[2],Math.round(atk*power*1.1))});
+    assert.equal(p.dragons.length,0);
+    // A foe out of reach is not aimed at.
+    foes.forEach(m=>{m.x=p.x+reach+1;m.y=p.y});p.attack=0;p.cd.fill(0);game.events=[];
+    assert.ok(game.use(p,sworn+k));assert.equal(game.events.find(e=>e.type==='cast').tx,p.x+90);
+  }
+});
+
+test('swords still in the air vanish with a new discipline, a death or a return to the village',()=>{
+  const {sworn}=VK,cast=()=>{const all=sage({4:1});assert.ok(all.game.use(all.p,sworn+4));all.advance(11);
+    assert.ok(all.foes[0].hp<1e7);all.late=[];all.game.strike=(_,m)=>all.late.push(m.id);return all};
+  let {game,p,late,send,advance}=cast();
+  p.x=0;send('school',{i:0});assert.equal(p.dragons.length,0);advance(40);assert.deepEqual(late,[]);
+  ({game,p}=cast());game.wound(p,1e6);assert.equal(p.dragons.length,0);assert.equal(p.x,0);
+  ({p,late,send,advance}=cast());send('home');advance(40);assert.deepEqual(late,[]);assert.equal(p.dragons.length,0);
+});
+
+test('pure yang lets mana pay for wounds until it runs out',()=>{
+  const {sworn}=VK;
+  for(const [rank,share] of [[1,33],[10,60]]) {
+    const {game,p}=sage({1:rank}),ally=game.add('ally'),far=game.add('far');
+    Object.assign(ally,{x:p.x+20,y:p.y});Object.assign(far,{x:p.x+400,y:p.y});
+    assert.ok(game.use(p,sworn+1));assert.equal(p.ward,15);assert.equal(ally.ward,15);assert.equal(far.ward,0);
+    for(const u of [p,ally]) {
+      u.hp=200;u.mp=500;game.wound(u,100);assert.equal(u.mp,500-share);assert.equal(u.hp,100+share);
+      // Little mana left: it pays what it can. None left: health pays everything.
+      u.hp=200;u.mp=10.5;game.wound(u,100);assert.equal(u.mp,.5);assert.equal(u.hp,110);
+      u.hp=200;game.wound(u,100);assert.equal(u.mp,.5);assert.equal(u.hp,100);
+      u.hp=200;u.mp=0;game.wound(u,100);assert.equal(u.mp,0);assert.equal(u.hp,100);
+      for(const amount of [1,2,3,7,49]){u.hp=200;u.mp=500;game.wound(u,amount);assert.equal(200-u.hp+500-u.mp,amount);assert.ok(u.hp<200)}
+    }
+    // The march lowers a wound first, then mana takes its share of the rest.
+    Object.assign(p,{hp:200,mp:500,march:1,marchRank:10});game.wound(p,100);assert.equal(700-p.hp-p.mp,60);
+    Object.assign(p,{hp:200,mp:500,march:0,ward:0});game.wound(p,100);assert.equal(p.mp,500);assert.equal(p.hp,100);
+  }
+});
+
+test('training renews pure yang only when it is about to end',()=>{
+  const {game,p,foes,send,advance}=sage({1:1}),{sworn}=VK,casts=()=>game.events.filter(e=>e.type==='cast'&&e.i===sworn+1).length;
+  foes.forEach(m=>{m.stun=99});p.eager=true;game.events=[];
+  send('auto');advance(20);assert.equal(casts(),1);
+  seconds(advance,12);assert.equal(casts(),1);assert.ok(p.ward>1);
+  seconds(advance,3);assert.equal(casts(),2);assert.ok(p.ward>11);
+});
+
+test('nine suns: hits may stun, never twice in a row nor the Oni King, and mana feeds attack',()=>{
+  const plain=sage(),{game,p,foes,advance}=sage({3:10}),boss=game.enemies.find(m=>m.kind==='boss');
+  assert.equal(stats(p).atk,Math.round(stats(plain.p).atk+stats(p).mp*.1));
+  for(const key of ['hp','mp','def','crit'])assert.equal(stats(p)[key],stats(plain.p)[key]);
+  const atk=stats(p).atk;p.mp=0;assert.equal(stats(p).atk,atk);
+  p.gear[2].tier=5;assert.equal(stats(p).atk,Math.round(stats(plain.p).atk+stats(p).mp*.1));
+  Object.assign(boss,{x:p.x+40,y:p.y,hp:1e7});p.x=0;advance(1);
+  game.random=()=>.21;game.strike(p,foes[0],1);assert.ok(!(foes[0].stun>0));
+  game.random=()=>.19;for(const m of [foes[0],boss])game.strike(p,m,1);
+  assert.equal(foes[0].stun,1);assert.equal(foes[0].dazed,8);assert.ok(!(boss.stun>0));
+  // Far from every hero a foe's health falls back to normal, so it is raised again.
+  seconds(advance,2);foes[0].hp=1e7;game.strike(p,foes[0],1);assert.equal(foes[0].stun,0);
+  seconds(advance,7);foes[0].hp=1e7;game.strike(p,foes[0],1);assert.equal(foes[0].stun,1);
+  // Without the skill nothing is rolled for, and another discipline gains nothing.
+  plain.game.random=()=>0;plain.game.strike(plain.p,plain.foes[0],1);assert.ok(!(plain.foes[0].stun>0));
+  for(const u of [p,plain.p])u.x=0;
+  game.command(p,{type:'school',i:2});plain.send('school',{i:2});plain.p.gear[2].tier=5;assert.deepEqual(stats(p),stats(plain.p));
 });

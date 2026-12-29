@@ -1,5 +1,5 @@
 (() => {
-  const {art,ground,pen,surface,rail,propSprite,props,npcs,monsters,objective,river,dist,rng,bounds,clamp,aura,king,dragon,flame}=VK;
+  const {art,ground,pen,surface,rail,propSprite,props,npcs,monsters,objective,river,dist,rng,bounds,clamp,aura,king,dragon,sword,flame}=VK;
   const tau=2*Math.PI;
   const round=Math.round;
   function ring(g,x,y,rx,ry,c,w=1,start=0,end=tau) {
@@ -123,11 +123,12 @@
       const royal=e.type==='cast'&&e.school===1&&e.i>=4,skill=royal&&VK.heaven[e.i-4];
       // Kháng Long Hữu Hối coils first; the palm strikes when the dragon is let go.
       const fist=e.school===4&&(e.type==='cast'||e.type==='launch'),wind=e.type==='cast'&&fist&&VK.palms[e.i-VK.den]?.wind;
-      const spear=flames||fist&&!wind||e.type==='cast'&&e.i===0&&e.school===1||royal&&!!skill.power;
+      const blade=e.type==='cast'&&e.school===5&&(e.i?VK.swords[e.i-VK.sworn]:VK.skills[0]);
+      const spear=flames||fist&&!wind||!!blade?.power||e.type==='cast'&&e.i===0&&e.school===1||royal&&!!skill.power;
       if(e.type==='cast'||fist)this.headings.set(e.id,art.heading(e.angle));
       if(flames&&e.i===2)this.blessed.set(e.id,performance.now()/1000+5.5);
-      if(duration)this.effects.push({...e,spear,start:performance.now()/1000,royal,fist,flurry:skill?.every,pose:skill?.hits*skill?.every||.32,
-        duration:royal?king.lasts[e.i-4]:wind?wind+.15:fist&&e.i?dragon.lasts[e.i-VK.den]:flames?[.32,.9,2,e.form===1?1.6:2.3][e.i]:spear?.32:duration});
+      if(duration)this.effects.push({...e,spear,start:performance.now()/1000,royal,fist,sage:!!blade,flurry:skill?.every,pose:skill?.hits*skill?.every||.32,
+        duration:blade?e.i?sword.lasts[e.i-VK.sworn]:sword.basic:royal?king.lasts[e.i-4]:wind?wind+.15:fist&&e.i?dragon.lasts[e.i-VK.den]:flames?[.32,.9,2,e.form===1?1.6:2.3][e.i]:spear?.32:duration});
     }
     label(x,y,text,color='#fff1ce',size=13) {
       const u=this.ui;
@@ -143,6 +144,7 @@
       for(const e of this.effects){
         const {x,y,type}=e;
         if(type==='cast'&&e.school===3&&e.i===1)continue;
+        if(e.sage){sword[below?'ground':'draw'](g,t,e);continue}
         if(e.royal){king[below?'ground':'draw'](g,t,e);continue}
         if(e.fist){if(below)dragon.ground(g,t,e);else if(!dragon.behind(e))dragon.draw(g,t,e);continue}
         if(below!==(type==='lotus'||type==='burst'||type==='cast'&&e.school===3&&e.i===2||ultimate(e)))continue;
@@ -295,7 +297,7 @@
       const drawUnit=(u,type,at,name,c,selected=false)=>{
         const {x,y}=at;
         const monster=!!u.kind,hero=type==='hero',boss=type==='boss';
-        const costume=u.school===4?'palm':u.school===3?'flame':u.school===1?'spear':u.school===2?'staff':type;
+        const costume=u.school===5?'sage':u.school===4?'palm':u.school===3?'flame':u.school===1?'spear':u.school===2?'staff':type;
         const h=art.pose[costume][0];
         if(!onscreen(x,y))return;
         if(monster||u===dest||npcs.includes(u))this.hits.push({id:u.id,x,y,h:h+16});
@@ -309,7 +311,7 @@
             const rad=u.burst?74:boss?44:32;
             oval(x,y,rad,rad,'#fd331947');ring(g,x,y,rad,rad,'#ff8850',1.5);
           }
-          const cast=(costume==='spear'||costume==='flame'||costume==='palm')&&
+          const cast=(costume==='spear'||costume==='flame'||costume==='palm'||costume==='sage')&&
             this.effects.findLast(e=>e.spear&&e.id===u.id&&t<e.start+e.pose);
           // The flame spear warrior burns like a god for 6 s after casting Burning lotus.
           // The aura flares up in .2 s and dies down over the last half second.
@@ -319,14 +321,18 @@
           const seed=divine?[...String(u.id)].reduce((n,c)=>(n*31+c.charCodeAt())%97,0):0;
           if(divine)aura.back(g,t,x,y,seed,divine);
           if(!monster)king.back(g,t,x,y,u);
+          if(!monster)sword.shield(g,t,x,y,u,false);
           const coil=costume==='palm'&&u.hp>0&&this.effects.findLast(e=>e.fist&&e.i===VK.den+1&&e.id===u.id);
           if(coil)dragon.coil(g,t,x,y,coil,false);
           art.figure(g,costume,u,t,x,y,cast&&{angle:cast.angle,f:cast.flurry?.22+.54*((t-cast.start)/cast.flurry%1):clamp((t-cast.start)/.32,0,1)},this.headings.get(u.id),divine);
           if(divine)aura.front(g,t,x,y,seed,divine);
           if(coil)dragon.coil(g,t,x,y,coil,true);
           if(!monster)king.buffs(g,t,x,y,u);
+          if(!monster)sword.shield(g,t,x,y,u,true);
           if(u.burn>0)flame.burning(g,t,x,y,h,boss);
           if(u.stun>0)dragon.stunned(g,t,x,y,h,boss);
+          // Only a hero who knows Võ Đang Cửu Dương stuns this way.
+          if(u.stun>0&&p.school===5&&p.swords?.[3]>0)sword.stunned(g,t,x,y,h,u.stun);
           if(!name)return;
           const showBar=monster||hero&&p.x>=270;
           // Keep a close target's name clear of the player and their weapon.
@@ -363,6 +369,7 @@
         layer(e.y-1,()=>king.spirit(g,t,e));
         for(const o of king.pillars(g,t,e))layer(o.y,o.draw);
       }
+      for(const e of this.effects)if(e.sage)for(const o of sword.pieces(g,t,e))layer(o.y,o.draw);
       for(const e of this.effects)if(e.fist&&dragon.behind(e))layer(e.y-1,()=>dragon.draw(g,t,e));
       layers.sort((a,b)=>a.y-b.y).forEach(o=>o.draw());
       g.globalCompositeOperation='lighter';

@@ -24,7 +24,7 @@ async function start(t) {
 test('Vite serves the illustrated client and every sprite sheet',{timeout:20000},async t=>{
   const base=await start(t);
   assert.match(await (await fetch(base)).text(),/main\.js/);
-  for(const id of ['cast','places','garden','moves','extras','general','ember','palm','dragon','fire','aura','demon','skyspear','heaven','army','guard','kingfx','flamefx','palmfx']){
+  for(const id of ['cast','places','garden','moves','extras','general','ember','palm','sage','dragon','fire','aura','demon','skyspear','heaven','army','guard','kingfx','flamefx','palmfx','swordfx']){
     const file=path.join(root,'offline/assets',id+'.png');
     const res=await fetch(base+'/@fs'+file);
     assert.equal(res.status,200);
@@ -41,10 +41,10 @@ test('every discipline has a sprite',()=>{
   require('../../offline/src/world.js');
   VK.surface=()=>({});
   require('../../offline/src/atlas.js');
-  for(const school of [0,1,2,3,4])assert.ok(VK.art.pose[costume({school},'hero')],'school '+school);
+  for(const school of [0,1,2,3,4,5])assert.ok(VK.art.pose[costume({school},'hero')],'school '+school);
 });
 
-test('spear and palm heroes turn to all eight directions and mirror only the missing three',()=>{
+test('spear, palm and sword heroes turn to all eight directions and mirror only the missing three',()=>{
   const {art}=VK,eighth=Math.PI/4;
   for(let i=-4;i<=4;i++)assert.equal(art.heading(i*eighth),(i+8)%8);
   // Small wobbles around a halfway line keep the previous heading.
@@ -71,6 +71,15 @@ test('spear and palm heroes turn to all eight directions and mirror only the mis
     assert.equal(new Set(palm.map(String)).size,8);
     assert.deepEqual(palm.map(v=>v[0]),[1,1,1,-1,-1,1,1,-1]);
     assert.ok(palm.every(v=>v[1]===19));
+    const sage=[0,1,2,3,4,5,6,7].map(way=>drawn('sage',78,87,way));
+    assert.equal(new Set(sage.map(String)).size,8);
+    assert.deepEqual(sage.map(v=>v[0]),[1,1,1,-1,-1,1,1,-1]);
+    assert.ok(sage.every(v=>v[1]===19));
+    // Its cells fill the sheet, and the foot stands on the spot.
+    const png=fs.readFileSync(path.join(root,'offline/assets/sage.png'));
+    assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[22*78,5*87+100]);
+    let foot;art.figure({save(){},restore(){},translate(){},scale(){},drawImage(...a){foot=a.slice(3)}},'sage',{face:1},0,0,0);
+    assert.deepEqual(foot,[78,87,-39,-74,78,87]);
     // Moving always runs: six columns of its own, never the standing ones.
     const column=u=>{let c;art.figure({save(){},restore(){},translate(){},scale(){},
       drawImage(img,x){c=x/86}},'spear',{face:1,...u},.1,0,0);return c};
@@ -129,4 +138,50 @@ test('fire and thrust effects draw at every age and angle',()=>{
       const seen=brush();show(seen.g);assert.ok(seen.marks>0);
     }
   }
+});
+
+test('Wudang sword effects draw at every age and angle, even a moment before the cast',()=>{
+  require('../../offline/src/game.js');require('../../offline/src/paint.js');require('../../offline/src/sword.js');
+  const {sword,swords,sworn}=VK;
+  const all=(g,t,e)=>{sword.ground(g,t,e);sword.pieces(g,t,e).forEach(o=>{assert.ok(Number.isFinite(o.y));o.draw()});sword.draw(g,t,e)};
+  for(const i of [0,...swords.map((_,k)=>k+sworn)].filter(i=>VK.castable(5,i))) {
+    const duration=i?sword.lasts[i-sworn]:sword.basic,seen=brush();
+    assert.ok(duration>0,'skill '+i);
+    for(const angle of [0,.8,1.6,2.4,3.1,-.8,-1.6,-2.4])for(let f=-.03;f<=1.01;f+=.04)
+      all(seen.g,10+f*duration,{i,x:0,y:0,angle,start:10,duration,tx:Math.cos(angle)*90,ty:Math.sin(angle)*90});
+    // A target right under the hero.
+    all(seen.g,10.1,{i,x:0,y:0,angle:0,start:10,duration,tx:0,ty:0});
+    assert.ok(seen.marks>50,'skill '+i);
+  }
+});
+
+test('every Wudang blow is still on screen when it lands, and draws something new then',()=>{
+  const {sword,swords,sworn}=VK;
+  swords.forEach((skill,k)=>{
+    if(!skill.hits)return;
+    assert.ok(sword.lasts[k]>skill.delay+(skill.hits-1)*skill.every+.3,skill.name[1]);
+    const e={i:k+sworn,x:0,y:0,angle:0,start:10,duration:sword.lasts[k],tx:90,ty:0};
+    for(let n=0;n<skill.hits;n++) {
+      const count=t=>{const stamps=[],old=VK.art.stamp;VK.art.stamp=(g,sheet,x,y)=>stamps.push(x+','+y);
+        try{sword.ground(brush().g,t,e);sword.pieces(brush().g,t,e).forEach(o=>o.draw());sword.draw(brush().g,t,e)}finally{VK.art.stamp=old}
+        return stamps.sort().join()};
+      const lands=10+skill.delay+n*skill.every;
+      assert.notEqual(count(lands-.06),count(lands+.02),skill.name[1]+' blow '+n);
+    }
+  });
+});
+
+test('the pure yang shield and the stun flash draw at every age and stop in time',()=>{
+  const {sword,swords}=VK;
+  for(const front of [false,true])for(let ward=swords[1].time+.05;ward>0;ward-=.05) {
+    const seen=brush();
+    for(const t of [1,2.3,4.7])sword.shield(seen.g,t,0,0,{ward,hp:9,hit:0},front);
+    if(front)assert.ok(seen.marks>0);
+  }
+  for(const u of [{hp:9},{hp:9,ward:0},{hp:0,ward:5}]) {
+    const seen=brush();sword.shield(seen.g,1,0,0,u,true);sword.shield(seen.g,1,0,0,u,false);assert.equal(seen.marks,0);
+  }
+  const flash=brush(),late=brush();
+  sword.stunned(flash.g,1,0,0,22,swords[3].stun);assert.ok(flash.marks>0);
+  sword.stunned(late.g,1,0,0,22,swords[3].stun/2);assert.equal(late.marks,0);
 });

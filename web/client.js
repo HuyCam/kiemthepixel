@@ -1,7 +1,7 @@
 // Input, HUD, menus and saves.
 (() => {
   'use strict';
-  const {Game,View,skills,schools,embers,forms,reaver,bloom,heaven,palms,den,gift,cap,skillOf,rankOf,topRank,castable,bindsOf,skillIcon,npcs,stats,cost,sale,gearValue,quests,need,zone,nearest,dist,iconURL}=VK;
+  const {Game,View,skills,schools,embers,forms,reaver,bloom,heaven,palms,den,swords,sworn,gift,cap,skillOf,rankOf,topRank,castable,bindsOf,skillIcon,npcs,stats,cost,sale,gearValue,quests,need,zone,nearest,dist,iconURL}=VK;
   const $=s=>document.querySelector(s);
   const escape=text=>String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   const key='vankiem.solo.v1';
@@ -40,8 +40,8 @@
     ['Mang tin về cho Lão Trúc','Return to Elder Trúc'],
     ['Diệt yêu quái để nhận thưởng','Defeat enemies for a bounty']
   ];
-  const weaponIcon=()=>['s0','spear','staff','spear','palm'][me.school];
-  const gearName=slot=>slot===0?(me.school===4?['Hộ Thủ','Bracers']:me.school%2?['Thương','Spear']:schools[me.school].name)[lang]:slotNames[slot][lang];
+  const weaponIcon=()=>['s0','spear','staff','spear','palm','item0'][me.school];
+  const gearName=slot=>slot===0?(me.school===4?['Hộ Thủ','Bracers']:me.school===5?['Kiếm','Sword']:me.school%2?['Thương','Spear']:schools[me.school].name)[lang]:slotNames[slot][lang];
   const slotNames=[['Vũ khí','Weapon'],['Áo','Robe'],['Ngọc','Charm']];
   const tierNames=[['Mộc','Ash'],['Hàn Thiết','Iron'],['Bích Thủy','Jade'],['Tử Vân','Amethyst'],['Thiên Long','Dragon']];
   const colors=['#dee7dc','#9ef6a4','#71ceff','#db9cff','#ffc45b'];
@@ -218,6 +218,14 @@
     r=>say('Thời Thừa Lục Long tê liệt lâu thêm '+gift.grip(r).toFixed(1)+' giây. +'+pct(gift.claw(r))+' công, +'+gift.clawDef(r)+' thủ.','Six dragons ascend paralyses '+gift.grip(r).toFixed(1)+' seconds longer. Attack +'+pct(gift.claw(r))+', defense +'+gift.clawDef(r)+'.'),
     r=>say('Khi trúng đòn có '+pct(gift.repel(r))+' cơ hội đẩy lùi kẻ tấn công. Quỷ Vương không bị đẩy lùi.','When hit, a '+pct(gift.repel(r))+' chance to throw the attacker back. The Oni King stands firm.')
   ];
+  // The same for the Võ Đang swords.
+  const verses=[
+    ()=>say('Kiếm khí giáng xuống mục tiêu, đánh 2 lần vào kẻ địch ở sát bên.','Sword energy falls on the target and strikes everyone close to it twice.'),
+    r=>say('Trong 15 giây, nội lực gánh '+pct(gift.ward(r))+' sát thương phải chịu, chừng nào còn nội lực. Bảo vệ cả đồng đội ở gần.','For 15 seconds mana pays '+pct(gift.ward(r))+' of the damage you take, as long as it lasts. Also protects allies nearby.'),
+    ()=>say('Kiếm trận âm dương mở ra dưới mục tiêu, đánh 2 lần vào mọi kẻ địch trong vùng rộng.','A yin and yang sword circle opens under the target and strikes everyone in a wide area twice.'),
+    r=>say('Mỗi đòn trúng có '+pct(gift.jolt(r))+' cơ hội làm choáng '+swords[3].stun+' giây. Công tăng thêm '+pct(gift.inner(r))+' nội lực tối đa (+'+Math.round(stats(me).mp*gift.inner(r))+'). Mỗi mục tiêu chỉ bị choáng lại sau '+swords[3].rest+' giây; Quỷ Vương miễn choáng.','Each hit has a '+pct(gift.jolt(r))+' chance to stun for '+swords[3].stun+' second. Attack grows by '+pct(gift.inner(r))+' of maximum mana (+'+Math.round(stats(me).mp*gift.inner(r))+'). A foe can be stunned again after '+swords[3].rest+' seconds; the Oni King is immune.'),
+    ()=>say('Muôn vàn thanh kiếm từ trời trút xuống mục tiêu, đánh 10 lần vào mọi kẻ địch trong vùng rộng.','Countless swords rain from the sky on the target and strike everyone in a wide area 10 times.')
+  ];
   // Skills panel: one tab per discipline. The flame spear lists every technique as a card.
   function arts() {
     const mine=tab===me.school,town=me.x<270,shown={...me,school:tab},rank=i=>rankOf(shown,i);
@@ -240,9 +248,10 @@
       '</small><h3>'+say('Chiêu thức','Techniques')+'</h3><p>'+say('Điểm tiềm năng','Skill points')+' • '+me.points+'</p><small>'+say('Bấm 1, Q, E hoặc R dưới mỗi chiêu để gán phím. Đánh thường dùng chiêu ở phím 1 trước.','Press 1, Q, E or R under a skill to put it on that key. Attacks lead with the skill on key 1.')+'</small>'+
       (dev?'<div class="buttons">'+action('dev:points',say('DEV: +5 điểm','DEV: +5 points'))+action('dev:level',say('DEV: +5 cấp','DEV: +5 levels'),false,me.level>=cap)+
         action('dev:max',say('DEV: Cấp '+cap,'DEV: Level '+cap),false,me.level>=cap)+
-        action('dev:reset',say('DEV: Tẩy điểm','DEV: Reset ranks'),false,me.ranks.every(r=>r===1)&&!me.heaven.some(r=>r)&&!me.palms.some(r=>r))+
+        action('dev:reset',say('DEV: Tẩy điểm','DEV: Reset ranks'),false,me.ranks.every(r=>r===1)&&!me.heaven.some(r=>r)&&!me.palms.some(r=>r)&&!me.swords.some(r=>r))+
         action('dev:eager',say('DEV: Không hồi chiêu ','DEV: No cooldown ')+(me.eager?say('BẬT','ON'):say('TẮT','OFF')),me.eager)+'</div>':'');
-    const foot='<p></p><small>'+say('Mỗi cấp nhân vật cho 1 điểm. '+(tab===1||tab===4?'Đòn thường: mỗi bậc cộng 18% sát thương cơ bản. Chiêu '+(tab===1?'Thiên Vương':'Cái Bang')+': học bằng 1 điểm, mỗi bậc sau cộng 5%.':'Mỗi bậc cộng 18% sát thương cơ bản của chiêu.')+'','Each level awards 1 point. '+(tab===1||tab===4?'The basic attack gains 18% base damage a rank. '+(tab===1?'Heavenly':'Palm')+' skills take 1 point to learn and gain 5% a rank after that.':'Each rank adds 18% of the base skill damage.')+'')+'</small>';
+    const clan={1:['Thiên Vương','Heavenly'],4:['Cái Bang','Palm'],5:['Võ Đang','Wudang']}[tab];
+    const foot='<p></p><small>'+say('Mỗi cấp nhân vật cho 1 điểm. '+(clan?'Đòn thường: mỗi bậc cộng 18% sát thương cơ bản. Chiêu '+(clan[0])+': học bằng 1 điểm, mỗi bậc sau cộng 5%.':'Mỗi bậc cộng 18% sát thương cơ bản của chiêu.')+'','Each level awards 1 point. '+(clan?'The basic attack gains 18% base damage a rank. '+(clan[1])+' skills take 1 point to learn and gain 5% a rank after that.':'Each rank adds 18% of the base skill damage.')+'')+'</small>';
     const card=(pic,level,name,tag,text,meta,button='',cls='',dock='')=>
       '<div class="tech '+cls+(me.level<level?' shut':'')+'">'+icon(pic)+'<span><small class="tag">'+tag+'</small><b>'+name+'</b><small>'+text+'</small>'+
       (meta?'<small class="meta">'+meta+'</small>':'')+dock+'</span>'+button+'</div>';
@@ -257,7 +266,8 @@
       '<div class="row">'+icon(skillIcon(shown,i))+'<span><b>'+(i?sk.name[lang]:schools[tab].attack[lang])+' '+rank(i)+'/5</b><small>'+
         (i?(lang?['','Piercing wave','Lotus area attack','Dragon area attack']:['','Kiếm khí xuyên địch','Liên hoa diện rộng','Long khí diện rộng'])[i]:schools[tab].name[lang])+
         ' · '+bonus(i)+'</small><small>'+sk.cd+'s · '+sk.mp+' MP</small>'+keys(i)+'</span>'+up(i)+'</div>').join('')+(tab===1?crown(say('Võ công Thiên Vương','Heavenly king arts'),heaven,4,deeds,'k'):
-        tab===4?crown(say('Võ công Cái Bang',"Beggars' Sect arts"),palms,den,lore,'p'):'')+foot;
+        tab===4?crown(say('Võ công Cái Bang',"Beggars' Sect arts"),palms,den,lore,'p'):
+        tab===5?crown(say('Võ công Võ Đang','Wudang arts'),swords,sworn,verses,'w'):'')+foot;
 
     const lock=level=>me.level<level?say('Chưa mở','Locked')+' · Lv.'+level:say('Đã mở','Unlocked');
     const own=[

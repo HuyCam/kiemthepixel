@@ -32,6 +32,7 @@
     ember:{ember:[0,0,1848,545],face3:[0,445,100,545]},
     dragon:{dragon:[0,0,1792,976]},
     palm:{palm:[0,0,1342,465],face4:[0,365,100,465]},
+    sage:{sage:[0,0,1716,535],face5:[0,435,100,535]},
     fire:{fire:[0,0,832,64]},
     aura:{aura:[0,0,1512,268]},
     demon:{demon:[0,0,1336,320]},
@@ -42,7 +43,8 @@
     // Skill icons in 64 px cells along the top row, effects below them.
     kingfx:{kingfx:[0,0,896,644]},
     flamefx:{flamefx:[0,0,1760,404]},
-    palmfx:{palmfx:[0,0,1440,532]}
+    palmfx:{palmfx:[0,0,1440,532]},
+    swordfx:{swordfx:[0,0,1584,892]}
   };
   const cache=new Map(),assets=new Map();
   async function loadArt(loader) {
@@ -83,7 +85,7 @@
     g.drawImage(t.image,-t.x,-t.y);g.restore();
   }
   const pose={
-    hero:[38,36,38,37,33],spear:[45],flame:[46],palm:[45],staff:[39,37,39,38,34],
+    hero:[38,36,38,37,33],spear:[45],flame:[46],palm:[45],sage:[46],staff:[39,37,39,38,34],
     elder:[36],herbalist:[35],smith:[37],rogue:[31],boss:[56],fox:[22]
   };
   // Spear thrust: coil back, drive along the aim, hold, then ease home.
@@ -117,7 +119,7 @@
     }
     g.restore();
   }
-  // Spear and palm heroes have real directions: five drawn sheet rows, the other three
+  // Spear, palm and sword heroes have real directions: five drawn sheet rows, the other three
   // mirrored. Columns: 8 standing, then running, then 6 thrust. Each 64 px sprite
   // pixel covers .75 world units, so the pixels stay large and hard-edged.
   // Heroes always run; there is no walk. `ways` maps the eight headings, clockwise
@@ -128,6 +130,8 @@
     flame:{sheet:'ember',w:84,h:89,x:42,y:76,run:[8,6,6,6,6],strike:16,
       ways:[[2,-1],[1,1],[0,1],[1,-1],[2,1],[4,1],[3,1],[4,-1]]},
     palm:{sheet:'palm',w:61,h:73,x:31,y:66,run:[8,7,5,6,6],strike:16,
+      ways:[[2,1],[1,1],[0,1],[1,-1],[2,-1],[4,1],[3,1],[4,-1]]},
+    sage:{sheet:'sage',w:78,h:87,x:39,y:74,run:[8,6,6,8,6],strike:16,
       ways:[[2,1],[1,1],[0,1],[1,-1],[2,-1],[4,1],[3,1],[4,-1]]}
   };
   const strikes=[.22,.3,.5,.76,.9];
