@@ -102,5 +102,4 @@ test('heavenly skill effects draw at every age, even a moment before the cast',(
     for(const t of [9.97,10,10.05,10+duration/2,10+duration]){VK.king.ground(g,t,e);VK.king.draw(g,t,e)}
     assert.ok(marks>50,skill.name[1]);
   });
-  for(const t of [0,.5,1])VK.king.bell(g,t,0,0,t);
 });

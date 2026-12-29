@@ -133,9 +133,9 @@
       $('#hero').dataset.school=style;
       $('.portrait img').src=iconURL('portrait'+(me.school||''));
       for(let i=0;i<4;i++) {
-        const el=$('#s'+i),id=binds[i],sk=skillOf(me,id),title=(id?sk.name:schools[me.school].attack)[lang];
-        el.querySelector('img').src=iconURL(skillIcon(me,id));
-        el.title=title+(id?' • '+sk.mp+' MP':'')+'  ['+['1','Q','E','R'][i]+']';el.setAttribute('aria-label',title);
+        const el=$('#s'+i),id=binds[i],sk=skillOf(me,id),title=!sk?say('Phím trống','Empty key'):(id?sk.name:schools[me.school].attack)[lang];
+        el.querySelector('img').hidden=!sk;if(sk)el.querySelector('img').src=iconURL(skillIcon(me,id));
+        el.title=title+(sk&&id?' • '+sk.mp+' MP':'')+'  ['+['1','Q','E','R'][i]+']';el.setAttribute('aria-label',title);
       }
     }
     const text=(sel,value)=>{const el=$(sel);if(el.textContent!==String(value))el.textContent=value};
@@ -155,7 +155,7 @@
     $('#safety').style.color=region==='town'?'var(--jade)':'#ffac7b';
     text('#coords',Math.round((me.x+416)/8)+' , '+Math.round((me.y+352)/8));
     for(let i=0;i<4;i++){
-      const el=$('#s'+i),cd=me.cd[binds[i]],level=skillOf(me,binds[i]).level,locked=level>me.level;
+      const el=$('#s'+i),cd=me.cd[binds[i]]||0,level=skillOf(me,binds[i])?.level||0,locked=level>me.level;
       el.classList.toggle('locked',locked);
       const display=el.querySelector('em');display.hidden=!locked&&!cd;
       display.textContent=locked?'Lv.'+level:cd.toFixed(1);
@@ -209,12 +209,6 @@
   // What each heavenly skill does at rank `r`, from the same numbers as the rules.
   const pct=v=>Math.round(v*100)+'%';
   const deeds=[
-    ()=>say('Ra thương cực nhanh, đánh 2 mục tiêu trước mặt.','A very fast thrust that strikes 2 foes ahead.'),
-    r=>say('Thương pháp nhập môn. Tăng '+pct(gift.mastery(r))+' công.','Basic spear mastery. Attack +'+pct(gift.mastery(r))+'.'),
-    r=>say('Xung kích tới mục tiêu và khiến nó bất động '+gift.hold(r).toFixed(1)+' giây. Quỷ Vương không bị bất động.','Charges a foe and holds it still for '+gift.hold(r).toFixed(1)+' seconds. The Oni King is immune.'),
-    r=>say('Tâm tĩnh khí hòa. Tăng '+pct(gift.vigor(r))+' sinh lực tối đa.','A calm heart. Maximum health +'+pct(gift.vigor(r))+'.'),
-    ()=>say('Ba luồng thương như nắng, đánh 3 mục tiêu trước mặt.','Three thrusts like sunbeams that strike 3 foes ahead.'),
-    r=>say('Khi sinh lực còn 25%: miễn mọi sát thương '+gift.ward(r).toFixed(1)+' giây, rồi giảm 40% sát thương trong 6 giây. Công tăng '+pct(gift.fury(r))+' và tăng thêm khi trúng đòn. Hồi lại sau '+gift.wardRest(r)+' giây.','At 25% health: immune to all damage for '+gift.ward(r).toFixed(1)+' seconds, then 40% less damage for 6 seconds. Attack +'+pct(gift.fury(r))+', and more with every wound. Ready again after '+gift.wardRest(r)+' seconds.'),
     r=>say('Bạn và đồng đội ở gần +'+pct(gift.zeal(r))+' công, +'+gift.zealCrit(r)+'% chí mạng trong 30 giây.','You and nearby allies gain +'+pct(gift.zeal(r))+' attack and +'+gift.zealCrit(r)+'% critical chance for 30 seconds.'),
     r=>say('+'+gift.keen(r)+'% chí mạng. Mỗi đòn trúng có '+pct(gift.mend(r))+' cơ hội hồi 2% sinh lực.','Critical chance +'+gift.keen(r)+'%. Each hit has a '+pct(gift.mend(r))+' chance to restore 2% health.'),
     ()=>say('Đâm liên tiếp 5 thương cực nhanh vào kẻ địch phía trước.','Five lightning-fast thrusts at every foe ahead.'),
@@ -245,7 +239,7 @@
       (dev?'<div class="buttons">'+action('dev:points',say('DEV: +5 điểm','DEV: +5 points'))+action('dev:level',say('DEV: +5 cấp','DEV: +5 levels'),false,me.level>=cap)+
         action('dev:max',say('DEV: Cấp '+cap,'DEV: Level '+cap),false,me.level>=cap)+
         action('dev:reset',say('DEV: Tẩy điểm','DEV: Reset ranks'),false,me.ranks.every(r=>r===1)&&!me.heaven.some(r=>r))+'</div>':'');
-    const foot='<p></p><small>'+say('Mỗi cấp nhân vật cho 1 điểm. '+(tab===1?'Bốn chiêu chung: mỗi bậc cộng 18% sát thương cơ bản. Chiêu Thiên Vương: học bằng 1 điểm, mỗi bậc sau cộng 5%.':'Mỗi bậc cộng 18% sát thương cơ bản của chiêu.')+'','Each level awards 1 point. '+(tab===1?'The four shared skills gain 18% base damage a rank. Heavenly skills take 1 point to learn and gain 5% a rank after that.':'Each rank adds 18% of the base skill damage.')+'')+'</small>';
+    const foot='<p></p><small>'+say('Mỗi cấp nhân vật cho 1 điểm. '+(tab===1?'Đòn thường: mỗi bậc cộng 18% sát thương cơ bản. Chiêu Thiên Vương: học bằng 1 điểm, mỗi bậc sau cộng 5%.':'Mỗi bậc cộng 18% sát thương cơ bản của chiêu.')+'','Each level awards 1 point. '+(tab===1?'The basic attack gains 18% base damage a rank. Heavenly skills take 1 point to learn and gain 5% a rank after that.':'Each rank adds 18% of the base skill damage.')+'')+'</small>';
     const card=(pic,level,name,tag,text,meta,button='',cls='',dock='')=>
       '<div class="tech '+cls+(me.level<level?' shut':'')+'">'+icon(pic)+'<span><small class="tag">'+tag+'</small><b>'+name+'</b><small>'+text+'</small>'+
       (meta?'<small class="meta">'+meta+'</small>':'')+dock+'</span>'+button+'</div>';
@@ -256,7 +250,7 @@
       return card('k'+k,sk.level,sk.name[lang]+' '+r+'/'+sk.max,kind+' · Lv.'+sk.level,deeds[k](Math.max(1,r)),
         sk.cd?(sk.power?hits:'')+cost(sk):'',up(i),'',keys(i));
     }).join('');
-    if(tab!==3)return head+skills.map((sk,i)=>
+    if(tab!==3)return head+skills.filter((_,i)=>castable(tab,i)).map((sk,i)=>
       '<div class="row">'+icon(skillIcon(shown,i))+'<span><b>'+(i?sk.name[lang]:schools[tab].attack[lang])+' '+rank(i)+'/5</b><small>'+
         (i?(lang?['','Piercing wave','Lotus area attack','Dragon area attack']:['','Kiếm khí xuyên địch','Liên hoa diện rộng','Long khí diện rộng'])[i]:schools[tab].name[lang])+
         ' · '+bonus(i)+'</small><small>'+sk.cd+'s · '+sk.mp+' MP</small>'+keys(i)+'</span>'+up(i)+'</div>').join('')+(tab===1?crown():'')+foot;
@@ -370,6 +364,7 @@
       if(data?.game!=='van-kiem'||data.version!==1)throw new Error();
       if(!Array.isArray(data.hero?.gear)||!Array.isArray(data.hero?.bag))throw new Error();
       if(![...data.hero.gear,...data.hero.bag].every(i=>i&&Object.keys(i).every(k=>['slot','tier','plus'].includes(k))))throw new Error();
+      data.hero=VK.refit(data.hero);
       const check=new Game().add('solo',data.hero);
       if(JSON.stringify(VK.save(check))!==JSON.stringify(data.hero))throw new Error();
       if(!confirm(say('Thay thế tiến trình hiện tại bằng bản lưu của ','Replace your current progress with the save for ')+check.name+'?'))return;
@@ -478,7 +473,7 @@
       default:
         if(/^s[0-3]$/.test(id)) {
           const k=Number(id[1]);
-          if(k===0&&me.focus===null&&!me.manual&&skillOf(me,bindsOf(me)[0]).power) {
+          if(k===0&&me.focus===null&&!me.manual&&skillOf(me,bindsOf(me)[0])?.power) {
             const target=nearest(me,enemies.filter(m=>m.hp>0&&dist(me,m)<110));
             if(target){send('target',{i:target.id});break}
           }

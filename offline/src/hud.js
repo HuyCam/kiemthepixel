@@ -127,10 +127,11 @@
     });
     [x,y]=pos.s0;plaque(x-13,y-11,358,72);
     slots.forEach((id,i)=>{
-      const [x,y,a,b]=pos[id],isSkill=i<4,bound=bindsOf(p)[i],locked=isSkill&&p.level<skillOf(p,bound).level;
-      const cd=isSkill?p.cd[bound]:i===4?p.potionCD:0;
+      const [x,y,a,b]=pos[id],isSkill=i<4,bound=bindsOf(p)[i],empty=isSkill&&bound===null,locked=isSkill&&!empty&&p.level<skillOf(p,bound).level;
+      const cd=empty?0:isSkill?p.cd[bound]:i===4?p.potionCD:0;
       trim(x-1,y-1,a+2,a+2,['#6c4b29','#211912']);
-      badge(isSkill?skillIcon(p,bound):id,x,y,a);
+      if(empty)box(x,y,a,b,'#0b0a0bd0');
+      else badge(isSkill?skillIcon(p,bound):id,x,y,a);
       if(locked||cd>0){
         box(x,y,a,b,locked?'#0b0a0be0':'#0c070599');
         label(locked?'Lv.'+skillOf(p,bound).level:cd.toFixed(1),x+a/2,y+29,12,locked?'#c1a991':ivory,'center');

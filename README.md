@@ -153,16 +153,10 @@ The token is saved in your own Claude Code settings, outside this repository. Ne
 - Press **Esc** or choose **Cài đặt** in the bottom right, then **English** to switch languages.
 - Press **K** in the village to try the sword, Thương Thiên Vương (heavenly spear), staff or Thương Thiên Nhẫn (flame spear). Each changes your basic attack. The heavenly spear can strike several foes at once. The staff turns Lotus into a team heal as well as an attack. The flame spear has its own skills: from level 12 its lotus stores damage and explodes, and at level 15 **R** has two forms to choose from in the village.
 - In the same panel, press **1**, **Q**, **E** or **R** under a skill to put it on that key. Two skills trade places if the key is taken. Each discipline remembers its own layout. Attacks lead with the skill on **1**, and auto-training uses all four.
-- The highest level is 120. Thương Thiên Vương learns 12 more skills on the way, one point per rank:
+- The highest level is 120. Thương Thiên Vương has only its basic attack until level 70, then learns 6 skills, one point per rank. Its other keys stay empty until you fill them:
 
 | Level | Skill | Ranks | Kind | Effect |
 | --- | --- | --- | --- | --- |
-| 10 | Hồi Phong Lạc Nhạn | 20 | Active | Fast strike on 2 foes ahead |
-| 20 | Thương Vương Thương Pháp | 10 | Passive | Attack +3% per rank |
-| 30 | Đoạn Hồn Thích | 10 | Active | Charge that holds a foe still; the boss is immune |
-| 40 | Tĩnh Tâm Quyết | 20 | Passive | Health +2% per rank (the game has no poison to shorten) |
-| 50 | Dương Quang Tam Điệp | 20 | Active | Fast strike on 3 foes ahead |
-| 60 | Kinh Lôi Phá Thiên | 10 | Passive | At 25% health: brief immunity, then 40% less damage and rising attack for 6 s |
 | 70 | Thiên Vương Chiến Ý | 20 | Party buff | Attack and critical chance for 30 s |
 | 80 | Thiên Canh Chiến Khí | 20 | Passive | Critical chance, and hits may restore 2% health |
 | 90 | Truy Tinh Trục Nguyệt | 20 | Active | 5 rapid thrusts ahead |

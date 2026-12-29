@@ -195,7 +195,7 @@
       return this.hits.find(t=>Math.abs(t.x-point.x)<20&&point.y<t.y+7&&point.y>t.y-t.h);
     }
     event(e) {
-      const duration={cast:.35,damage:.8,level:1.1,strike:.3,heal:.75,walk:.55,lotus:4,burst:.6,ward:1.2}[e.type];
+      const duration={cast:.35,damage:.8,level:1.1,strike:.3,heal:.75,walk:.55,lotus:4,burst:.6}[e.type];
       const flames=e.type==='cast'&&e.school===3;
       // `spear` marks a lunge. Its pose always lasts .32 s, the flames may last longer.
       const royal=e.type==='cast'&&e.school===1&&e.i>=4,skill=royal&&VK.heaven[e.i-4];
@@ -236,7 +236,6 @@
           continue;
         }
         const f=clamp((t-e.start)/e.duration,0,1);
-        if(type==='ward'){king.bell(g,t,x,y,f);continue}
         if(type==='damage') {
           this.ui.globalAlpha=Math.min(1,(1-f)*3);
           this.label(x+Math.sin(e.start*3)*6,y-34-f*25,(e.player?'−':'')+e.amount+(e.crit?'!':''),

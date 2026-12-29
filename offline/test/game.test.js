@@ -165,14 +165,15 @@ test('flame spear: levels, forms, burning, lotus explosion and party attack',()=
 
 test('a skill pressed during a normal attack waits for the swing, then casts once',()=>{
   for(const school of [0,1,2,3]) {
-    const game=new Game(),p=game.add('p',{...VK.newHero(),level:12,school});
+    const game=new Game(),p=game.add('p',{...VK.newHero(),level:school===1?90:12,school,
+      ...(school===1&&{heaven:[0,0,1,0,0,0],binds:{1:[0,null,6,null]}})}),slot=school===1?6:2;
     const m=game.enemies.find(m=>m.kind==='fox'),casts=()=>game.events.filter(e=>e.type==='cast').map(e=>e.i);
     Object.assign(p,{x:306,y:32});Object.assign(m,{x:326,y:32,hp:1e6});
     assert.ok(game.use(p,0));game.events.length=0;
     const mp=p.mp;game.command(p,{type:'skill',i:2});
     assert.deepEqual(casts(),[]);assert.equal(p.mp,mp);
     for(let n=0;n<8;n++)game.step();
-    assert.deepEqual(casts(),[2]);assert.equal(p.queued,null);
+    assert.deepEqual(casts(),[slot]);assert.equal(p.queued,null);
   }
 });
 
@@ -247,91 +248,97 @@ function king(learned={}) {
 
 const seconds=(advance,n)=>advance(Math.round(n/.05));
 
-test('each heavenly skill opens at its level and has its own top rank',()=>{
-  const {game,p,send}=setup();send('school',{i:1});
+test('the heavenly spear has its basic attack and six skills from level 70',()=>{
+  const {p,send}=setup();send('school',{i:1});
   assert.equal(VK.schools[1].name[0],'Thương Thiên Vương');
-  assert.deepEqual(VK.heaven.map(s=>[s.level,s.max]),[[10,20],[20,10],[30,10],[40,20],[50,20],[60,10],[70,20],[80,20],[90,20],[100,10],[110,10],[120,10]]);
-  p.points=99;send('rank',{i:4});assert.equal(p.heaven[0],0);
-  p.level=10;for(let n=0;n<25;n++)send('rank',{i:4});
+  assert.deepEqual(VK.heaven.map(s=>[s.level,s.max]),[[70,20],[80,20],[90,20],[100,10],[110,10],[120,10]]);
+  assert.deepEqual(VK.bindsOf(p),[0,null,null,null]);
+  p.points=99;p.level=69;
+  for(const i of [1,2,3,4,10,'map'])send('rank',{i});
+  assert.equal(p.points,99);for(const i of [1,2,3])send('skill',{i});
+  assert.ok(p.cd.every(c=>c===0));
+  p.level=70;for(let n=0;n<25;n++)send('rank',{i:4});
   assert.equal(p.heaven[0],20);assert.equal(p.points,79);
-  send('rank',{i:5});send('rank',{i:16});send('rank',{i:'map'});assert.equal(p.points,79);
-  send('school',{i:0});send('rank',{i:4});assert.equal(p.points,79);
+  send('rank',{i:5});send('school',{i:0});send('rank',{i:4});assert.equal(p.points,79);
 });
 
 test('any learned skill goes on any key, per discipline, and swaps with the old one',()=>{
-  const {game,p,send}=king({4:1,8:1});
+  const {game,p,send}=king({4:1,6:1});
   const binds=()=>VK.bindsOf(p);
-  assert.deepEqual(binds(),[0,1,2,3]);
-  send('bind',{i:4,slot:0});send('bind',{i:8,slot:1});assert.deepEqual(binds(),[4,8,2,3]);
-  send('bind',{i:3,slot:0});assert.deepEqual(binds(),[3,8,2,4]);
-  // Not learned, passive, or not a key.
-  for(const a of [{i:6,slot:1},{i:5,slot:1},{i:4,slot:4},{i:4,slot:'x'},{i:'4',slot:1},{i:99,slot:1},{}])send('bind',a);
-  assert.deepEqual(binds(),[3,8,2,4]);
-  p.cd.fill(0);p.attack=0;send('skill',{i:1});assert.ok(p.cd[8]>0);assert.equal(p.cd[1],0);
+  send('bind',{i:6,slot:0});send('bind',{i:4,slot:1});assert.deepEqual(binds(),[6,4,null,null]);
+  send('bind',{i:6,slot:3});assert.deepEqual(binds(),[null,4,null,6]);
+  send('bind',{i:0,slot:0});assert.deepEqual(binds(),[0,4,null,6]);
+  // Shared, not learned, passive, or not a key.
+  for(const a of [{i:1,slot:2},{i:8,slot:2},{i:5,slot:2},{i:4,slot:4},{i:4,slot:'x'},{i:'4',slot:2},{i:99,slot:2},{i:null,slot:1},{}])send('bind',a);
+  assert.deepEqual(binds(),[0,4,null,6]);
+  p.cd.fill(0);p.attack=0;send('skill',{i:1});assert.ok(p.cd[4]>0);
   const copy=game.add('copy',JSON.parse(JSON.stringify(save(p))));
-  assert.deepEqual(copy.binds,{1:[3,8,2,4]});assert.deepEqual(copy.heaven,p.heaven);
-  p.x=0;send('school',{i:3});assert.deepEqual(binds(),[0,1,2,3]);
+  assert.deepEqual(copy.binds,{1:[0,4,null,6]});assert.deepEqual(copy.heaven,p.heaven);
+  // A skill waiting for the swing to end does not follow into another discipline.
+  p.x=0;p.queued=4;send('school',{i:3});assert.equal(p.queued,null);game.step();
+  assert.deepEqual(binds(),[0,1,2,3]);
   send('bind',{i:4,slot:0});send('bind',{i:3,slot:0});assert.deepEqual(binds(),[3,1,2,0]);
-  assert.deepEqual(save(p).binds[1],[3,8,2,4]);
+  assert.deepEqual(save(p).binds[1],[0,4,null,6]);
+});
+
+test('empty keys do nothing and training still fights',()=>{
+  const {p,foes,send,advance}=king();
+  send('auto');advance(60);assert.ok(foes.some(m=>m.hp<1e7));assert.ok(p.cd.slice(1).every(c=>c===0));
 });
 
 test('a damaged skill list or key layout is dropped without losing the hero',()=>{
   const {game,p}=king({4:3});
   const base=save(p);
-  for(const binds of [{1:[4,4,2,3]},{1:[5,1,2,3]},{1:[8,1,2,3]},{0:[4,1,2,3]},{9:[1,0,2,3]},'x',{1:null}]) {
+  for(const binds of [{1:[4,4,null,0]},{1:[5,null,null,null]},{1:[6,0,null,null]},{0:[4,1,2,3]},{0:[1,null,2,3]},{9:[1,0,2,3]},'x',{1:null}]) {
     const back=save(game.add('x',{...base,binds}));
     assert.equal(back.level,120);assert.equal(back.binds,undefined);
   }
-  for(const heaven of [[1],Array(12).fill(99),Array(12).fill(-1),'x'])
+  for(const heaven of [[1],Array(6).fill(99),Array(6).fill(-1),'x'])
     assert.equal(save(game.add('x',{...base,heaven})).heaven,undefined);
   // Saves from before the heavenly skills keep their exact shape.
   const old=save(game.add('new'));assert.ok(!('heaven' in old)&&!('binds' in old));
 });
 
-test('heavenly strikes hit 2 and 3 foes, chain 5 and 10 blows, and hold a foe still',()=>{
-  const struck=(i,time=0)=>{
+test('saves with the removed skills load, refund their points and clear their keys',()=>{
+  const {game,p}=king(),base={...save(p),points:7};
+  const old={...base,heaven:[20,1,2,3,4,5,6,0,8,0,10,1],binds:{1:[4,6,12,14],3:[3,1,2,0]}};
+  const back=save(game.add('a',old));
+  assert.equal(back.points,42);assert.deepEqual(back.heaven,[6,0,8,0,10,1]);
+  assert.deepEqual(back.binds,{1:[0,null,6,8],3:[3,1,2,0]});
+  assert.deepEqual(save(game.add('b',back)),back);
+  // The import check compares the converted save with what the game would write.
+  assert.equal(JSON.stringify(save(game.add('c',VK.refit(old)))),JSON.stringify(VK.refit(old)));
+  const early=save(game.add('d',{...base,heaven:[3,...Array(11).fill(0)],binds:{1:[4,1,2,3]}}));
+  assert.equal(early.points,10);assert.ok(!('heaven' in early)&&!('binds' in early));
+});
+
+test('flurries land 5 and 10 blows',()=>{
+  for(const [i,blows,time] of [[6,5,1],[8,10,1.3]]) {
     const {game,p,foes,advance}=king({[i]:1});
+    foes.slice(1).forEach(m=>m.hp=0);foes[0].stun=99;
     let hits=0;const hurt=game.hurt;game.hurt=(...a)=>{hits++;return hurt.apply(game,a)};
-    assert.ok(game.use(p,i));if(time)seconds(advance,time);
-    return {hits,p,foes,hurtFoes:foes.filter(m=>m.hp<1e7).length};
-  };
-  assert.equal(struck(4).hits,2);assert.equal(struck(8).hits,3);
-  const {p,foes}=struck(6);assert.ok(foes.some(m=>m.stun>=1.5));assert.ok(p.x<350);
-  for(const [i,blows,reach] of [[12,5,1],[14,10,1.3]]) {
-    const {game,p:hero,foes:near,advance}=king({[i]:1});
-    near.slice(1).forEach(m=>m.hp=0);near[0].stun=99;
-    let hits=0;const hurt=game.hurt;game.hurt=(...a)=>{hits++;return hurt.apply(game,a)};
-    hero.manual=true;assert.ok(game.use(hero,i));seconds(advance,reach);
+    p.manual=true;assert.ok(game.use(p,i));seconds(advance,time);
     assert.equal(hits,blows,'skill '+i);
   }
 });
 
 test('passives raise the stats, and only for the heavenly spear',()=>{
-  const plain=king(),full=king({5:10,7:20,11:20,13:10});
+  const plain=king(),full=king({5:20,7:10});
   const a=stats(plain.p),b=stats(full.p);
-  assert.equal(b.atk,Math.round(a.atk*1.6));assert.equal(b.hp,Math.round(a.hp*1.5));assert.equal(b.crit,a.crit+20);
+  assert.equal(b.atk,Math.round(a.atk*1.3));assert.equal(b.hp,Math.round(a.hp*1.1));assert.equal(b.crit,a.crit+20);
   full.p.x=0;full.send('school',{i:2});plain.p.x=0;plain.send('school',{i:2});
   assert.deepEqual(stats(full.p),stats(plain.p));
-  const {game,p,foes}=king({11:20});p.hp=100;game.random=()=>.1;
+  const {game,p,foes}=king({5:20});p.hp=100;game.random=()=>.1;
   game.strike(p,foes[0],1);const healed=p.hp;assert.ok(healed>100);
   game.strike(p,foes[0],1);assert.equal(p.hp,healed);
 });
 
-test('thunder wakes at a quarter of health: immune, then sturdy and furious, then resting',()=>{
-  const {game,p}=king({9:10}),max=stats(p).hp;
-  game.wound(p,Math.ceil(max*.8));
-  assert.ok(p.ward>0&&p.guard>p.ward);assert.equal(p.wardCD,40);
-  const hp=p.hp;game.wound(p,1e6);assert.equal(p.hp,hp);
-  p.ward=0;const fury=p.fury;game.wound(p,100);assert.equal(p.hp,hp-60);assert.ok(p.fury>fury);
-  p.guard=0;p.ward=0;p.hp=max*.3;game.wound(p,max*.1);assert.equal(p.ward,0);
-});
-
 test('party buffs reach allies and fade',()=>{
-  const {game,p,advance}=king({10:20,15:10});
+  const {game,p,advance}=king({4:20,9:10});
   const ally=game.add('ally');Object.assign(ally,{x:p.x+20,y:p.y});
   const might=game.might(ally);
-  assert.ok(game.use(p,10));assert.ok(Math.abs(game.might(ally)-might*1.25)<1e-9);
-  p.attack=0;assert.ok(game.use(p,15));const hp=ally.hp;game.wound(ally,100);assert.equal(ally.hp,hp-60);
+  assert.ok(game.use(p,4));assert.ok(Math.abs(game.might(ally)-might*1.25)<1e-9);
+  p.attack=0;assert.ok(game.use(p,9));const hp=ally.hp;game.wound(ally,100);assert.equal(ally.hp,hp-60);
   game.enemies.forEach(m=>m.hp=0);seconds(advance,9);assert.equal(ally.march,0);assert.ok(ally.zeal>0);
   seconds(advance,23);assert.equal(game.might(ally),might);
 });
