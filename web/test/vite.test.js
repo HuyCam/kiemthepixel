@@ -185,3 +185,47 @@ test('the pure yang shield and the stun flash draw at every age and stop in time
   sword.stunned(flash.g,1,0,0,22,swords[3].stun);assert.ok(flash.marks>0);
   sword.stunned(late.g,1,0,0,22,swords[3].stun/2);assert.equal(late.marks,0);
 });
+
+test('man and sword as one draws near and far in eight directions, and ends with the foe',()=>{
+  require('../../offline/src/game.js');require('../../offline/src/paint.js');require('../../offline/src/sword.js');
+  const {sword,swords,sworn}=VK,skill=swords[5];
+  const all=(g,t,e)=>{sword.ground(g,t,e);sword.pieces(g,t,e).forEach(o=>{assert.ok(Number.isFinite(o.y));o.draw()});sword.draw(g,t,e)};
+  // The pieces of the sheet drawn at `age`: the row each was cut from.
+  const rows=(age,more={})=>{
+    const seen=[],old=VK.art.stamp;VK.art.stamp=(g,sheet,x,y,w,h)=>{
+      assert.ok(x>=0&&y>=0&&w>0&&h>0&&x+w<=1584&&y+h<=940,[x,y,w,h].join());seen.push(y)};
+    try{all(brush().g,10+age,{i:sworn+5,x:0,y:0,angle:0,start:10,duration:sword.lasts[5],tx:90,ty:0,...more})}finally{VK.art.stamp=old}
+    return seen;
+  };
+  for(const far of [20,60,120])for(let way=0;way<8;way++) {
+    const angle=way*Math.PI/4;
+    for(let age=-.03;age<=sword.lasts[5]+.02;age+=.01)rows(age,{angle,tx:Math.cos(angle)*far,ty:Math.sin(angle)*far,foe:0});
+    // At each blow the streak is there, and its flash appears; the last flash is the big one.
+    for(let n=0;n<skill.hits;n++) {
+      const seen=rows(skill.delay+n*skill.every+.005,{angle,tx:Math.cos(angle)*far,ty:Math.sin(angle)*far});
+      assert.ok(seen.includes(892),'streak '+n);assert.ok(seen.includes(n===2?780:892),'flash '+n);
+    }
+  }
+  assert.ok(!rows(.125).includes(780));assert.ok(rows(.325).includes(780));
+  // A foe that fell at the first blow gets no second or third; one that fell before, none at all.
+  assert.deepEqual(rows(.33,{cut:.15}),[]);assert.deepEqual(rows(.125,{cut:0}),[]);
+  assert.ok(rows(.125,{cut:.15}).length>0);assert.ok(rows(.325,{cut:.35}).includes(780));
+});
+
+test('Wudang cards go by level, and each keeps its own words, picture and buttons',()=>{
+  require('../../offline/src/game.js');
+  const source=fs.readFileSync(path.join(root,'web/client.js'),'utf8');
+  const crown=source.match(/const crown=[\s\S]*?\.join\(''\);\n    \};|const crown=[\s\S]*?\.join\(''\);/)[0];
+  const verses=source.match(/const verses=\[[\s\S]*?\n  \];/)[0];
+  assert.equal(new Function('say','pct','gift','swords','stats','me',verses+'return verses.length')(),VK.swords.length);
+  const draw=new Function('card','rank','say','cost','up','keys','lang','shown',crown+'return crown');
+  const html=draw((pic,level,name,tag,text,meta,button,cls,dock)=>[level,name.replace(/ \d+\/\d+$/,''),pic,text,button,dock].join('|')+';',
+    ()=>0,(vi,en)=>vi,()=>'',i=>'up'+i,i=>'keys'+i,0,{})('t',VK.swords,VK.sworn,VK.swords.map((_,k)=>()=>'verse'+k),'w');
+  const cards=html.slice(html.indexOf('</h3>')+5).split(';').filter(Boolean).map(c=>c.split('|'));
+  assert.deepEqual(cards.map(c=>Number(c[0])),[50,60,90,90,110,120]);
+  assert.deepEqual(cards.map(c=>c[1]),['Vô Ngã Vô Kiếm','Thuần Dương Vô Cực','Thiên Địa Vô Cực','Nhân Kiếm Hợp Nhất','Võ Đang Cửu Dương','Vạn Kiếm Quy Tông']);
+  for(const [level,name,pic,text,button,dock] of cards) {
+    const k=VK.swords.findIndex(s=>s.name[0]===name);
+    assert.deepEqual([pic,text,button,dock],['w'+k,'verse'+k,'up'+(VK.sworn+k),'keys'+(VK.sworn+k)]);
+  }
+});

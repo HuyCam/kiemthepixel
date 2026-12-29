@@ -7,7 +7,8 @@
     disc:[0,64,132,132,66,66,12,12],circle:[0,196,232,144,116,72,12,6],ring:[1088,484,272,168,136,84,1,1],
     great:[1392,196,64,240,32,234,1,1],jian:[1456,196,32,80,16,77,1,1],orb:[1392,440,24,24,12,12,8,8],
     wave:[0,484,64,64,60,30,8,8],spark:[512,484,64,64,31,30,3,3],surge:[704,484,96,160,46,146,4,4],
-    shell:[0,652,96,112,46,53,8,8],moon:[768,652,128,128,40,99,6,6],burst:[0,780,168,112,80,55,6,6]
+    shell:[0,652,96,112,46,53,8,8],moon:[768,652,128,128,40,99,6,6],burst:[0,780,168,112,80,55,6,6],
+    lance:[0,892,160,48,156,24,7,7],flash:[1008,780,96,96,48,48,5,5],glint:[1120,892,48,48,24,24,5,5]
   };
   function piece(g,name,frame,x,y,flip,cut=0) {
     const [left,top,w,h,u,v,n,row]=parts[name],k=Math.max(0,Math.min(n-1,Math.floor(frame)));
@@ -16,7 +17,7 @@
     if(tall>0)art.stamp(g,'swordfx',left+k%row*w,top+Math.floor(k/row)*h,w,tall,u,v,x,y,flip);
   }
   const at=(skill,n)=>skill.delay+n*skill.every;
-  const lasts=VK.swords.map((s,k)=>s.hits?at(s,s.hits-1)+[.35,0,.6,0,.85][k]:s.time?1:0);
+  const lasts=VK.swords.map((s,k)=>s.hits?at(s,s.hits-1)+[.35,0,.6,0,.85,.35][k]:s.time?1:0);
   // The strike pose holds the blade out from .1 s on; the light leaves its tip then. A basic hit
   // needs `flight` to the foe and is over after `basic` seconds.
   const out=.1,flight=.07,basic=.36;
@@ -43,6 +44,32 @@
     return {blow:Math.floor(i/each),x:Math.cos(a)*r,y:Math.sin(a)*r*.72,high:112+i*37%56,flip:i%2>0,wait:i*.006};
   });
   const drop=.14,sunk=12;
+
+  // Man and sword as one: a streak of sword light goes through the one foe three times. The first
+  // runs from the hero, the others come back across it from either side.
+  const turns=[0,2.25,-2.25],fly=.07;
+  const aimed=e=>Math.hypot(e.tx-e.x,e.ty-e.y)>1?Math.atan2(e.ty-e.y,e.tx-e.x):e.angle;
+  // Calls `run` for each blow that happens, with the seconds since it landed. No blow follows the
+  // one that felled the foe: the view leaves in `cut` the age at which it fell.
+  function blows(skill,e,age,run) {
+    for(let n=0;n<skill.hits;n++)
+      if(!(at(skill,n)>e.cut+.02))run(n,age-at(skill,n),n===skill.hits-1);
+  }
+  function lance(g,e,n,own) {
+    if(own<-fly||own>=.2)return;
+    const x=e.tx,y=e.ty-14,way=aimed(e)+turns[n];
+    // `from` is how far before the foe the light starts, `head` how far past the foe its tip is.
+    const from=n?72:Math.max(24,Math.hypot(e.tx-e.x,e.ty-e.y)-14);
+    const head=own<0?from*own/fly:46*Math.min(1,own/.08);
+    // The first tail never reaches back to the hero; the other two come in at full length.
+    const u=parts.lance[4],long=Math.round(Math.min(u,n?u-20+head:from+head));
+    if(long<2)return;
+    const frame=own<0?1:Math.min(6,2+Math.floor(own/.04));
+    pen(g).glow(x+Math.cos(way)*head*.5,y+Math.sin(way)*head*.5,34,'#4fb8ff70');
+    g.translate(x+Math.cos(way)*head,y+Math.sin(way)*head);g.rotate(way);
+    // Pressed to length, so the tail stays pointed.
+    g.scale(long/u,1);piece(g,'lance',frame,0,0);
+  }
 
   // Marks on the ground, under the characters.
   function ground(g,t,e) {
@@ -72,6 +99,12 @@
       g.globalAlpha=show*.85;unfold(g,'ring',0,e.tx,e.ty,open);
       const end=age-at(skill,skill.hits-1);
       if(end>=0&&end<.45){g.globalAlpha=1-end/.45;glow(e.tx,e.ty,120,'#d8f2ffd0');g.globalAlpha=1;shock(g,end*.7,e.tx,e.ty)}
+    } else if(k===5) {
+      // A brief glow on the hero, who does not move, and a flicker under the foe at each blow.
+      if(age<.3){g.globalAlpha=1-age/.3;glow(e.x,e.y-22,46,'#9fdcffb0')}
+      blows(skill,e,age,(n,own,last)=>{
+        if(own>=0&&own<.2){g.globalAlpha=1-own/.2;glow(e.tx,e.ty,last?58:38,last?'#d8f2ffc0':'#4fb8ff90')}
+      });
     }
     g.restore();
   }
@@ -104,6 +137,12 @@
       put(e.y+(e.ty-e.y)*q+1,()=>{
         pen(g).glow(x-c*12,y-s*12,26,'#5cc0ff70');
         g.translate(x,y);g.rotate(Math.atan2(y1-y0,x1-x0));piece(g,'wave',frame,0,0);
+      });
+    } else if(k===5) {
+      // The light and its flash stand at the foe's depth, so a hero nearer to the eye covers them.
+      blows(skill,e,age,(n,own,last)=>{
+        if(own>=-fly&&own<.2)put(e.ty+2+n,()=>lance(g,e,n,own));
+        if(own>=0&&own<.2)put(e.ty+6+n,()=>piece(g,last?'flash':'glint',own/.04,e.tx,e.ty-14));
       });
     } else if(k===0) {
       for(let n=0;n<skill.hits;n++) {
@@ -175,7 +214,9 @@
     } else if(k===0)for(let n=0;n<skill.hits;n++) {
       const own=age-at(skill,n);
       if(own>=0&&own<.18)piece(g,'spark',own/.06,e.tx,e.ty-14);
-    }
+    } else if(k===5)blows(skill,e,age,(n,own)=>{
+      if(own>=0&&own<.18)piece(g,'spark',own/.06,e.tx,e.ty-14);
+    });
     g.restore();
   }
 

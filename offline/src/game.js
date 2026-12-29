@@ -63,7 +63,10 @@
     {name:['Thuần Dương Vô Cực','Pure yang without limit'],level:60,max:10,cd:30,mp:40,reach:160,time:15,state:'ward'},
     {name:['Thiên Địa Vô Cực','Heaven and earth without limit'],level:90,max:20,cd:8,mp:45,reach:160,power:2.6,area:85,hits:2,delay:.45,every:.4},
     {name:['Võ Đang Cửu Dương','Wudang nine suns'],level:110,max:10,stun:1,rest:8},
-    {name:['Vạn Kiếm Quy Tông','Ten thousand swords return'],level:120,max:10,cd:25,mp:80,reach:170,power:.9,area:100,hits:10,delay:.5,every:.15}
+    {name:['Vạn Kiếm Quy Tông','Ten thousand swords return'],level:120,max:10,cd:25,mp:80,reach:170,power:.9,area:100,hits:10,delay:.5,every:.15},
+    // Added later, so it comes last: saved ranks and keys are stored by position. `single` blows
+    // strike only the foe that was aimed at, wherever it moves.
+    {name:['Nhân Kiếm Hợp Nhất','Man and sword as one'],level:90,max:20,cd:6,mp:35,reach:120,power:2,hits:3,delay:.12,every:.1,single:true}
   ];
   const cap=120;
   const first=4,den=first+heaven.length,sworn=den+palms.length;
@@ -167,6 +170,8 @@
     }
     // Saves from before the golden army have six heavenly ranks.
     if(next.heaven?.length===6)next.heaven=[...next.heaven,0];
+    // Saves from before Nhân Kiếm Hợp Nhất have five sword ranks.
+    if(Array.isArray(next.swords)&&next.swords.length===5)next.swords=[...next.swords,0];
     const keys=data.binds?.[1];
     if(Array.isArray(keys)&&keys.length===4) {
       const row=keys.map(i=>i>0&&i<first?null:!was||!(i>=first)?i:i<first+dropped.length?null:i-dropped.length);
@@ -407,7 +412,9 @@
       const angle=target?Math.atan2(target.y-p.y,target.x-p.x):p.face===1?0:Math.PI;
       if(target)p.face=Math.cos(angle)>=0?1:-1;
       const spot=target||{x:p.x+Math.cos(angle)*90,y:p.y+Math.sin(angle)*90};
-      this.event('cast',{id:p.id,x:p.x,y:p.y,i,angle,school:p.school,tx:spot.x,ty:spot.y});
+      this.event('cast',{id:p.id,x:p.x,y:p.y,i,angle,school:p.school,tx:spot.x,ty:spot.y,...(skill.single&&{foe:target?.id})});
+      // Blows on one foe need a foe: without one there is only the picture.
+      if(skill.single&&!target)return true;
       if(skill.stun)for(const m of foes) {
         this.strike(p,m,power);
         if(m.hp>0&&m.kind!=='boss'&&!(m.dazed>0)){m.stun=gift.daze(rank)+gift.grip(trained(p,6));m.dazed=8}
@@ -419,6 +426,15 @@
     dragonStep(p,d) {
       const skill=skillOf(p,d.i);
       d.age+=dt;
+      if(skill.single) {
+        const m=this.enemies.find(m=>m.id===d.target);
+        if(!(m?.hp>0)){p.dragons=p.dragons.filter(o=>o!==d);return}
+        if(d.age<skill.delay+skill.every*d.landed-.001)return;
+        d.landed++;
+        if(p.x>=270)this.strike(p,m,d.power);
+        if(d.landed>=skill.hits||!(m.hp>0))p.dragons=p.dragons.filter(o=>o!==d);
+        return;
+      }
       if(skill.area) {
         if(d.age<skill.delay+skill.every*d.landed-.001)return;
         d.landed++;

@@ -44,7 +44,7 @@
     kingfx:{kingfx:[0,0,896,644]},
     flamefx:{flamefx:[0,0,1760,404]},
     palmfx:{palmfx:[0,0,1440,532]},
-    swordfx:{swordfx:[0,0,1584,892]}
+    swordfx:{swordfx:[0,0,1584,940]}
   };
   const cache=new Map(),assets=new Map();
   async function loadArt(loader) {

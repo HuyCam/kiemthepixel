@@ -127,7 +127,9 @@
       const spear=flames||fist&&!wind||!!blade?.power||e.type==='cast'&&e.i===0&&e.school===1||royal&&!!skill.power;
       if(e.type==='cast'||fist)this.headings.set(e.id,art.heading(e.angle));
       if(flames&&e.i===2)this.blessed.set(e.id,performance.now()/1000+5.5);
-      if(duration)this.effects.push({...e,spear,start:performance.now()/1000,royal,fist,sage:!!blade,flurry:skill?.every,pose:skill?.hits*skill?.every||.32,
+      // Man and sword as one: the strike pose holds until just after the last blow.
+      const held=blade?.single&&blade.delay+(blade.hits-1)*blade.every+.12;
+      if(duration)this.effects.push({...e,spear,start:performance.now()/1000,royal,fist,sage:!!blade,flurry:skill?.every,pose:skill?.hits*skill?.every||held||.32,
         duration:blade?e.i?sword.lasts[e.i-VK.sworn]:sword.basic:royal?king.lasts[e.i-4]:wind?wind+.15:fist&&e.i?dragon.lasts[e.i-VK.den]:flames?[.32,.9,2,e.form===1?1.6:2.3][e.i]:spear?.32:duration});
     }
     label(x,y,text,color='#fff1ce',size=13) {
@@ -358,6 +360,12 @@
       for(const n of npcs)drawUnit(n,n.id,n,n.name[lang],n.id==='elder'?'#ffe379':'#7de8c3',p.focus===n.id);
       for(const m of enemies)if(m.hp>0)drawUnit(m,m.kind,track('m'+m.id,m),monsters[m.kind].name[lang],'#ffbe9e',p.focus===m.id);
       drawUnit(p,'hero',me,p.name,'#ffdf6d');
+      // Blows on one foe go where it is drawn. Once it falls, `cut` keeps the age it fell at.
+      for(const e of this.effects)if(e.foe!==undefined&&e.cut===undefined) {
+        const m=enemies.find(m=>m.id===e.foe);
+        if(m?.hp>0){const at=this.pos.get('m'+m.id)||m;e.tx=at.x;e.ty=at.y}
+        else e.cut=t-e.start;
+      }
       this.drawEffects(t,true);
       // The wave, the ultimates and their fire stand among the characters, so nearer ones hide it and it hides others.
       for(const e of this.effects)if(e.type==='cast'&&e.school===3&&(e.i===1||e.i===3)) {

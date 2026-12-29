@@ -224,7 +224,8 @@
     r=>say('Trong 15 giây, nội lực gánh '+pct(gift.ward(r))+' sát thương phải chịu, chừng nào còn nội lực. Bảo vệ cả đồng đội ở gần.','For 15 seconds mana pays '+pct(gift.ward(r))+' of the damage you take, as long as it lasts. Also protects allies nearby.'),
     ()=>say('Kiếm trận âm dương mở ra dưới mục tiêu, đánh 2 lần vào mọi kẻ địch trong vùng rộng.','A yin and yang sword circle opens under the target and strikes everyone in a wide area twice.'),
     r=>say('Mỗi đòn trúng có '+pct(gift.jolt(r))+' cơ hội làm choáng '+swords[3].stun+' giây. Công tăng thêm '+pct(gift.inner(r))+' nội lực tối đa (+'+Math.round(stats(me).mp*gift.inner(r))+'). Mỗi mục tiêu chỉ bị choáng lại sau '+swords[3].rest+' giây; Quỷ Vương miễn choáng.','Each hit has a '+pct(gift.jolt(r))+' chance to stun for '+swords[3].stun+' second. Attack grows by '+pct(gift.inner(r))+' of maximum mana (+'+Math.round(stats(me).mp*gift.inner(r))+'). A foe can be stunned again after '+swords[3].rest+' seconds; the Oni King is immune.'),
-    ()=>say('Muôn vàn thanh kiếm từ trời trút xuống mục tiêu, đánh 10 lần vào mọi kẻ địch trong vùng rộng.','Countless swords rain from the sky on the target and strike everyone in a wide area 10 times.')
+    ()=>say('Muôn vàn thanh kiếm từ trời trút xuống mục tiêu, đánh 10 lần vào mọi kẻ địch trong vùng rộng.','Countless swords rain from the sky on the target and strike everyone in a wide area 10 times.'),
+    ()=>say('Người và kiếm hợp làm một, xuyên qua một mục tiêu 3 lần trong nháy mắt, bám theo kẻ địch đó.','Man and sword become one and pierce a single foe 3 times in a blink, following it wherever it goes.')
   ];
   // Skills panel: one tab per discipline. The flame spear lists every technique as a card.
   function arts() {
@@ -256,7 +257,8 @@
       '<div class="tech '+cls+(me.level<level?' shut':'')+'">'+icon(pic)+'<span><small class="tag">'+tag+'</small><b>'+name+'</b><small>'+text+'</small>'+
       (meta?'<small class="meta">'+meta+'</small>':'')+dock+'</span>'+button+'</div>';
     const cost=sk=>'CD '+sk.cd+'s · '+sk.mp+' '+say('nội lực','MP');
-    const crown=(title,list,start,text,letter)=>'<h3>'+title+'</h3>'+list.map((sk,k)=>{
+    // Cards go by level; ids, keys and ranks still go by a skill's place in its list.
+    const crown=(title,list,start,text,letter)=>'<h3>'+title+'</h3>'+list.map((sk,k)=>[sk,k]).sort((a,b)=>a[0].level-b[0].level).map(([sk,k])=>{
       const i=k+start,r=rank(i),kind=sk.power?say('Chủ động','Active'):sk.time?say('Hỗ trợ','Buff'):say('Bị động','Passive');
       const hits=(sk.hits?sk.hits+' × ':'')+Math.round(sk.power*(1+.05*(Math.max(1,r)-1))*100)+'% ATK · ';
       return card(letter+k,sk.level,sk.name[lang]+' '+r+'/'+sk.max,kind+' · Lv.'+sk.level,text[k](Math.max(1,r)),
