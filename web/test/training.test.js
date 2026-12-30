@@ -22,8 +22,14 @@ const freePort=()=>new Promise(resolve=>{
 });
 // Minifiers may write Vietnamese letters as escapes.
 const plain=text=>text.replace(/\\u([0-9a-fA-F]{4})|\\x([0-9a-fA-F]{2})/g,(_,a,b)=>String.fromCharCode(parseInt(a||b,16)));
-// Text that only the training ground holds.
-const marks=[KEY,'Sân Luyện','Training ground','tp-drawer','catalogTabs'];
+// Text that only the training ground and the siege hold.
+const marks=[KEY,'Sân Luyện','Training ground','tp-drawer','catalogTabs',
+  // The three roads: their map, rules, screens and styles.
+  'Ba Cửa','Three Roads','Đường giữa','Đại Đường','Clan Hall','siegeTools','siegeArt=','siege:launch','sg-roads','widemap',
+  // The build menu and what it sells.
+  'buildScreen','buildTools','bd-card','siege:bd.','Xây thủ',
+  // The screens of a stage and where they keep its results.
+  'stageScreen=','stageTools','siege:st.','vankiem.siege.v1','Sơn Trại','st-boss'];
 
 test('a production build holds the game and nothing of the training ground',{timeout:60000},async t=>{
   const out=temp(t);
@@ -51,7 +57,11 @@ test('the dev server serves the training ground',{timeout:30000},async t=>{
   assert.match(await get('main.js'),/dev\.js/);
   assert.match(await get('dev.js'),/siege\/catalog\.js[\s\S]*training\.js[\s\S]*training\.css/);
   assert.ok((await get('training.js')).includes(KEY));
-  for(const file of ['maps/training.js','siege/catalog.js','siege/training.js'])await get('@fs'+path.join(root,'offline/src',file));
+  assert.match(await get('siege.js'),/siegeScreen/);
+  assert.match(await get('stage.js'),/stageScreen/);
+  assert.match(await get('siege.css'),/sg-roads/);
+  assert.match(await get('build.js'),/buildScreen/);
+  for(const file of ['maps/training.js','maps/gates.js','siege/siege.js','siege/catalog.js','siege/training.js','siege/draw.js'])await get('@fs'+path.join(root,'offline/src',file));
 });
 
 test('the address is read, and values that make no sense are left out',()=>{
@@ -60,6 +70,8 @@ test('the address is read, and values that make no sense are left out',()=>{
   assert.equal(address('?map=ferry').map,'ferry');
   assert.equal(address('?map=moon').map,'training');
   assert.equal(address('?school=0&seed=0').school,0);
+  assert.deepEqual(address('?map=gates&roads=2&level=30'),{map:'gates',scene:undefined,school:undefined,level:30,seed:undefined,roads:2});
+  for(const bad of ['0','4','x','','1.5'])assert.ok(!('roads' in address('?map=gates&roads='+bad)),bad);
   for(const bad of ['11','-1','1.5','x','','1e1',' 3'])assert.equal(address('?school='+encodeURIComponent(bad)).school,undefined,bad);
   assert.equal(address('?level=0').level,undefined);
   assert.equal(address('?level=121').level,undefined);

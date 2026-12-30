@@ -39,6 +39,21 @@ Open [http://127.0.0.1:8081](http://127.0.0.1:8081). It starts in **Sân Luyện
 
 An address opens a scene directly: `?scene=skills&school=5&level=90&seed=42`.
 
+#### Màn 1 · Sơn Trại: the first stage
+
+[http://127.0.0.1:8081/?map=gates](http://127.0.0.1:8081/?map=gates) opens the first siege battle. Choose a hero (Thương Thiên Vương, Thương Thiên Nhẫn, Cái Bang, Nga Mi, Đoàn Thị, Ngũ Độc, Thiếu Lâm, Thúy Yên or Võ Đang, who has two sets of skills), then **Bắt đầu**. Bandits, runners and gate breakers march from the right and strike the Đại Đường (Clan Hall) on the left. Hold it through 10 waves to win; if its health runs out, you lose. Raiders gain 10% health and attack with every wave, and at most 500 enemies are on the field at once. The elite Phản Tướng comes in waves 5 and 9, the boss Thiết Giáp Bá Vương in wave 10. The art and all numbers are drafts.
+
+- The hero begins every battle at level 1 and can reach 20. Skills open by level on **Q**, **W**, **E**, **R** and **C**. Each level gives a point to spend in **Võ học** (**K**), or let **Tự cộng** spend them.
+- The next wave starts by itself 30 seconds after the last. **P** or the pause button stops the battle, and so does leaving the window. The best result is kept in the browser.
+- Choose 1, 2 or 3 roads at the start, or in the address: `?map=gates&roads=2&level=20&school=5`.
+- **V** opens the build menu and pauses the game. Pick a road and one of its three posts, then buy with Bạc: a wooden gate, arrow towers, infantry, archers or Triệu Phong. Hurt gates can be repaired there. The first row improves the hero's weapon, in five steps. Kills and finished waves pay Bạc.
+- **Enter** calls the next wave. **M** opens the overview, with the state of each road.
+- Drag with the right button, use the wheel (with Shift for up and down) or drag with two fingers to look around. Click the small map to jump there, and the portrait to return to the hero.
+- A fallen hero stands up in the courtyard after 5 seconds. Level and gear are kept.
+- The training panel (**N**) can also send raiders from an entry, choose the next wave, and restore the Hall or make it unbreakable.
+
+Sân Luyện has a small Hall and one road for the same tests: `?scene=march` sends 50 bandits, `?scene=crowd` 500 mixed raiders, `?scene=pileup` 300 of them against one gate, and `?scene=gate` a wave against a defended gate.
+
 `?map=ferry` opens Bến Hoa Đăng in dev mode instead, with its own saved hero. There the **Võ học** panel gains five buttons: 5 free skill points, 5 levels, straight to level 120, a reset that refunds every rank, and a switch that drops every skill's cooldown until you turn it off or reload. Skills still cost mana. Quỷ Vương has 52,500 health instead of 1,050.
 
 `npm start` and production builds have none of this. The port differs, so dev saves stay apart from your real hero and both servers can run together. PORT can override it.
@@ -100,13 +115,13 @@ Thương Thiên Nhẫn uses `offline/assets/ember.png`, at the same pixel scale 
 | Running loop | 8 frames in row 0, 6 frames in the other rows (their last two columns are repeats) |
 | Drawn rows | South, south-east, west, north, north-west. The other three are mirrored |
 | E aura | Only while Hỏa Liên Phần Hoa is active (6 s). `offline/assets/aura.png`, 1512×268 px: 8 looping fire frames of 96×112 at y 0, the 80×80 halo at x 768, and 7 lotus circle frames of 216×156 at y 112, from bud to full bloom. `offline/src/aura.js` places them and draws the lightning and embers; the glowing outline is in `offline/src/atlas.js` |
-| R demon | Ma Diễm Phá Không only. `offline/assets/demon.png`, 1336×320 px: 14 demon frames of 160×160 in two rows of 7 (1 at rest, 8 roaring, 5 burning away) and the 216×156 crater at x 1120. `offline/src/view.js` times them over 2.3 s and rings them with the Q flames |
-| R spear | Liệt Hỏa Phần Tâm only. `offline/assets/skyspear.png`, 1280×352 px: 13 spear frames of 64×224 (1 falling, 7 with the dragon uncoiling, 5 burning away) and 8 blast frames of 160×128 at y 224. `offline/src/view.js` times them over 1.6 s and adds the E aura's fire and the Q flames |
+| R demon | Ma Diễm Phá Không only. `offline/assets/demon.png`, 1336×320 px: 14 demon frames of 160×160 in two rows of 7 (1 at rest, 8 roaring, 5 burning away) and the 216×156 crater at x 1120. `offline/src/view.js` times them over 2.3 s and rings them with the W flames |
+| R spear | Liệt Hỏa Phần Tâm only. `offline/assets/skyspear.png`, 1280×352 px: 13 spear frames of 64×224 (1 falling, 7 with the dragon uncoiling, 5 burning away) and 8 blast frames of 160×128 at y 224. `offline/src/view.js` times them over 1.6 s and adds the E aura's fire and the W flames |
 | Heavenly spear | `offline/assets/heaven.png`, 1152×488 px. Thiên Vương Chiến Ý: 9 spirit frames of 128×160 at y 0, the ring of eight trigrams dim and lit (216×136 each) at y 240, and at y 376 a 32×96 light pillar, then back sparks, front sparks and wisps of 96×112. Truy Tinh Trục Nguyệt: the 160×80 star streak at y 160, pointing right. `offline/src/king.js` places them, and scrolls the sparks |
 | Golden army | Thiên Binh Vạn Mã only. `offline/assets/army.png`, 1152×640 px, 8 frames a row. Side view, facing right and flipped for left: horsemen 144×112 at y 0, foot soldiers 96×80 at y 112. Charging up (backs) and down (faces): horsemen 96×128 at y 192 and 320, foot soldiers 80×96 at y 448 and 544. The view nearest to the aim is used. `army` in `offline/src/game.js` holds the formation that both the rules and `offline/src/king.js` use |
 | Dragon ring and bell | Hoành Hành Vô Kỵ only. `offline/assets/guard.png`, 912×268 px: 8 frames of 200×134 of a dragon circling a ring, in two rows of four, then the 112×144 see-through bell at x 800. `offline/src/king.js` drops the bell over every protected hero and keeps it faint for the 8 s |
 | Skill icons and newer effects | One sheet per discipline: `offline/assets/kingfx.png` (896×644), `flamefx.png` (1760×404) and `palmfx.png` (1440×532). The top row of each holds the 64×64 px skill icons, cell n for skill n and cell 8 for a basic attack that is not itself a numbered skill. Below are the thrusts, the thunder dragon ring and lightning, the lotus burst, small flames, aura lightning, palm wind, magic circles and shock rings. `king.js`, `flame.js`, `aura.js` and `dragon.js` in `offline/src/` hold the cells |
-| Q fire | `offline/assets/fire.png`, 832×64 px: one row of 13 frames of 64×64, base of the flame at x 31, y 53. Frames 0–6 burst up, 7–12 die down. `wave` in `offline/src/view.js` places the flames: two widening rows, or five fanned lines at rank 5 |
+| W fire | `offline/assets/fire.png`, 832×64 px: one row of 13 frames of 64×64, base of the flame at x 31, y 53. Frames 0–6 burst up, 7–12 die down. `wave` in `offline/src/view.js` places the flames: two widening rows, or five fanned lines at rank 5 |
 
 ### Cái Bang palm hero
 
@@ -212,8 +227,8 @@ The token is saved in your own Claude Code settings, outside this repository. Ne
 
 - Press **J** or tap the quest card to approach Elder Trúc. Once the conversation opens, choose the next objective to follow it, or leave to explore on your own.
 - Press **Esc** or choose **Cài đặt** in the bottom right, then **English** to switch languages.
-- Press **K** in the village to try the sword, Thương Thiên Vương (heavenly spear), staff, Thương Thiên Nhẫn (flame spear), Cái Bang Chưởng Pháp (dragon palms), Võ Đang (sword energy), or one of five later sects: Thiếu Lâm (Shaolin staff), Đoàn Thị (Dali finger swords), Nga Mi (Emei), Ngũ Độc (Five Poisons) or Thúy Yên (Emerald Smoke ice). Each changes your basic attack. The heavenly spear can strike several foes at once. The staff turns Lotus into a heal as well as an attack. The flame spear has its own skills: from level 12 its lotus stores damage and explodes, and at level 15 **R** has two forms to choose from in the village.
-- In the same panel, press **1**, **Q**, **E** or **R** under a skill to put it on that key. Two skills trade places if the key is taken. Each discipline remembers its own layout. Attacks lead with the skill on **1**, and auto-training uses all four.
+- Press **K** in the village to try Thương Thiên Vương (heavenly spear), Thương Thiên Nhẫn (flame spear), Cái Bang Chưởng Pháp (dragon palms), Võ Đang (sword energy), or one of five later sects: Thiếu Lâm (Shaolin staff), Đoàn Thị (Dali finger swords), Nga Mi (Emei), Ngũ Độc (Five Poisons) or Thúy Yên (Emerald Smoke ice). Each changes your basic attack. The heavenly spear can strike several foes at once. The staff turns Lotus into a heal as well as an attack. The flame spear has its own skills: from level 12 its lotus stores damage and explodes, and at level 15 **R** has two forms to choose from in the village.
+- In the same panel, press **Q**, **W**, **E** or **R** under a skill to put it on that key. Two skills trade places if the key is taken. Each discipline remembers its own layout. Attacks lead with the skill on **Q**, and auto-training uses all four.
 - The highest level is 120. Thương Thiên Vương has only its basic attack until level 70, then learns 7 skills, one point per rank. Its other keys stay empty until you fill them:
 
 | Level | Skill | Ranks | Kind | Effect |
@@ -227,7 +242,7 @@ The token is saved in your own Claude Code settings, outside this repository. Ne
 | 120 | Thiên Binh Vạn Mã | 10 | Active | 4 golden warriors and 4 iron horsemen charge ahead, each striking every foe in the lane |
 
 The skills, their levels and top ranks follow the spear path of Kiếm Thế, except Thiên Binh Vạn Mã, which is this game's own; the numbers are this game's own and sit in `heaven` and `gift` in `offline/src/game.js`. `offline/src/king.js` draws their effects.
-- Cái Bang Chưởng Pháp fights bare-handed. It learns 8 skills from level 20, one point per rank. The three active ones start on **Q**, **E** and **R**:
+- Cái Bang Chưởng Pháp fights bare-handed. It learns 8 skills from level 20, one point per rank. The three active ones start on **W**, **E** and **R**:
 
 | Level | Skill | Ranks | Kind | Effect |
 | --- | --- | --- | --- | --- |
@@ -241,7 +256,7 @@ The skills, their levels and top ranks follow the spear path of Kiếm Thế, ex
 | 120 | Triệt Y Thập Bát Điệp | 10 | Passive | May throw an attacker back. The Oni King stands firm |
 
 These also follow Kiếm Thế in name, level and top rank; the numbers are this game's own and sit in `palms` and `gift` in `offline/src/game.js`.
-- Võ Đang fights from afar with sword energy. It learns 6 skills from level 50, one point per rank. Vô Ngã Vô Kiếm, Thuần Dương Vô Cực and Thiên Địa Vô Cực start on **Q**, **E** and **R**; put Nhân Kiếm Hợp Nhất and Vạn Kiếm Quy Tông on a key yourself:
+- Võ Đang fights from afar with sword energy. It learns 6 skills from level 50, one point per rank. Vô Ngã Vô Kiếm, Thuần Dương Vô Cực and Thiên Địa Vô Cực start on **W**, **E** and **R**; put Nhân Kiếm Hợp Nhất and Vạn Kiếm Quy Tông on a key yourself:
 
 | Level | Skill | Ranks | Kind | Effect |
 | --- | --- | --- | --- | --- |
@@ -253,7 +268,7 @@ These also follow Kiếm Thế in name, level and top rank; the numbers are this
 | 120 | Vạn Kiếm Quy Tông | 10 | Active | Swords rain on a wide area at the target, 10 hits |
 
 These also follow Kiếm Thế in name, level and top rank; the numbers are this game's own and sit in `swords` and `gift` in `offline/src/game.js`.
-- The five later sects have only their basic attack until level 90. Each skill is learned with 1 point, and each further rank adds 5% power. The names, levels and top ranks follow Kiếm Thế; the numbers are this game's own and sit in `sects` and `gift` in `offline/src/game.js`. Thiếu Lâm starts with **Q** and **E** filled, Đoàn Thị, Nga Mi and Ngũ Độc with **Q**, **E** and **R**, Thúy Yên with **Q** and **E**. A boss is never stunned, frozen, pulled, pushed, slowed or held.
+- The five later sects have only their basic attack until level 90. Each skill is learned with 1 point, and each further rank adds 5% power. The names, levels and top ranks follow Kiếm Thế; the numbers are this game's own and sit in `sects` and `gift` in `offline/src/game.js`. Thiếu Lâm starts with **W** and **E** filled, Đoàn Thị, Nga Mi and Ngũ Độc with **W**, **E** and **R**, Thúy Yên with **W** and **E**. A boss is never stunned, frozen, pulled, pushed, slowed or held.
 
 | Sect | Level | Skill | Ranks | Kind | Effect |
 | --- | --- | --- | --- | --- | --- |
@@ -293,11 +308,11 @@ The game pauses while a panel is open.
 | Input | Action |
 | --- | --- |
 | Click or tap | Run, talk to an NPC or engage a target |
-| WASD or arrow keys | Run manually and cancel guided movement |
+| Arrow keys | Run manually and cancel guided movement |
 | F | Approach the nearest NPC or enemy |
 | J | Follow or stop the current quest objective |
-| 1 or Space | Basic attack, or the skill you put on 1 |
-| Q / E / R | Piercing wave, Lotus, Dragon call, or whatever you put there |
+| Q or Space | Basic attack, or the skill you put on Q |
+| W / E / R | Piercing wave, Lotus, Dragon call, or whatever you put there |
 | H | Use a healing potion |
 | G | Use a mana potion. A Liên in the village sells both kinds for 12 silver each |
 | Z | Toggle auto-training or stop guided combat |

@@ -8,6 +8,8 @@
       elder:[60,424,325,824,185],herbalist:[512,427,717,826,610],smith:[909,425,1188,825,1032],
       rogue:[31,922,359,1236,184],boss:[411,834,810,1241,588],fox:[817,868,1230,1234,1049],
       face:[119,9,284,171],face2:[944,12,1104,172],
+      // The armoured spearman that no villager or hero uses: the war general's stand-in.
+      warlord:[428,9,814,401,600],
     },
     places:{
       hall:[10,13,450,412],stall:[450,67,841,409],forge:[854,35,1261,410],
@@ -48,6 +50,19 @@
     avatar:{avatar:[0,0,2560,1136]}
   };
   const cache=new Map(),assets=new Map();
+  // Keys that borrow another key's picture until they have a sheet of their own. A stand-in may
+  // bring `make`, which paints a new tile from the finished one or from the raw rectangle.
+  const skins={bandit:{from:'rogue'},runner:{from:'rogue'},breaker:{from:'rogue'},'breaker-hit':{from:'rogue'},
+    'war-general':{from:'warlord'},overlord:{from:'boss'},'overlord-iron':{from:'boss'}};
+  // One ready picture a key for the crowd, see `quick`.
+  const sprites=new Map();
+  function skin(key,from,make) {
+    skins[key]={from,make};
+    sprites.delete(key);
+    for(const ref of [...cache.keys()])if(ref.startsWith(key+'/'))cache.delete(ref);
+  }
+  // A sheet that only some games load: a file registers it before `loadArt` runs.
+  function sheet(id,rectangles){regions[id]=rectangles}
   async function loadArt(loader) {
     await Promise.all(Object.entries(regions).map(async ([id,rectangles])=>{
       const img=await loader(id);
@@ -59,7 +74,7 @@
   function tile(key,height,width,edge=true){
     const ref=key+'/'+height+'/'+(width||0)+'/'+Number(edge);
     if(cache.has(ref))return cache.get(ref);
-    const {img,rect}=assets.get(key);
+    const look=skins[key],{img,rect}=assets.get(look?.from||key);
     const [x,y,x2,y2,anchor=(x+x2)/2]=rect;
     const w=Math.round(2*(width||height*(x2-x)/(y2-y))),h=Math.round(2*height);
     const sprite=surface(w+4,h+4);
@@ -76,19 +91,35 @@
       out.globalCompositeOperation='source-over';
     }
     out.drawImage(sprite.canvas,0,0);
-    const t={image:out.canvas,x:Math.round((anchor-x)*w/(x2-x))+2,y:h+2};
+    let t={image:out.canvas,x:Math.round((anchor-x)*w/(x2-x))+2,y:h+2,scale:.5};
+    if(look?.make)t=look.make(t,{img,rect,anchor,height});
     cache.set(ref,t);
     return t;
   }
   function paint(g,id,x,y,h,w,flip=false,edge=true) {
     const t=tile(id,h,w,edge);
-    g.save();g.translate(Math.round(x*2)/2,Math.round(y*2)/2);g.scale(flip?-.5:.5,.5);
+    g.save();g.translate(Math.round(x*2)/2,Math.round(y*2)/2);g.scale(flip?-t.scale:t.scale,t.scale);
     g.drawImage(t.image,-t.x,-t.y);g.restore();
   }
   const pose={
     hero:[38,36,38,37,33],spear:[45],flame:[46],palm:[45],sage:[46],staff:[39,37,39,38,34],
-    elder:[36],herbalist:[35],smith:[37],rogue:[31],boss:[56],fox:[22]
+    elder:[36],herbalist:[35],smith:[37],rogue:[31],bandit:[31],runner:[29],breaker:[42],'breaker-hit':[42],
+    boss:[56],fox:[22],'war-general':[50],overlord:[76],'overlord-iron':[76]
   };
+  // One of a crowd with a single pose: the same picture `figure` would paint, in one call, with no
+  // canvas state to save and nothing to allocate. The mirrored copy is made once.
+  function quick(g,key,x,y,flip) {
+    let s=sprites.get(key);
+    if(!s) {
+      const t=tile(key,pose[key][0],0),{width,height}=t.image,m=surface(width,height);
+      m.translate(width,0);m.scale(-1,1);m.drawImage(t.image,0,0);
+      s={image:t.image,mirror:m.canvas,left:t.x*t.scale,up:t.y*t.scale,w:width*t.scale,h:height*t.scale};
+      sprites.set(key,s);
+    }
+    x=Math.round(x*2)/2;y=Math.round(y*2)/2;
+    if(flip)g.drawImage(s.mirror,x+s.left-s.w,y-s.up,s.w,s.h);
+    else g.drawImage(s.image,x-s.left,y-s.up,s.w,s.h);
+  }
   // Spear thrust: coil back, drive along the aim, hold, then ease home.
   function lunging(f) {
     if(f<.22)return -4*Math.sin(f/.22*Math.PI/2);
@@ -107,7 +138,7 @@
     if(thrust)f=thrust.f<.22?2:4;
     const bounce=f?0:moving?Math.round(Math.sin(t*19)*1.5):0;
     const push=thrust?lunging(thrust.f):0;
-    const lunge=thrust?Math.abs(Math.cos(thrust.angle))*push:f===4?3:key==='rogue'&&u.charge>0?2:0;
+    const lunge=thrust?Math.abs(Math.cos(thrust.angle))*push:f===4?3:(skins[key]?.from||key)==='rogue'&&u.charge>0?2:0;
     const sign=u.face||1;
     g.save();
     if(u.hit>.08)g.globalAlpha=.64;
@@ -212,5 +243,7 @@
     if(p.type==='lotus')y+=.5*Math.sin(p.x+t*1.7);
     paint(g,p.type,p.x,y+1,h,w,flip);
   }
-  Object.assign(VK,{loadArt,art:{paint,object,figure,fire,stamp,heading,size,pose,register,has:key=>assets.has(key)}});
+  Object.assign(VK,{loadArt,art:{paint,object,figure,quick,fire,stamp,heading,size,pose,register,skin,sheet,has:key=>assets.has(key),
+    // The sheet a key is cut from, for stand-ins that tint a copy of it.
+    image:key=>assets.get(key)?.img}});
 })();

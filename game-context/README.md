@@ -37,7 +37,7 @@ This is the easiest mistake to make.
 | Damage, range, cooldown, mana, level, top rank | `skills`, `embers`, `forms`, `heaven`, `palms`, `swords`, `sects` at the top of `offline/src/game.js` |
 | What each rank of a passive or buff gives | `gift` in `offline/src/game.js` |
 | Who a skill hits, and when | `use`, `unleash`, `palm`, `dragonStep`, `chainStep`, `hostStep`, `sectSkill`, `actStep` in `offline/src/game.js` |
-| How a skill looks | `king.js`, `dragon.js`, `sword.js`, `flame.js`, `aura.js` in `offline/src/`, and `view.js` for the flame spear's Q and R. The five later sects: one file each in `offline/src/sects/` |
+| How a skill looks | `king.js`, `dragon.js`, `sword.js`, `flame.js`, `aura.js` in `offline/src/`, and `view.js` for the flame spear's W and R. The five later sects: one file each in `offline/src/sects/` |
 | Hero animation, facing, foot position | `lancers`, `figure`, `heading` in `offline/src/atlas.js` |
 | Skill description text | `deeds`, `lore`, `verses` in `web/client.js` |
 | Skill panel, bag, shop, settings, keys | `web/client.js` |
@@ -46,6 +46,10 @@ This is the easiest mistake to make.
 | Enemies, quests, experience, gear | `monsters`, `quests`, `need`, `stats`, `kill`, `progress` in `offline/src/game.js` |
 | Map, buildings, spawn points, villagers | `offline/src/world.js` |
 | Ground painting | `offline/src/terrain.js` |
+| The siege (dev mode): roads, waves, the Hall, winning and losing | `offline/src/siege/siege.js`; map in `offline/src/maps/gates.js`, pictures in `offline/src/siege/draw.js`, screens in `web/siege.js` |
+| Gates, towers, soldiers and silver (dev mode) | `offline/src/siege/defense.js`; pictures in `offline/src/siege/draw-defense.js`, build menu in `web/build.js` |
+| Raider types, the elite and the boss | `offline/src/siege/units.js`; pictures in `offline/src/siege/draw-stage.js` |
+| Heroes in a battle: skills, levels, points (dev mode) | `offline/src/siege/heroes.js`; a hero with files of its own: `offline/src/siege/kits/`, on the hooks of `siege/spells.js`; screens in `web/stage.js` |
 | Saves | `newHero`, `save`, `refit`, `load` in `offline/src/game.js`; storage in `web/client.js` |
 
 ## Rules that prevent damage

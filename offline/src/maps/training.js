@@ -2,9 +2,13 @@
 (() => {
   const {makeMap,rng,clamp}=VK;
   const bounds={left:0,right:1600,top:0,bottom:700};
-  const road={top:60,bottom:380},hall={x:104,y:222,r:70},line=300;
+  const road={top:60,bottom:380},hall={x:104,y:222,r:98},line=300;
+  // The small Hall raiders strike at: its solid ground, and one road of eight tracks that end at its east side.
+  const siege={hall:{x:hall.x,y:hall.y,rx:52,ry:15,hp:1500},waves:0,
+    roads:[{id:'road',name:['Đường Tập','Training road'],y:220,entry:{x:1580,y:220},posts:[600,1100],
+      track(k){const o=(k-3.5)*40;return [[1580,220+o],[330,220+o],[hall.x+66,hall.y+o*.25]]}}]};
   const left=-480,top=-480,width=2560,height=1660;
-  const zones={hall:['Tiểu Đường','Small Hall'],road:['Đường Tập','Training road'],yard:['Sân Trống','Open yard']};
+  const zones={hall:['Sảnh Nhỏ','Small Hall'],road:['Đường Tập','Training road'],yard:['Sân Trống','Open yard']};
   const zone=(x,y)=>Math.hypot(x-hall.x,y-hall.y)<=hall.r?'hall':y<road.bottom?'road':'yard';
 
   // Its own random stream, so the ferry's world is left exactly as it was.
@@ -12,13 +16,14 @@
   function add(type,x,y,w=0,h=w) {
     props.push({type,x,y,w,h,variant:0,seed:Math.floor(seeds()*65536)});
   }
-  // The only things that block stand on the upper verge, outside road and yard.
+  // Apart from the small Hall, the only things that block stand on the upper verge, outside road and yard.
+  props.push({type:'hall',x:hall.x,y:hall.y+11,w:48,h:23,scale:.85,variant:0,seed:4});
   for(const [x,y] of [[34,34],[206,30],[1394,32],[1566,30]])add('lamp',x,y,4,3);
   for(let i=0;i<6;i++){add('wall',56+i*17,30,8,5);add('wall',1420+i*17,26,8,5)}
   for(const [x,y] of [[520,28],[905,34],[1250,26]])add('rock',x,y,11,6);
-  // Beyond the edge: a gate and tents where raiders come in, the Hall's house, and woods.
+  // Beyond the edge: a gate and tents where raiders come in, a stall behind the Hall, and woods.
   add('gate',1648,236);add('tent',1676,96);add('tent',1684,352);add('fire',1650,150);add('fire',1652,330);
-  add('hall',-84,206);add('sign',-22,300);add('light',-14,150);add('light',-14,292);
+  add('stall',-84,206);add('sign',-22,300);add('light',-14,150);add('light',-14,292);
   for(let i=0;i<300;i++) {
     const x=Math.round(left+40+seeds()*(width-80)),y=Math.round(top+60+seeds()*(height-80));
     // Kept well clear of the edge, so canopies never hang over the ground in use.
@@ -112,8 +117,9 @@
       }
     }
     for(const {x,y,w,type} of props) {
-      if(['pine','cedar','bamboo','willow','hall'].includes(type))glow(x+7,y+1,type==='hall'?74:type==='bamboo'?19:40,'#20162065');
-      if(w||type==='tent')oval(x+1,y,(w||30)+3,3,'#1a16154f');
+      if(['pine','cedar','bamboo','willow','hall'].includes(type))glow(x+7,y+1,type==='hall'?46:type==='bamboo'?19:40,'#20162065');
+      if(type==='hall')oval(x,y-1,w+3,5,'#1a16154f');
+      else if(w||type==='tent')oval(x+1,y,(w||30)+3,3,'#1a16154f');
     }
     // Faded chalk: broken strokes with gaps, never a clean line.
     const chalk=(x,y,w,h)=>{
@@ -149,10 +155,10 @@
     // Slots: a sill for the gate and a square where troops would stand.
     for(let y=road.top+66;y<road.bottom-24;y+=14){box(380,y,16,12,'#3a3c2599');box(382,y+2,12,8,'#8f8f7c99');box(382,y+2,12,1,'#c2c2ad99')}
     outline(416,162,88,120);
-    // Items lie on the supply pad; the small Hall is a ring of inlaid stones.
+    // Items lie on the supply pad; a ring of inlaid stones shows where the small Hall heals.
     outline(46,80,120,52);
-    for(let k=0;k<48;k++) {
-      const a=k*Math.PI/24,x=hall.x+Math.cos(a)*(hall.r-9),y=hall.y+Math.sin(a)*(hall.r-9);
+    for(let k=0;k<64;k++) {
+      const a=k*Math.PI/32,x=hall.x+Math.cos(a)*(hall.r-9),y=hall.y+Math.sin(a)*(hall.r-9);
       box(x-2,y-2,5,4,'#3a3c25');box(x-1,y-2,3,2,k%2?'#c29a5a':'#a9a891');
     }
     // Where raiders come in: a chalk line and a faded red wash.
@@ -172,6 +178,6 @@
   }
 
   VK.maps.training=makeMap({id:'training',bounds,start:{x:272,y:222},props,spawns:[],npcs:[],zones,zone,
-    free:true,quests:false,peaceful:()=>false,heals:(x,y)=>Math.hypot(x-hall.x,y-hall.y)<=hall.r,
+    free:true,quests:false,peaceful:()=>false,heals:(x,y)=>Math.hypot(x-hall.x,y-hall.y)<=hall.r,siege,
     left,top,ground});
 })();

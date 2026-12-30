@@ -58,8 +58,15 @@ test('heroes run at one speed with keys and along routes',()=>{
   }
 });
 
+test('a new hero starts as the flame spear, with a skill to cast from the first level',()=>{
+  const {p,send}=setup();
+  assert.equal(p.school,3);assert.equal(p.level,1);
+  send('skill',{i:1});
+  assert.ok(p.cd[1]>0);
+});
 test('skill locks, costs, cooldowns, rank points and monster respawn',()=>{
   const {game,p,send,advance}=setup();
+  p.school=0;
   const m=game.enemies[0];p.x=m.x-20;p.y=m.y;
   send('skill',{i:3});assert.equal(p.cd[3],0);
   const mp=p.mp;send('skill',{i:1});
@@ -128,6 +135,7 @@ test('disciplines change the weapon, reach, cleave and party healing',()=>{
 
 test('flame spear: levels, forms, burning, lotus explosion and party attack',()=>{
   const {game,p,send,advance}=setup();
+  p.school=0;
   const m=game.enemies[0],boss=game.enemies[16],{bloom,forms}=VK;
   const ready=()=>{p.cd=[0,0,0,0];p.attack=0;p.mp=stats(p).mp;p.hp=stats(p).hp};
   const face=foe=>{p.x=foe.x-30;p.y=foe.y;p.focus=null};
@@ -173,7 +181,7 @@ test('a skill pressed during a normal attack waits for the swing, then casts onc
     const m=game.enemies.find(m=>m.kind==='fox'),casts=()=>game.events.filter(e=>e.type==='cast').map(e=>e.i);
     Object.assign(p,{x:306,y:32});Object.assign(m,{x:326,y:32,hp:1e6});
     assert.ok(game.use(p,0));game.events.length=0;
-    // A sect's first skill starts on Q.
+    // A sect's first skill starts on W.
     const mp=p.mp;game.command(p,{type:'skill',i:sect?1:2});
     assert.deepEqual(casts(),[]);assert.equal(p.mp,mp);
     for(let n=0;n<8;n++)game.step();
@@ -410,7 +418,7 @@ function beggar(learned={}) {
   return all;
 }
 
-test('the palm path has eight skills from level 20, with three on Q, E and R',()=>{
+test('the palm path has eight skills from level 20, with three on W, E and R',()=>{
   const {p,send,game}=setup(),{den}=VK;send('school',{i:4});
   assert.equal(VK.schools[4].name[0],'Cái Bang Chưởng Pháp');
   assert.deepEqual(VK.palms.map(s=>[s.level,s.max]),[[20,10],[50,20],[60,10],[80,20],[90,20],[100,10],[110,10],[120,10]]);
@@ -494,7 +502,7 @@ function sage(learned={}) {
   return all;
 }
 
-test('the Võ Đang sword has six skills from level 50, with three on Q, E and R',()=>{
+test('the Võ Đang sword has six skills from level 50, with three on W, E and R',()=>{
   const {p,send,game}=setup(),{sworn}=VK;send('school',{i:5});
   // The cooldowns reach past the sword to the blocks of the later sects, without holes.
   assert.equal(sworn,VK.den+VK.palms.length);assert.ok(p.cd.length>sworn+6&&p.cd.length===90&&p.cd.every(t=>t===0));

@@ -36,6 +36,27 @@
       pic.scale(1/.75,1/.75);art.stamp(pic,sheet,(skill[2]==='b'?8:Number(skill[2]))*64,0,64,64,0,0,0,0);
       return pic.canvas;
     }
+    // Kiếm Khí Tung Hoành: the great sword and the ring, packed beside the pieces of its effect.
+    if(id==='storm') {
+      const pic=surface(64,64);
+      if(art.has('stormfx'))pic.drawImage(art.image('stormfx'),384,283,64,64,0,0,64,64);
+      return pic.canvas;
+    }
+    // Xích Diễm Hộ Thể: the hero's own face with the discipline's flames all round.
+    if(id==='mantle') {
+      const pic=surface(64,64);
+      pic.fillStyle='#2a0c08';pic.fillRect(0,0,64,64);
+      pen(pic).glow(32,34,34,'#ff6a1ec0');
+      if(art.has('fire')) {
+        const flame=(column,x,y,size)=>pic.drawImage(art.image('fire'),column*64,0,64,64,x-size*31/64,y-size*53/64,size,size);
+        for(const [column,x,y] of [[5,14,46],[6,50,46],[7,32,36]])flame(column,x,y,56);
+        if(art.has('face3'))art.paint(pic,'face3',32,49,32,32,false,false);
+        for(const [column,x,y] of [[3,10,62],[2,32,66],[3,54,62]])flame(column,x,y,40);
+      }
+      return pic.canvas;
+    }
+    // Battle skills with a file of their own draw their icon there.
+    if(VK.spellIcons?.[id])return VK.spellIcons[id]();
     if(id.startsWith('portrait')){
       const pic=surface(64,64);
       pic.fillStyle='#191312';pic.fillRect(0,0,64,64);
@@ -116,7 +137,10 @@
     if(!data.has(id))data.set(id,icon(id).toDataURL());
     return data.get(id);
   }
+  // The battle's own skills; 35 to 37 wear the icons the discipline has for them already.
+  const arcaneIcons={35:'f6',36:'f5',37:'f4',38:'mantle',39:'storm'};
+  // The files in siege/kits add their own.
   // The icon of a skill depends on the discipline, and on the chosen form.
-  const skillIcon=(p,i)=>VK.sects[p.school]?'a:'+VK.sects[p.school].key+':'+(i?i-VK.sects[p.school].first:'b'):p.school===5?(i?'w'+(i-VK.sworn):'wb'):p.school===4?(i?'p'+(i-VK.den):'pb'):p.school===1&&i>=4?'k'+(i-4):p.school===3?'f'+(i===3&&p.form===1?4:i):i?'s'+i:['s0','kb','staff'][p.school];
-  Object.assign(VK,{icon,iconURL,skillIcon});
+  const skillIcon=(p,i)=>arcaneIcons[i]||(VK.sects[p.school]?'a:'+VK.sects[p.school].key+':'+(i?i-VK.sects[p.school].first:'b'):p.school===5?(i?'w'+(i-VK.sworn):'wb'):p.school===4?(i?'p'+(i-VK.den):'pb'):p.school===1&&i>=4?'k'+(i-4):p.school===3?'f'+(i===3&&p.form===1?4:i):i?'s'+i:['s0','kb','staff'][p.school]);
+  Object.assign(VK,{icon,iconURL,skillIcon,arcaneIcons});
 })();

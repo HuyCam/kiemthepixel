@@ -69,6 +69,21 @@
     // has at least that cosine to the aim: all but those behind him.
     {name:['Nhân Kiếm Hợp Nhất','Man and sword as one'],level:90,max:20,cd:6,mp:35,reach:120,power:2,hits:3,delay:.7,every:.55,sweep:-.2}
   ];
+  // Skills that only a battle hero can have, in ids that no list of a save holds. Kiếm Khí Tung
+  // Hoành strikes one foe: `strikes` blows of `power` from `delay` on, `every` so often, then one of
+  // `last` at `finish`. Should the foe fall, the rest go to another within `hop` of it, else are lost.
+  // A battle hero of the flame spear has both forms of the ultimate: the second is cast `as` skill 3
+  // in its `form`, with a cooldown and rank of its own. His coat of fire lasts `time` seconds and
+  // once a second burns all within `reach` for `burn` of attack. 35 and 36 name his inner art.
+  const {level:_,...heart}=forms[1];
+  const arcane={
+    35:{name:reaver.name,school:3,max:5},
+    36:{name:bloom.name,school:3,max:5},
+    37:{...heart,school:3,max:5,as:3,form:1},
+    38:{name:['Xích Diễm Hộ Thể','Scarlet flame coat'],school:3,max:10,cd:30,mp:45,reach:60,time:8,state:'coat',coat:true,burn:.3},
+    39:{name:['Kiếm Khí Tung Hoành','Sword energy unbound'],school:5,max:10,cd:14,mp:50,reach:150,
+      power:.7,strikes:8,delay:.3,every:.13,last:3.4,finish:1.7,hop:60}
+  };
   const cap=120;
   const first=4,den=first+heaven.length,sworn=den+palms.length;
   // What each rank gives. The skills panel shows the same numbers.
@@ -77,6 +92,9 @@
     keen:r=>.5*r,mend:r=>r?.1+.01*r:0,
     war:r=>.03*r,warCrit:r=>r,warVigor:r=>.01*r,
     march:r=>.2+.02*r,
+    // Flame spear, in a battle: the inner art's drain by its rank, and the coat of fire's share.
+    drain:r=>r?.015+.005*r:0,
+    coat:r=>.18+.12*(r-1)/9,
     // Cái Bang palms.
     fist:r=>.02*r,fistCrit:r=>.5*r,
     dodge:r=>.01*r,kindle:r=>.02*r,haste:r=>.015*r,
@@ -102,7 +120,7 @@
   const poison={time:4,share:.25};
   // The five later sects, after their paths in Kiếm Thế, in one table keyed by school. Each owns
   // a block of ten ids from `first`, so a list can grow without moving another, and its ranks are
-  // saved in `arts[key]`. `keys` are the skills that start on 1, Q, E and R; `arc` makes the basic
+  // saved in `arts[key]`. `keys` are the skills that start on Q, W, E and R; `arc` makes the basic
   // attack sweep ahead and `def` adds defense.
   // A skill with `power` or `effigy` is used, one with `time` is a buff, the rest work by themselves.
   // Blows come `delay` seconds after the cast and then `every` so often, `hits` in all:
@@ -147,10 +165,10 @@
   // The sect that the skill with id `i` belongs to, whatever the hero's discipline.
   const sectOf=i=>Object.values(sects).find(s=>i>=s.first&&i<s.first+10);
   const artsOf=(p,s)=>s.skills.map((_,k)=>p.arts?.[s.key]?.[k]||0);
-  // What all the passives of the hero's sect add to one number.
+  // What all the passives of the hero's sect, or of a battle hero's own inner art, add to one number.
   const gives=(p,what)=>{
     const s=sects[p.school];
-    return s?s.skills.reduce((n,skill,k)=>n+(skill.gives?.(p.arts?.[s.key]?.[k]||0)[what]||0),0):0;
+    return (s?s.skills.reduce((n,skill,k)=>n+(skill.gives?.(p.arts?.[s.key]?.[k]||0)[what]||0),0):0)+(p.kit&&VK.battle?.given?.(p,what)||0);
   };
   // The learned skill of the hero's sect that has `field`, with its place and rank.
   const knows=(p,field)=>{
@@ -163,15 +181,19 @@
   const learned=(p,k)=>p.school===1?p.heaven?.[k]||0:0;
   const trained=(p,k)=>p.school===4?p.palms?.[k]||0:0;
   const honed=(p,k)=>p.school===5?p.swords?.[k]||0:0;
-  const skillOf=(p,i)=>sects[p.school]&&i!==0?sects[p.school].skills[i-sects[p.school].first]:p.school===5&&i!==0?swords[i-sworn]:p.school===4&&i!==0?palms[i-den]:p.school===1&&i!==0?heaven[i-first]:p.school!==3?skills[i]:i===3?forms[p.form===1?1:0]:embers[i];
-  const rankOf=(p,i)=>sectOf(i)?sects[p.school]===sectOf(i)&&p.arts?.[sects[p.school].key]?.[i-sects[p.school].first]||0:i<first?p.ranks[i]:i<den?learned(p,i-first):i<sworn?trained(p,i-den):honed(p,i-sworn);
-  const topRank=i=>sectOf(i)?sectOf(i).skills[i-sectOf(i).first]?.max||0:i<first?5:i<den?heaven[i-first].max:i<sworn?palms[i-den].max:swords[i-sworn].max;
-  // Skills that can sit on a key, and the four chosen for 1, Q, E and R. A key may be
+  // Whether `i` is a battle skill of this hero's.
+  const hidden=(p,i)=>!!p.kit&&arcane[i]?.school===p.school;
+  const skillOf=(p,i)=>hidden(p,i)?arcane[i]:sects[p.school]&&i!==0?sects[p.school].skills[i-sects[p.school].first]:p.school===5&&i!==0?swords[i-sworn]:p.school===4&&i!==0?palms[i-den]:p.school===1&&i!==0?heaven[i-first]:p.school!==3?skills[i]:i===3?forms[p.form===1?1:0]:embers[i];
+  const rankOf=(p,i)=>arcane[i]?hidden(p,i)?VK.battle.rankOf(p,i):0:sectOf(i)?sects[p.school]===sectOf(i)&&p.arts?.[sects[p.school].key]?.[i-sects[p.school].first]||0:i<first?p.kit&&VK.battle?.placeOf?.(p,i)?VK.battle.rankOf(p,i):p.ranks[i]:i<den?learned(p,i-first):i<sworn?trained(p,i-den):honed(p,i-sworn);
+  const topRank=i=>arcane[i]?arcane[i].max:sectOf(i)?sectOf(i).skills[i-sectOf(i).first]?.max||0:i<first?5:i<den?heaven[i-first].max:i<sworn?palms[i-den].max:swords[i-sworn].max;
+  // Skills that can sit on a key, and the four chosen for Q, W, E and R. A key may be
   // empty (null): the heavenly spear starts with nothing but its basic attack.
   const castable=(school,i)=>Number.isInteger(i)&&i>=0&&
     (sects[school]?i===0||(skill=>!!(skill?.power||skill?.time||skill?.effigy))(sects[school].skills[i-sects[school].first]):school===5?i===0||!!(swords[i-sworn]?.power||swords[i-sworn]?.time):school===4?i===0||!!palms[i-den]?.power:school===1?i===0||!!(heaven[i-first]?.power||heaven[i-first]?.time):i<first);
   const layout=school=>sects[school]?[...sects[school].keys]:school===5?[0,sworn,sworn+1,sworn+2]:school===4?[0,den+1,den+2,den+4]:school===1?[0,null,null,null]:[0,1,2,3];
-  const bindsOf=p=>p.binds?.[p.school]||layout(p.school);
+  // A battle hero has five keys, and each of his skills opens at a level of its own, see heroes.js.
+  const bindsOf=p=>p.kit&&VK.battle?.binds?.(p)||p.binds?.[p.school]||layout(p.school);
+  const openLevel=(p,i)=>p.kit&&VK.battle?.openLevel?.(p,i)||skillOf(p,i)?.level;
   // Switching discipline at the village retains equipment, skill ranks and cooldowns.
   const schools=[
     {name:['Kiếm','Sword'],attack:['Thanh Phong','Wind slash'],range:39,damage:1,
@@ -208,6 +230,7 @@
     fox:{name:['Hồ Ly','Mist fox'],hp:80,atk:8,speed:41,xp:26,coins:9,level:1,body:0,sight:66,stand:21,blow:32,respawn:12,drop:1},
     rogue:{name:['Hắc Y','Brigand'],hp:170,atk:16,speed:49,xp:43,coins:15,level:3,body:0,sight:66,stand:21,blow:32,respawn:12,drop:2},
     boss:{name:['Quỷ Vương','Oni King'],hp:1050,atk:27,speed:36,xp:220,coins:84,level:6,body:0,sight:120,stand:32,blow:44,burst:74,respawn:30,drop:4,sure:true,immune:true,large:true},
+    bandit:{name:['Sơn Tặc','Bandit'],hp:100,atk:16,raze:12,speed:75,xp:0,coins:0,level:1,body:0,sight:66,stand:21,blow:32,respawn:12,crowd:true,behavior:'march'},
     dummy:{name:['Hình Nhân','Training dummy'],hp:1000,atk:0,speed:0,xp:0,coins:0,level:1,body:0,respawn:12,behavior:'dummy'}
   };
   const typeOf=m=>monsters[m.kind];
@@ -224,8 +247,9 @@
   const manaOf=p=>85+p.level*5+gearValue(p.gear[2])*5;
   const stats=p=>({
     hp:Math.round((150+p.level*25+gearValue(p.gear[1])*15)*(1+gift.warVigor(learned(p,3))+gives(p,'hp'))),
-    mp:manaOf(p),
-    atk:Math.round((12+p.level*3+gearValue(p.gear[0])*3)*(1+gift.war(learned(p,3))+gift.fist(trained(p,0))+gift.force(trained(p,5))+gift.claw(trained(p,6))+gives(p,'atk'))+manaOf(p)*gift.inner(honed(p,3))),
+    mp:Math.round(manaOf(p)*(1+gives(p,'mp'))),
+    // `edge`: the weapon improvement bought in a battle.
+    atk:Math.round(((12+p.level*3+gearValue(p.gear[0])*3)*(1+gift.war(learned(p,3))+gift.fist(trained(p,0))+gift.force(trained(p,5))+gift.claw(trained(p,6))+gives(p,'atk'))+manaOf(p)*gift.inner(honed(p,3)))*(p.edge>0?1+.1*p.edge:1)),
     def:Math.floor(p.level/2)+gearValue(p.gear[1])+(p.school===1?4:0)+gift.clawDef(trained(p,6))+(sects[p.school]?.def||0)+gives(p,'def'),
     crit:6+gearValue(p.gear[2])*3+(p.school===0?10:0)+gift.keen(learned(p,1))+gift.warCrit(learned(p,3))+gift.fistCrit(trained(p,0))+gives(p,'crit')
   });
@@ -234,9 +258,10 @@
   const clean=(v,n)=>typeof v==='string'?v.replace(/[\p{C}<>]/gu,'').trim().slice(0,n):'';
   // At the top rank Mountain breaker leaves in five lines: turns from the aim, in radians.
   const fan=[0,-.6,.6,-1.2,1.2];
+  // Starts as the flame spear, the only discipline in the Võ học panel with skills from level 1.
   function newHero(name='Lăng Vân') {
     return {name:clean(name,16)||'Lăng Vân',x:0,y:0,hp:205,mp:100,level:1,xp:0,coins:60,potions:5,
-      school:0,quest:0,count:0,kills:0,bounties:0,gear:[0,1,2].map(slot=>({slot,tier:1,plus:0})),
+      school:3,quest:0,count:0,kills:0,bounties:0,gear:[0,1,2].map(slot=>({slot,tier:1,plus:0})),
       bag:[],ranks:[1,1,1,1],points:0};
   }
   function save(p) {
@@ -254,7 +279,7 @@
     if(binds.length)kept.binds=Object.fromEntries(binds.map(([s,b])=>[s,[...b]]));
     return kept;
   }
-  // The heavenly spear once had six more skills below level 70 and the shared Q, E and R.
+  // The heavenly spear once had six more skills below level 70 and the shared W, E and R.
   // Saves from then get the points spent on those six back, and the keys are cleared.
   const dropped=[20,10,10,20,20,10];
   function refit(data) {
@@ -287,6 +312,8 @@
     const p = newHero();
     p.x=map.start.x;p.y=map.start.y;
     if(!data)return p;
+    // The training hero names no place, so that it fits every siege map.
+    if(map.siege)data={...map.start,...data};
     data=refit(data);
     const validItem=i=>i && Number.isInteger(i.slot)&&i.slot>=0&&i.slot<=2&&
       Number.isInteger(i.tier)&&i.tier>=1&&i.tier<=5&&Number.isInteger(i.plus)&&i.plus>=0&&i.plus<=5;
@@ -354,7 +381,7 @@
   const reach=(p,i)=>i===0?schools[p.school].range:skillOf(p,i).reach*spanOf(p,skillOf(p,i));
   const dt=.05;
   class Game {
-    constructor(seed=Date.now(),map=VK.maps.ferry) {
+    constructor(seed=Date.now(),map=VK.maps.ferry,options={}) {
       this.random=rng(seed);
       this.map=map;
       this.players=[];
@@ -369,6 +396,8 @@
       this.lotuses=[];
       this.cheats=false;
       this.tick=0;
+      // Only a map with roads to defend has a siege, and only where siege.js is loaded.
+      this.siege=map.siege&&VK.Siege?new VK.Siege(this,options):null;
     }
     foe(id) {
       return this.enemies.find(m=>m.id===id);
@@ -376,6 +405,7 @@
     // Ids are never given out twice, so whatever remembers one cannot take a newcomer for it.
     spawn(kind,{x,y},extra={}) {
       const m={x,y,kind,id:this.nextId++,hp:extra.max??monsters[kind].hp,face:-1,cd:0,respawn:0,charge:0,hit:0,home:{x,y,kind},...extra};
+      if(this.siege&&(m.behavior??monsters[kind].behavior)==='march')this.siege.enlist(m);
       this.enemies.push(m);
       return m;
     }
@@ -427,12 +457,14 @@
     }
     grant(p,xp,coins) {
       p.coins+=coins;
+      // A battle hero levels by the battle's own rule, see heroes.js.
+      if(p.kit)return;
       if(p.level<cap)p.xp+=xp;
       this.event('reward',{xp,coins},p.id);
       while(p.level<cap && p.xp>=need(p.level)) {
         p.xp-=need(p.level);p.level++;p.points++;
-        const s=stats(p);
-        p.hp=s.hp;p.mp=s.mp;
+        // Nobody rises early through a level.
+        if(!(p.down>0)){const s=stats(p);p.hp=s.hp;p.mp=s.mp}
         this.event('level',{id:p.id,level:p.level,x:p.x,y:p.y});
       }
       if(p.level===cap)p.xp=0;
@@ -455,6 +487,8 @@
     }
     kill(m,killer) {
       const def=typeOf(m);
+      // An echo can strike down again one who has just fallen; a raider is paid for once.
+      if(this.siege&&!m.slain){m.slain=true;this.siege.defense?.slain(m);VK.battle?.earn(this,m)}
       m.hp=0;m.respawn=def.respawn??12;m.charge=0;
       // A kill from hiding keeps the hero hidden a little longer.
       const hide=killer?.veil>0&&sects[10].skills[2];
@@ -482,15 +516,21 @@
     // Every wound a hero deals goes through here, including burns and explosions.
     // `via` names what did it (a skill id or an effect), for the training ground's measures.
     hurt(p,m,amount,crit=false,kind,via=kind) {
+      // Fires and poisons of a fallen hero do nothing.
+      if(p.down>0)return;
       const fire=p.school===3;
       if(fire&&m.sear>0)amount=Math.round(amount*(1+m.searBy));
+      // Armor and banners among the raiders.
+      if(this.siege)amount=this.siege.soften(m,amount);
       m.hp-=amount;m.hit=.17;m.aggro=p.id;
       this.event('damage',{x:m.x,y:m.y,amount,crit,...(kind&&{kind}),...(this.cheats&&{foe:m.id,via})});
       // An endless foe has taken the whole blow, and stands whole again instead of falling.
       if(m.endless&&m.hp<=0)m.hp=topOf(m);
       if(fire) {
         for(const z of this.lotuses)if(z.owner===p.id&&gap(z,m)<=z.r)z.harm[m.id]=(z.harm[m.id]||0)+amount;
-        if(p.level>=reaver.level&&p.hp>0)p.hp=Math.min(stats(p).hp,p.hp+amount*reaver.drain);
+        // In a battle the inner art's rank says how much he drinks, not his level.
+        const drain=p.kit?gift.drain(p.kit.ranks.inner):p.level>=reaver.level?reaver.drain:0;
+        if(drain&&p.hp>0)p.hp=Math.min(stats(p).hp,p.hp+amount*drain);
       }
       // Heavenly battle aura: a hit may restore 2% of maximum health, twice a second at most.
       if(learned(p,1)&&p.hp>0&&p.mendCD<=0&&this.random()<gift.mend(learned(p,1))) {
@@ -525,10 +565,13 @@
     }
     // Wounds a hero takes, from foe `m` if there is one.
     wound(p,amount,m) {
-      if(p.immortal)return;
-      const dodge=gift.dodge(trained(p,3)),repel=gift.repel(trained(p,7));
+      // Down and guarded heroes exist only where there is a siege.
+      if(p.immortal||p.down>0||p.guard>0)return;
+      const dodge=gift.dodge(trained(p,3))+(p.sway>0?p.swayBy:0),repel=gift.repel(trained(p,7));
       if(dodge&&this.random()<dodge){this.event('dodge',{x:p.x,y:p.y});return}
       if(p.march>0)amount*=1-gift.march(p.marchRank);
+      if(p.coat>0)amount*=1-gift.coat(p.coatRank);
+      if(p.aegis>0)amount*=1-p.aegisBy;
       if(p.chain?.around)amount*=.2;
       amount=Math.max(1,Math.round(amount));
       // Pure yang: mana pays its share as far as it lasts, health pays the rest.
@@ -538,8 +581,12 @@
       this.event('damage',{x:p.x,y:p.y,amount,player:true});
       if(p.hp<=0) {
         p.queued=p.chain=null;p.hosts=[];p.dragons=[];this.lapse(p);
-        stop(p);p.x=this.map.start.x;p.y=this.map.start.y;p.hp=stats(p).hp;p.mp=stats(p).mp;
-        this.event('death',{},p.id);
+        stop(p);
+        if(this.siege)this.siege.fall(p);
+        else {
+          p.x=this.map.start.x;p.y=this.map.start.y;p.hp=stats(p).hp;p.mp=stats(p).mp;
+          this.event('death',{},p.id);
+        }
       } else if(repel&&m?.hp>0&&this.random()<repel) {
         // Eighteen robe tumbles: the attacker is thrown back. The Oni King stands firm.
         this.event('repel',{x:p.x,y:p.y});
@@ -570,7 +617,7 @@
       p.cd[i]=skill.cd;p.mp-=skill.mp;p.attack=.32;p.pending=null;
       if(skill.time) {
         const {state}=skill;
-        for(const ally of this.players)if(dist(ally,p)<=skill.reach){ally[state]=skill.time;ally[state+'Rank']=rank}
+        for(const ally of this.players)if(!(ally.down>0)&&dist(ally,p)<=skill.reach){ally[state]=skill.time;ally[state+'Rank']=rank}
         this.event('cast',{id:p.id,x:p.x,y:p.y,i,angle:p.face===1?0:Math.PI,school:p.school});
         return true;
       }
@@ -600,6 +647,57 @@
       else p.dragons.push({i,x:skill.area?spot.x:p.x,y:skill.area?spot.y:p.y,angle,power,age:0,landed:0,struck:{},target:target?.id});
       return true;
     }
+    // A battle skill on one foe: the focused one, else the nearest in reach. `use` has already
+    // checked level, mana and cooldown; `dragonStep` lands the blows.
+    tempest(p,i,skill,rank) {
+      const foes=this.enemies.filter(m=>!this.map.peaceful(p.x,p.y)&&m.hp>0&&gap(p,m)<=skill.reach&&this.map.visible(p,m)).sort((a,b)=>dist(a,p)-dist(b,p));
+      const target=foes.find(m=>m.id===p.focus)||foes[0];
+      if(!target)return false;
+      const angle=Math.atan2(target.y-p.y,target.x-p.x);
+      p.face=Math.cos(angle)>=0?1:-1;
+      p.cd[i]=skill.cd;p.mp-=skill.mp;p.attack=.32;p.pending=null;
+      this.event('cast',{id:p.id,x:p.x,y:p.y,i,angle,school:p.school,tx:target.x,ty:target.y,target:target.id});
+      // It waits with the dragons, so that all that ends what a hero has under way ends it too.
+      p.dragons.push({i,target:target.id,x:target.x,y:target.y,power:1+(rank-1)*.05,age:0,landed:0});
+      return true;
+    }
+    tempestStep(p,d,skill) {
+      const done=()=>{p.dragons=p.dragons.filter(o=>o!==d)};
+      d.age+=dt;
+      let m=this.enemies.find(m=>m.id===d.target&&m.hp>0);
+      // Where the foe stands, or where it fell.
+      if(m){d.x=m.x;d.y=m.y}
+      const last=d.landed===skill.strikes;
+      if(d.age<(last?skill.finish:skill.delay+skill.every*d.landed)-.001)return;
+      if(this.map.peaceful(p.x,p.y))return done();
+      if(!m) {
+        m=nearest(d,this.enemies.filter(o=>o.hp>0&&gap(d,o)<=skill.hop&&this.map.visible(d,o)));
+        if(!m)return done();
+        d.target=m.id;d.x=m.x;d.y=m.y;
+      }
+      this.event('storm',{id:p.id,n:d.landed++,x:m.x,y:m.y,target:m.id,last});
+      this.strike(p,m,d.power*(last?skill.last:skill.power),d.i);
+      if(last)done();
+    }
+    // Xích Diễm Hộ Thể, on the hero alone; `use` has already checked level, mana and cooldown.
+    // Its seconds, rank and next tick stay on the hero for the battle only.
+    mantle(p,i,skill,rank) {
+      p.cd[i]=skill.cd;p.mp-=skill.mp;p.attack=.32;p.pending=null;
+      p.coat=skill.time;p.coatRank=rank;p.coatNext=1;
+      this.event('cast',{id:p.id,x:p.x,y:p.y,i,angle:p.face===1?0:Math.PI,school:p.school});
+      return true;
+    }
+    // Once a second the coat burns every raider close by.
+    coatStep(p) {
+      const skill=arcane[38];
+      if((p.coatNext-=dt)<=.001) {
+        p.coatNext+=1;
+        const harm=Math.round(stats(p).atk*skill.burn);
+        if(!this.map.peaceful(p.x,p.y))for(const m of this.enemies)
+          if(m.hp>0&&gap(p,m)<=skill.reach&&this.map.visible(p,m))this.hurt(p,m,harm,false,undefined,38);
+      }
+      p.coat=p.coat-dt>.001?p.coat-dt:0;
+    }
     // Tells the picture what a sect skill did: every such event names the hero, school and sect.
     tell(p,type,info) {
       this.event(type,{id:p.id,school:p.school,sect:sects[p.school].key,...info});
@@ -607,6 +705,11 @@
     // What a hero has under way ends with a death and with a new discipline.
     lapse(p) {
       p.acts=[];p.effigy=null;p.shade=0;
+      // Only a battle hero ever has a coat of fire, light steps, an aegis or skills of siege/spells.js.
+      if(p.coat)p.coat=0;
+      if(p.sway)p.sway=0;
+      if(p.aegis)p.aegis=0;
+      if(p.spells)p.spells=[];
     }
     // Sparse shadows: one more charge stored, or one spent.
     charge(p,more) {
@@ -633,7 +736,7 @@
       if(skill.charged)this.charge(p,-1);
       if(skill.time) {
         const {state}=skill;
-        for(const ally of this.players)if(dist(ally,p)<=skill.reach) {
+        for(const ally of this.players)if(!(ally.down>0)&&dist(ally,p)<=skill.reach) {
           ally[state]=skill.time;ally[state+'Rank']=rank;
           if(state==='halo'&&!(ally.haloNext>0))ally.haloNext=1;
         }
@@ -753,6 +856,7 @@
     // A dragon in flight: one passes along the ground, the other falls on a spot, as swords do.
     dragonStep(p,d) {
       const skill=skillOf(p,d.i);
+      if(skill.strikes)return this.tempestStep(p,d,skill);
       d.age+=dt;
       if(skill.sweep) {
         d.x=p.x;d.y=p.y;
@@ -822,8 +926,15 @@
     }
     use(p,i) {
       const skill=skillOf(p,i),flame=p.school===3;
-      if(!skill||p.cd[i]>0||p.level<skill.level||p.mp<skill.mp||p.attack>.18||p.chain)return false;
-      if(i>=first){const rank=rankOf(p,i);return rank>0&&this[sects[p.school]?'sectSkill':p.school===1||skill.time?'unleash':'palm'](p,i,skill,rank)}
+      if(!skill||p.cd[i]>0||p.level<openLevel(p,i)||p.mp<skill.mp||p.attack>.18||p.chain)return false;
+      // A battle skill may be the other form of a shared one: cast like it, told as skill `slot`.
+      const slot=skill.as??i,rank=i<first?p.ranks[i]:rankOf(p,i);
+      if(i>=first) {
+        if(!(rank>0))return false;
+        // One with a file of its own, see siege/spells.js.
+        if(skill.cast)return skill.cast(this,p,i,skill,rank);
+        if(slot===i)return this[skill.coat?'mantle':skill.strikes?'tempest':sects[p.school]?'sectSkill':p.school===1||skill.time?'unleash':'palm'](p,i,skill,rank);
+      }
       const inReach=this.enemies.filter(m=>!this.map.peaceful(p.x,p.y)&&m.hp>0&&gap(p,m)<=reach(p,i)&&this.map.visible(p,m));
       const target=inReach.find(m=>m.id===p.focus)||nearest(p,inReach);
       const angle=target?Math.atan2(target.y-p.y,target.x-p.x):p.face===1?0:Math.PI;
@@ -832,19 +943,20 @@
       const lines=flame&&i===1&&p.ranks[1]===5?fan:[0];
       const s=stats(p);
       const spot=target||{x:p.x+Math.cos(angle)*90,y:p.y+Math.sin(angle)*90};
-      this.event('cast',{id:p.id,x:p.x,y:p.y,i,angle,school:p.school,
-        ...(flame&&{form:p.form}),...((flame||p.school===5)&&{tx:spot.x,ty:spot.y}),...(lines.length>1&&{lines}),
+      this.event('cast',{id:p.id,x:p.x,y:p.y,i:slot,angle,school:p.school,
+        ...(flame&&{form:skill.form??p.form}),...((flame||p.school===5)&&{tx:spot.x,ty:spot.y}),...(lines.length>1&&{lines}),
         ...(sects[p.school]&&{sect:sects[p.school].key,k:-1,tx:spot.x,ty:spot.y,reach:reach(p,i)})});
       if(flame&&i===2) {
-        for(const ally of this.players)if(dist(ally,p)<=skill.reach)ally.blaze=6;
-        if(p.level>=bloom.level) {
+        for(const ally of this.players)if(!(ally.down>0)&&dist(ally,p)<=skill.reach)ally.blaze=6;
+        // The lotus that stays: by level, and in a battle from the inner art's third rank.
+        if(p.kit?p.kit.ranks.inner>=3:p.level>=bloom.level) {
           this.lotuses.push({owner:p.id,x:p.x,y:p.y,r:skill.reach,left:bloom.time,harm:{}});
           this.event('lotus',{x:p.x,y:p.y,radius:skill.reach});
         }
       }
       if(i===2 && p.school===2) {
         for(const ally of this.players){
-          if(dist(ally,p)>skill.reach)continue;
+          if(ally.down>0||dist(ally,p)>skill.reach)continue;
           const max=stats(ally).hp;
           ally.hp=Math.min(max,ally.hp+Math.ceil(max*.15));
           this.event('heal',{x:ally.x,y:ally.y});
@@ -852,7 +964,7 @@
       }
       const foes=skill.area&&target?this.enemies.filter(m=>m.hp>0&&gap(spot,m)<=skill.area&&this.map.visible(p,m)):inReach;
       for(const m of foes) {
-        if(flame&&i===3&&!skill.area&&target!==m)continue;
+        if(flame&&slot===3&&!skill.area&&target!==m)continue;
         if(i===0&&target!==m) {
           if(p.school!==1&&p.school!==4&&!flame&&!sects[p.school]?.arc)continue;
           const direction=Math.atan2(m.y-p.y,m.x-p.x);
@@ -869,10 +981,10 @@
           if(line===undefined)continue;
           push+=line;
         }
-        this.strike(p,m,(i===0?schools[p.school].damage:skill.power)*(1+(p.ranks[i]-1)*.18),i);
+        this.strike(p,m,(i===0?schools[p.school].damage:skill.power)*(1+(rank-1)*.18),i);
         if(!flame||m.hp<=0)continue;
         if(i===1&&!typeOf(m).immune)stride(this.map,m,Math.cos(push)*22,Math.sin(push)*22);
-        if(i===3)Object.assign(m,{sear:4,searBy:skill.sear,burn:4,burnNext:1,burnBy:p.id,burnHarm:Math.round(s.atk*.3)});
+        if(slot===3)Object.assign(m,{sear:4,searBy:skill.sear,burn:4,burnNext:1,burnBy:p.id,burnHarm:Math.round(s.atk*.3)});
       }
       // Hidden fragrance: a basic attack that hits may store a shadow.
       const scent=i===0&&target&&foes.includes(target)&&knows(p,'chance');
@@ -882,20 +994,25 @@
     press(p,i) {
       const skill=skillOf(p,i);
       if(!skill)return;
-      if(p.level<skill.level)return this.event('locked',{level:skill.level},p.id);
+      const level=openLevel(p,i);
+      if(p.level<level)return this.event('locked',{level},p.id);
       if(i>=first&&rankOf(p,i)<1)return this.event('unlearned',{},p.id);
       if(p.cd[i]>0)return;
       if(skill.charged&&!(p.shade>0))return this.event('uncharged',{},p.id);
       if(p.mp<skill.mp)return this.event('mana',{},p.id);
       const focus=this.foe(p.focus);
       if((skill.power||skill.effigy)&&focus?.hp>0&&gap(p,focus)>reach(p,i))p.pending=i;
-      else if(skill.effigy&&!this.enemies.some(m=>!this.map.peaceful(p.x,p.y)&&m.hp>0&&gap(p,m)<=reach(p,i)&&this.map.visible(p,m)))this.event('aimless',{},p.id);
+      else if((skill.effigy||skill.strikes||skill.aimed)&&!this.enemies.some(m=>!this.map.peaceful(p.x,p.y)&&m.hp>0&&gap(p,m)<=reach(p,i)&&this.map.visible(p,m)))this.event('aimless',{},p.id);
       // Pressed during a swing: cast as soon as the swing allows it.
       else if(p.attack>.18||p.chain)p.queued=i;
       else this.use(p,i);
     }
     command(p,a) {
       if(!a||!p)return;
+      // Whoever is down can still turn to gear, ranks and keys, and hold a direction to run in.
+      if(p.down>0&&!['keys','equip','rank','bind','dev','rename','siege'].includes(a.type))return;
+      // A battle hero keeps his discipline and keys, and spends points through the siege.
+      if(p.kit&&['school','form','bind','rank'].includes(a.type))return this.event('refused',{why:['Không đổi được khi đang ở trong trận','Not in a battle']},p.id);
       const i=a.i,map=this.map,{npcs,bounds,start}=map;
       const near=id=>{const n=npcs.find(n=>n.id===id);return !!n&&dist(p,n)<=35};
       const routeTo=t=>{p.route=map.path(p,t);p.focus=t.id??null;p.repath=.6};
@@ -940,9 +1057,10 @@
           break;
         }
         case 'skill': {
-          // `slot` counts the keys 1, Q, E, R; the hero's own layout says which skill it is.
+          // `slot` counts the keys Q, W, E, R; the hero's own layout says which skill it is.
+          // A battle hero has a fifth, C.
           const slot=i;
-          if(!Number.isInteger(slot)||slot<0||slot>3)break;
+          if(!Number.isInteger(slot)||slot<0||slot>(p.kit?4:3))break;
           this.press(p,bindsOf(p)[slot]);
           break;
         }
@@ -996,6 +1114,8 @@
           if(!this.cheats)break;
           // Anything but these five belongs to the training ground, where that is loaded.
           if(!['points','eager','level','max','reset'].includes(a.what)){VK.training?.command(this,p,a);break}
+          // His level and points are the battle's: the training ground has `setlevel` and `master`.
+          if(p.kit&&a.what!=='eager')break;
           if(a.what==='points')p.points+=5;
           if(a.what==='eager')p.eager=!p.eager;
           if((a.what==='level'||a.what==='max')&&p.level<cap) {
@@ -1012,13 +1132,17 @@
             this.lapse(p);
           }
           break;
+        case 'siege':this.siege?.command(p,a);break;
         case 'rename':p.name=clean(a.name,16)||p.name;break;
       }
+      // Testing aids fill up health, but do not raise the fallen.
+      if(p.down>0)p.hp=0;
     }
     playerStep(p) {
       // Dev mode may drop every skill's cooldown. The basic attack keeps its rhythm.
       p.cd=p.cd.map((t,i)=>p.eager&&i?0:Math.max(0,t-dt));
       for(const k of ['attack','rest','hit','potionCD','elixirCD','recallCD','blaze','zeal','march','ward','mendCD','halo','veil','iceCD'])p[k]=Math.max(0,p[k]-dt);
+      if(this.siege?.lying(p))return;
       if(p.effigy&&(p.effigy.left-=dt)<=.001)p.effigy=null;
       // Buddha light heals once a second for as long as it lasts.
       if(p.haloNext>0&&(p.haloNext-=dt)<=.001) {
@@ -1030,12 +1154,19 @@
       if(p.chain)this.chainStep(p);
       for(const h of p.hosts)this.hostStep(p,h);
       for(const d of p.dragons)this.dragonStep(p,d);
+      if(p.coat>0)this.coatStep(p);
+      // Light steps: `swayBy` more dodge, and `swayPace` more speed, for so many seconds.
+      if(p.sway>0)p.sway=p.sway-dt>.001?p.sway-dt:0;
+      // An aegis takes `aegisBy` off every wound for so many seconds.
+      if(p.aegis>0)p.aegis=p.aegis-dt>.001?p.aegis-dt:0;
+      if(p.spells?.length)for(const a of p.spells)if(arcane[a.i].step(this,p,a))p.spells=p.spells.filter(o=>o!==a);
       if(p.queued!==null&&p.attack<=.18&&!p.chain){const i=p.queued;p.queued=null;this.use(p,i)}
       const s=stats(p),map=this.map,{npcs}=map,heals=map.heals(p.x,p.y);
       p.mp=p.endless?s.mp:Math.min(s.mp,p.mp+dt*5);
       if(!p.rest||heals)p.hp=Math.min(s.hp,p.hp+dt*s.hp*(heals ? .09 : .02));
       const x=p.x,y=p.y;
-      const speed=168*dt;
+      // Light steps may quicken him too, by `swayPace`.
+      const speed=168*dt*(p.sway>0&&p.swayPace?1+p.swayPace:1);
       if(p.manual) {
         const v=p.manual,scale=speed/Math.hypot(v.x,v.y);
         stride(map,p,v.x*scale,v.y*scale);
@@ -1059,11 +1190,13 @@
           p.route=[];
           if((p.auto||p.seeking)&&p.hp<s.hp*.48)this.command(p,{type:'potion'});
           if((p.auto||p.seeking)&&p.mp<s.mp*.25)this.command(p,{type:'elixir'});
-          // The skill on key 1 leads every attack. Training uses all four keys, R first,
+          // The skill on Q leads every attack. Training uses all four keys, R first,
           // and renews a buff only when it is about to end.
-          const binds=bindsOf(p),spent=i=>i!==null&&(!skillOf(p,i).time||p[skillOf(p,i).state]<1);
-          const sequence=p.pending!==null?[p.pending,0]:p.auto||p.seeking?[...[...binds].reverse().filter(spent),0]:
-            !skillOf(p,binds[0])?.power?[0]:[binds[0],0];
+          const binds=bindsOf(p),spent=i=>i!==null&&(!skillOf(p,i).time||p[skillOf(p,i).state]<1)&&(!skillOf(p,i).wanted||skillOf(p,i).wanted(this,p));
+          // A battle hero's skills wait for their keys, or for training: R first, then C, E, W, Q.
+          const sequence=p.pending!==null?[p.pending,0]:p.auto||p.seeking?
+            [...(p.kit?[3,4,2,1,0].map(k=>binds[k]):[...binds].reverse()).filter(spent),0]:
+            p.kit||!skillOf(p,binds[0])?.power?[0]:[binds[0],0];
           for(const i of sequence)if(this.use(p,i))break;
         } else {
           if(t && p.repath<=0){
@@ -1120,17 +1253,34 @@
           if(m.hp<=0)return;
         }
       }
-      if(m.stun>0||m.held>0||m.frozen>0){m.charge=0;m.moving=false;return}
       const behavior=m.behavior??def.behavior,walks=behavior!=='hold';
+      // Raiders march to the Hall. Whatever moved one since its last step, stunned or not, it has
+      // not passed a standing gate.
+      const raider=!!this.siege&&behavior==='march';
+      if(raider&&m.road!==undefined)this.siege.hold(m);
+      if(m.sieging&&!this.frozen){m.sieging=false;m.at_gate=null}
+      if(m.stun>0||m.held>0||m.frozen>0){m.charge=0;m.moving=false;return}
       // A dummy never moves of its own accord or strikes, and takes nobody's side.
       if(behavior==='dummy'){m.aggro=null;m.charge=0;m.moving=false;return}
       // A frozen field holds every foe as it is; its wounds and timers above still run.
       if(this.frozen){m.moving=false;return}
+      // They stop when the Hall has fallen.
+      if(raider) {
+        if(m.road===undefined)this.siege.enlist(m);
+        if(this.siege.phase==='lost'){m.charge=0;m.moving=false;return}
+        // A boss in the middle of a special move does nothing else.
+        if(this.siege.special(m)){m.charge=0;m.moving=false;return}
+      }
       // The hidden cannot be seen or chosen, and a foe on their heels loses them.
-      const targets=this.players.filter(p=>!map.peaceful(p.x,p.y)&&!(p.veil>0)&&dist(p,home)<177);
+      // A raider before a standing gate does not reach the far side of it.
+      const targets=this.players.filter(p=>!map.peaceful(p.x,p.y)&&!(p.veil>0)&&!(p.down>0)&&dist(p,home)<177&&!(raider&&this.siege.shut(m,p)));
       if(m.aggro!=null&&this.players.some(p=>p.id===m.aggro&&p.veil>0))m.aggro=null;
       const pace=def.speed*(m.slow>0?1-m.slowBy:1)*dt;
-      const target=targets.find(p=>p.id===m.aggro)||nearest(m,targets);
+      // Whom it may turn on: the runner nobody, the gate breaker only one close by, and a hero who
+      // already has a crowd of raiders on him takes no more.
+      const mob=raider&&!!def.crowd;
+      const heroes=def.heedless?[]:targets.filter(p=>(!def.stubborn||dist(m,p)<def.sight)&&(!mob||this.siege.room(m,p)));
+      const target=heroes.find(p=>p.id===m.aggro)||nearest(m,heroes);
       const x=m.x,y=m.y;
       if(m.charge>0) {
         m.charge-=dt;
@@ -1140,32 +1290,60 @@
           for(const p of targets) {
             // Ice may have burst from an earlier wound and ended the blow.
             if(m.hp<=0||dist(m,p)>radius||!map.visible(m,p))continue;
-            this.wound(p,Math.max(2,Math.round(def.atk*(m.burst?2:1)-stats(p).def)),m);
+            this.wound(p,Math.max(2,Math.round(def.atk*(m.growth??1)*(this.siege?.fury(m)??1)*(m.burst?2:1)-stats(p).def)),m);
           }
-        }
-      } else if(target && (dist(m,target)<(def.sight??66)||target.id===m.aggro) && map.visible(m,target)) {
-        m.aggro=target.id;m.face=target.x>x?1:-1;
-        if(dist(m,target)>(def.stand??21)){if(walks)follow(map,m,target,pace)}
-        else if(m.cd<=0){
-          m.burst=!!def.burst && (m.hits=(m.hits||0)+1)%3===0;
-          m.charge=m.burst?1.05:.4;m.cd=m.burst?2.3:1.4;
+          // The same blow falls on the soldiers, the general and the towers beside it.
+          if(raider&&m.hp>0)this.siege.defense?.struck(m,radius,Math.round(def.atk*(m.growth??1)*this.siege.fury(m)));
         }
       } else {
-        m.aggro=null;
-        if(walks&&dist(m,home)>1)follow(map,m,home,pace);
-        if(this.tick%20===0)m.hp=Math.min(topOf(m),m.hp+2);
+        let hero=target&&(dist(m,target)<(def.sight??66)||target.id===m.aggro)&&map.visible(m,target)?target:null;
+        // A soldier, the general or a tower, if nearer than any hero it is after.
+        const prey=raider?this.preyOf(m,hero):null;
+        if(prey)hero=null;
+        if(mob)this.siege.claim(m,hero?hero.id:null);
+        const quarry=prey||hero;
+        if(quarry) {
+          if(prey){m.prey=prey.id;m.aggro=null}
+          else{m.aggro=hero.id;if(m.prey!=null)m.prey=null}
+          m.face=quarry.x>x?1:-1;
+          if(dist(m,quarry)-(quarry.body||0)>(def.stand??21)){if(walks)follow(map,m,quarry,pace)}
+          else if(m.cd<=0){
+            m.burst=!!def.burst && (m.hits=(m.hits||0)+1)%3===0;
+            m.charge=m.burst?1.05:.4;m.cd=m.burst?2.3:1.4;
+          }
+        } else if(raider) {
+          // A runner that was struck has not left its march.
+          const lured=!def.heedless&&(m.aggro!=null||m.prey!=null);
+          m.aggro=m.prey=null;
+          this.siege.march(m,pace,lured);
+        } else {
+          m.aggro=null;
+          if(walks&&dist(m,home)>1)follow(map,m,home,pace);
+          if(this.tick%20===0)m.hp=Math.min(topOf(m),m.hp+2);
+        }
       }
+      if(raider)this.siege.hold(m);
       m.moving=dist(m,{x,y})>.1;
+    }
+    // What of the defense raider `m` turns on, in place of `hero` if that one is farther.
+    preyOf(m,hero) {
+      const def=monsters[m.kind],sight=def.sight??66,{defense}=this.siege;
+      if(!defense||def.heedless||!(sight>0))return null;
+      const found=defense.prey(m,sight);
+      if(!found||!(found.hp>0)||!this.map.visible(m,found))return null;
+      return !hero||dist(m,found)-(found.body||0)<dist(m,hero)?found:null;
     }
     step() {
       this.tick++;
       this.stepping=true;
       for(const p of this.players)this.playerStep(p);
+      this.siege?.muster();
       for(const m of this.enemies)this.enemyStep(m);
       if(this.lotuses.length)this.lotusStep();
+      this.siege?.step();
       this.stepping=false;
       this.sweep();
     }
   }
-  Object.assign(VK,{Game,sects,sectOf,poison,skills,schools,embers,forms,reaver,bloom,skillOf,heaven,palms,den,swords,sworn,army,ranAt,gift,cap,rankOf,topRank,castable,bindsOf,monsters,toughen,quests,newHero,save,refit,stats,gearValue,cost,sale,objective,need,nearest,gap,topOf,dt});
+  Object.assign(VK,{arcane,openLevel,Game,sects,sectOf,poison,skills,schools,embers,forms,reaver,bloom,skillOf,heaven,palms,den,swords,sworn,army,ranAt,gift,cap,rankOf,topRank,castable,bindsOf,monsters,toughen,quests,newHero,save,refit,stats,gearValue,cost,sale,objective,need,nearest,gap,topOf,follow,dt});
 })();

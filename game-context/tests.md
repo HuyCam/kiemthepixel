@@ -23,6 +23,20 @@ node --test --test-name-pattern="golden army" offline/test/game.test.js
 | `offline/test/sects.test.js` | Rules of the five later sects and their saves | `offline/src/world.js`, `game.js` |
 | `offline/test/maps.test.js` | Any map, enemies that come and go, bodies, loot | `offline/src/world.js`, `game.js` |
 | `offline/test/training.test.js` | Catalog, spawning, scenes, the training hero | The same, and the three training files |
+| `offline/test/gates.test.js` | The three-road map: tracks, walkable ground, routes, painted pieces | `offline/src/world.js`, `maps/gates.js` |
+| `offline/test/siege.test.js` | Marching, waves, closed roads, the Hall, winning, losing, the fallen hero | The rules, both siege maps and `offline/src/siege/` |
+| `offline/test/raiders.test.js` | Runner, gate breaker, the limit around a hero, gates, mixed waves, new scenes | The rules and `offline/src/siege/` |
+| `offline/test/defense.test.js` | Building, repair, soldiers, tower, the general, silver | `offline/src/siege/defense.js` |
+| `offline/test/heroes.test.js` | Battle heroes: sets, levels, points, battle-only skills | `offline/src/siege/heroes.js` and the rules |
+| `offline/test/spells.test.js`, `beggar.test.js`, `emei.test.js`, `duan.test.js`, `venom.test.js`, `monk.test.js`, `frost.test.js` | Battle skills with files of their own, and the heroes that have them, in battle | `offline/src/siege/spells.js`, `kits/` |
+| `web/test/beggar-view.test.js`, `emei-view.test.js`, `duan-view.test.js`, `venom-view.test.js`, `monk-view.test.js`, `frost-view.test.js` | Their pictures, drawn from real casts | `offline/src/siege/kits/*-art.js` |
+| `offline/test/stage.test.js` | Stage 1: waves, countdown, elite, boss, weapon improvement, result | `offline/src/siege/` |
+| `web/test/defense-view.test.js` | Drawing the defense and crowds | The drawing files with a fake canvas |
+| `web/test/build.test.js` | Helpers of the build menu | `web/build.js` |
+| `web/test/siege-view.test.js` | Drawing the siege, pieces of ground, camera, map strip | The drawing files with a fake canvas |
+| `web/test/siege.test.js` | Helpers of the siege screens: wheel, dragging, warnings, status | `web/siege.js` |
+| `web/test/stage.test.js` | Start, pause and result screens, saved results, skills panel, boss bar | `web/stage.js` |
+| `web/test/stage-view.test.js`, `nhan.test.js` | Drawing elite, boss, sword storm and coat of fire | The drawing files with a fake canvas |
 | `web/test/view.test.js` | Drawing other maps, dummies, loot, overlays | The drawing files with a fake canvas |
 | `web/test/training.test.js` | Panel helpers; builds contain no training code | Vite |
 | `web/test/vite.test.js` | The Vite server, sheets, hero directions, effects, skill cards | A real Vite server on a free port, and the drawing files with a fake canvas |

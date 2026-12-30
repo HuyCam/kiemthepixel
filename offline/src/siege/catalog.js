@@ -16,18 +16,19 @@
   now('potion','items','Bình đỏ','Red potion',{item:{give:'potions',n:1},icon:'potion'});
   now('elixir','items','Bình xanh','Blue potion',{item:{give:'elixirs',n:1},icon:'elixir'});
   now('coins','items','Tiền xu (100)','Coins (100)',{item:{give:'coins',n:100},icon:'coin'});
-  add('silver','items','Bạc','Silver',4);
+  // Goes straight into the common purse, nothing lies on the ground.
+  add('silver','items','Bạc (1000)','Silver (1000)',4,{ready:true,silver:1000,icon:'coin'});
   for(const [id,vi,en] of [['mine','Địa Lôi','Mine'],['fire-powder','Hỏa Dược','Fire powder'],['ice-charm','Băng Phù','Ice charm'],
     ['thunder-charm','Lôi Phù','Thunder charm'],['repair-order','Tu Thành Lệnh','Repair order'],['reinforce-order','Viện Binh Lệnh','Reinforcement order'],
     ['return-charm','Hồi Thành Phù','Return charm'],['haste-charm','Thần Tốc Phù','Haste charm']])add(id,'items',vi,en,6);
 
   now('fox','raiders','Hồ Ly','Mist fox',{kind:'fox'});
   now('rogue','raiders','Hắc Y','Brigand',{kind:'rogue'});
-  add('bandit','raiders','Sơn Tặc','Bandit',2);
-  for(const [id,vi,en] of [['runner','Phi Tặc','Runner'],['shield-guard','Thuẫn Tặc','Shield guard'],['archer-raider','Cung Tặc','Archer'],
-    ['breaker','Phá Thành Binh','Gate breaker'],['drummer','Chiến Cổ Binh','Drummer']])add(id,'raiders',vi,en,3);
+  add('bandit','raiders','Sơn Tặc','Bandit',2,{ready:true,kind:'bandit'});
+  for(const [id,vi,en,kind] of [['runner','Phi Tặc','Runner','runner'],['shield-guard','Thuẫn Tặc','Shield guard'],['archer-raider','Cung Tặc','Archer'],
+    ['breaker','Phá Thành Binh','Gate breaker','breaker'],['drummer','Chiến Cổ Binh','Drummer']])add(id,'raiders',vi,en,3,kind&&{ready:true,kind});
 
-  add('war-general','elites','Phản Tướng','War general',5);
+  add('war-general','elites','Phản Tướng','War general',5,{ready:true,kind:'war-general'});
   for(const [id,vi,en] of [['assassin','Sát Thủ','Assassin'],['poison-master','Độc Sư','Poison master'],['dark-monk','Tà Tăng','Dark monk'],
     ['sorcerer','Tà Pháp Sư','Sorcerer'],['demon-healer','Tà Y','Demonic healer']])add(id,'elites',vi,en,7);
 
@@ -38,22 +39,24 @@
     ['puppet-master','Thiên Cơ Khôi Lỗi Sư','Puppet Master'],['bell-tyrant','Kim Chung Cuồng Tăng','Bell Tyrant'],
     ['frost-weaver','Hàn Băng Tiên Tử','Frost Weaver'],['scorpion-queen','Độc Hạt Nữ Vương','Scorpion Queen'],
     ['moon-archer','Xạ Nhật Thần Quân','Moon Archer'],['ash-phoenix','Bất Tử Hỏa Phượng','Ash Phoenix']
-  ].forEach(([id,vi,en],i)=>add(id,'bosses',vi,en,i?i<6?8:9:5));
+  ].forEach(([id,vi,en],i)=>add(id,'bosses',vi,en,i?i<6?8:9:5,!i&&{ready:true,kind:id}));
 
   for(const [id,vi,en,phase,one,oneEn] of [['infantry','Bộ Binh','Infantry',4],['shields','Thuẫn Binh','Shields',6],['spears','Thương Binh','Spears',6],
     ['archers','Cung Binh','Archers',4],['crossbows','Nỏ Binh','Crossbows',6],['cavalry','Kỵ Binh','Cavalry',6],['healers','Y Binh','Healers',6]]) {
-    add('squad-'+id,'squads',vi,en,phase);
-    add('soldier-'+id,'troops',vi+' (1 lính)',en+' (single)',phase);
+    // `defense`: what is built of it, see `arsenal`. Single soldiers come later than the squads.
+    add('squad-'+id,'squads',vi,en,phase,phase===4&&{ready:true,defense:'squad-'+id});
+    add('soldier-'+id,'troops',vi+' (1 lính)',en+' (single)',6);
   }
 
-  add('trieu-phong','generals','Triệu Phong','Trieu Phong',4);
+  add('trieu-phong','generals','Triệu Phong','Trieu Phong',4,{ready:true,defense:'trieu-phong'});
   for(const [id,name] of [['thiet-son','Thiết Sơn'],['han-tuyet','Hàn Tuyết'],['xich-viem','Xích Viêm'],['than-tien','Thần Tiễn'],
     ['bach-lien','Bạch Liên'],['loi-chan','Lôi Chấn']])add(id,'generals',name,name.normalize('NFD').replace(/\p{M}/gu,''),6);
 
-  add('clan-hall','structures','Đại Đường','Clan Hall',2);
-  add('entry-gate','structures','Cổng giặc','Entry gate',2);
-  add('wood-gate','structures','Mộc Rào','Wooden gate',4);
-  add('arrow-tower','structures','Tiễn Tháp','Arrow tower',4);
+  // `fixed`: part of the map, never placed by hand.
+  add('clan-hall','structures','Đại Đường','Clan Hall',2,{fixed:true});
+  add('entry-gate','structures','Cổng giặc','Entry gate',2,{fixed:true});
+  add('wood-gate','structures','Mộc Rào','Wooden gate',4,{ready:true,defense:'wood-gate'});
+  add('arrow-tower','structures','Tiễn Tháp','Arrow tower',4,{ready:true,defense:'arrow-tower'});
   for(const [id,vi,en] of [['iron-gate','Thiết Môn','Iron gate'],['vajra-gate','Kim Cang Môn','Reinforced gate'],['fire-tower','Hỏa Tháp','Fire tower'],
     ['frost-tower','Hàn Băng Tháp','Frost tower'],['watchtower','Vọng Lâu','Watchtower']])add(id,'structures',vi,en,6);
 

@@ -128,6 +128,7 @@ test('a foe may have full health of its own',()=>{
 
 test('a large body is reached from farther by exactly its radius, and may be immune',()=>withType({body:30,immune:true,large:true},()=>{
   const {game,p,put}=field();
+  p.school=0;
   const m=put('brute',100),fox=put('fox',-500),reach=39;
   assert.equal(gap(p,m),70);
   for(const [foe,edge] of [[fox,reach],[m,reach+30]]) {

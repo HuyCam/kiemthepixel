@@ -1,7 +1,34 @@
-// The training ground, `npm run dev` only: main.js imports this file in dev mode alone,
+// The training ground and the three roads, `npm run dev` only: main.js imports this file in dev mode alone,
 // so nothing here reaches a production build.
 import '../offline/src/maps/training.js';
+import '../offline/src/maps/gates.js';
+import '../offline/src/siege/units.js';
+import '../offline/src/siege/heroes.js';
+import '../offline/src/siege/spells.js';
+import '../offline/src/siege/kits/beggar.js';
+import '../offline/src/siege/kits/emei.js';
+import '../offline/src/siege/kits/duan.js';
+import '../offline/src/siege/kits/venom.js';
+import '../offline/src/siege/kits/monk.js';
+import '../offline/src/siege/kits/frost.js';
+import '../offline/src/siege/defense.js';
+import '../offline/src/siege/siege.js';
 import '../offline/src/siege/catalog.js';
 import '../offline/src/siege/training.js';
+import '../offline/src/siege/draw.js';
+import '../offline/src/siege/draw-defense.js';
+import '../offline/src/siege/draw-stage.js';
+import '../offline/src/siege/storm.js';
+import '../offline/src/siege/blaze.js';
+import '../offline/src/siege/kits/beggar-art.js';
+import '../offline/src/siege/kits/emei-art.js';
+import '../offline/src/siege/kits/duan-art.js';
+import '../offline/src/siege/kits/venom-art.js';
+import '../offline/src/siege/kits/monk-art.js';
+import '../offline/src/siege/kits/frost-art.js';
 import './training.js';
 import './training.css';
+import './siege.js';
+import './build.js';
+import './stage.js';
+import './siege.css';

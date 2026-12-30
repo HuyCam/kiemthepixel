@@ -8,13 +8,21 @@
 | --- | --- |
 | `web/index.html` | The page: canvases `world`, `labels`, `trim`, `radar`, and HUD buttons |
 | `web/main.js` | Imports everything in the required order; in dev mode also `web/dev.js` |
-| `web/dev.js`, `web/training.js`, `web/training.css` | Dev mode only: loads the training ground, and its panel |
+| `web/dev.js`, `web/training.js`, `web/training.css` | Dev mode only: loads the training ground and the three roads, and the training panel |
+| `web/siege.js`, `web/siege.css` | Dev mode only: battle bar, map strip, overview, panels, messages and camera panning of a siege |
 | `web/sheets.js` | Imports the PNG files and sets `VK.sheets` (id → URL) |
 | `web/client.js` | Start-up, main loop, input, HTML panels, translation, sound, local storage |
 | `offline/style.css` | All styles |
 | `offline/src/world.js` | Map shape, roads, water, props, villagers, spawn points, walkability, `path`, `visible`. Creates the global `VK` |
 | `offline/src/game.js` | All rules and numbers: skills, combat, enemies, quests, gear, saves. No DOM |
 | `offline/src/maps/training.js` | Dev mode only: the map and ground of Sân Luyện |
+| `offline/src/maps/gates.js` | Dev mode only: Ba Cửa, the map with three roads. Its ground is painted in pieces |
+| `offline/src/siege/siege.js` | Dev mode only: `VK.Siege`, the rules of roads, marching, waves, the Hall, winning and losing |
+| `offline/src/siege/draw.js` | Dev mode only: `VK.siegeArt`, the stand-in art of the bandit, Hall and entries, and what a siege adds to the maps |
+| `offline/src/siege/heroes.js` | Dev mode only: `VK.battle`, the heroes of a battle: sets of skills, levels 1 to 20, points |
+| `offline/src/siege/spells.js`, `kits/` | Dev mode only: what battle skills with files of their own share, with the list of reserved ids; for each such hero (Cái Bang `beggar`, Nga Mi `emei`, Đoàn Thị `duan`, Ngũ Độc `venom`, Thiếu Lâm `monk`, Thúy Yên `frost`) the set and new skills, and `-art` for their pictures and icons |
+| `offline/src/siege/draw-stage.js`, `storm.js`, `blaze.js` | Dev mode only: elite and boss, Kiếm Khí Tung Hoành, the coat of fire |
+| `web/stage.js` | Dev mode only: start, pause and result screens, the battle hero's skills panel, boss bar, saved results |
 | `offline/src/siege/catalog.js`, `training.js` | Dev mode only: everything that can be spawned; the commands and scenes of the training ground |
 | `offline/src/paint.js` | `surface` (new canvas) and `pen` (`box`, `line`, `oval`, `poly`, `glow`…) |
 | `offline/src/terrain.js` | Paints the ground once |
@@ -28,7 +36,7 @@
 | `offline/src/sects/registry.js` | `VK.addSect`, `VK.sectArt`, the shared strike pose and drawing helpers |
 | `offline/src/sects/monk.js`, `duke.js`, `lotus.js`, `venom.js`, `frost.js` | One per later sect: sheets, weapon, panel words, effects |
 | `offline/src/icons.js` | `icon`, `iconURL`, `skillIcon` |
-| `offline/src/view.js` | `View`: camera, depth sorting, units, effects, names, mini-map. Also draws the flame spear's Q and R |
+| `offline/src/view.js` | `View`: camera, depth sorting, units, effects, names, mini-map. Also draws the flame spear's W and R |
 | `offline/src/hud.js` | Desktop HUD positions (`layout`) and painting (`hud`) |
 | `vite.config.mjs`, `vite.dev.config.mjs` | Servers and build. Root is `web/`, output is `dist/` (not committed) |
 
@@ -36,7 +44,7 @@
 
 Each file is a closure that adds its exports to one global, `VK`. Most files read what they need from `VK` when they load, so the import order in `web/main.js` matters:
 
-`world → game → paint → terrain → scenery → atlas → aura → flame → king → dragon → sword → sects/registry → sects/* → sheets → icons → view → hud → (dev mode: maps/training → siege/catalog → siege/training → web/training) → client`
+`world → game → paint → terrain → scenery → atlas → aura → flame → king → dragon → sword → sects/registry → sects/* → sheets → icons → view → hud → (dev mode: maps/training → the files `web/dev.js` imports, in its order: maps, siege rules, siege pictures, screens) → client`
 
 A new drawing file goes after `atlas.js` and before `view.js`. Tests load the same files with `require`, in the same order.
 
@@ -116,7 +124,7 @@ Storage belongs to one address, so ports 8080 and 8081 have separate heroes. The
 - `newHero` lists the required fields. `load` returns a **new hero** if a save lacks one or has an impossible value.
 - Optional fields are written only when they are not at their default: `form`, `elixirs`, `heaven`, `palms`, `swords`, `arts`, `binds`. If one is damaged, only that field is dropped. `arts` holds the ranks of the later sects by key (`{monk:[...]}`); a damaged list is dropped alone, and a short one is filled with zeros.
 - `refit` upgrades older saves. A rank list must have exactly the length of its skill list, so a longer list needs a line in `refit` that pads old saves with 0.
-- `binds` maps a discipline to its four skill ids, for the keys 1, Q, E and R.
+- `binds` maps a discipline to its four skill ids, for the keys Q, W, E and R.
 
 ## Map
 
@@ -126,6 +134,28 @@ Enemies are found by id with `game.foe(id)`, never by their place in the list. `
 
 The playable area is x −416 to 1120, y −352 to 352. y grows downwards. `zone(x, y)` returns `town`, `grove`, `camp` or `shrine`. `open` says whether a point can be walked on, `visible` whether a straight line is free, and `path` finds a route on an 8-unit grid. Props with a width block both movement and attacks. Placement uses seeded random numbers: adding a prop early in `world.js` can change the seeds, and so the look, of all later ones.
 
+## Siege
+
+Dev mode only so far. A map with a `siege` entry (`hall`, `roads`, `waves`) makes `Game` create `game.siege`, a `VK.Siege`. Without one, no rule of the siege runs, and the ferry plays exactly as before.
+
+- **Roads.** Each has an `entry` and eight tracks, `track(0…7)`: points from the entry to the edge of the Hall. The siege decides which are `open`: one road is the middle one, two are the upper and lower, three are all. `alive` and `near` count its raiders.
+- **Marching.** An enemy type with `behavior: 'march'` follows its track, turns on a hero who is close, returns to its road afterwards, and strikes the Hall when it arrives. The flag `crowd` means no name, and a health bar only when hurt.
+- **Phases.** `ready` → `fight` → `ready` … → `won` or `lost`. Who comes in each wave is `waveList` in `siege.js`, a draft.
+- **Crowd limit.** At most `CROWD` (500) foes stand on the field, all roads together. The rest of a wave waits and comes in as others fall.
+- **Growth.** Raiders of a wave have `growth` times the health and attack of the first wave's: `GROWTH` (10%) more with every wave. A foe that has none counts as 1. `raze` in `monsters` is a raider's blow against anything built, `atk` the one against heroes and soldiers.
+- **Raiders.** The siege's own types are in `siege/units.js`. `heedless` turns on nobody (runner), `stubborn` only on those within its `sight` (gate breaker). At most `MOB` (10) raiders fight one hero; the rest march on.
+- **Defense.** `siege.defense`, a `VK.Defense` (`siege/defense.js`): `silver`, `structures`, `squads`, `allies` and `shots`. Prices and strengths are in `VK.arsenal`. Everything is bought for a post, `roads[i].posts`; there is no free placement. `defense.why(item, road, post)` says why something cannot be bought.
+- **Gates.** `siege.hold` keeps every raider before the next standing gate of its road, however it was moved. Heroes and soldiers pass. Raiders ask the defense through `gateBefore`, `prey`, `struck` and `batter`; soldiers and towers wound through `siege.smite`.
+- **Battle heroes.** `{what: 'begin', school, set, roads}` gives the hero `p.kit` and starts a new battle at level 1. `VK.battle.kits` lists the disciplines: a new one is data there. Only a hero with `p.kit` follows these rules; `p.kit`, `p.edge` and `p.coat` are never saved. Battle ranks 1 to 5 are written into the ordinary rank lists. `VK.openLevel(p, i)` says when a skill opens.
+- **Battle-only skills** are in `VK.arcane` (`game.js`), by id: 35 and 36 the fire spear's inner art, 37 Liệt Hỏa Phần Tâm beside Ma Diễm, 38 Xích Diễm Hộ Thể, 39 Kiếm Khí Tung Hoành. Free ids: 25 to 34.
+- **Elite and boss.** Phản Tướng strengthens raiders near him (`led`). Thiết Giáp Bá Vương (`siege.boss`) breaks gates, hardens (`iron`) and stomps (`stomp`), only while he marches (`behavior: 'march'`).
+- **Countdown.** `siege.prep` seconds after a wave the next one starts by itself; `launch` calls it early. `siege.result` tells the end. `web/stage.js` keeps the best in `localStorage['vankiem.siege.v1']`.
+- **A fallen hero** has `down` > 0 for 5 seconds, then rises at the start with `guard` > 0 for 2. Neither is saved. Level and gear stay.
+- **Commands:** `{type: 'siege', what: 'launch'}` and `{type: 'siege', what: 'restart', roads}`, `{…, what: 'build', item, road, post}` and `{…, what: 'repair', road, post}`; of the battle hero `begin`, `rank`, `autorank` and `edge` (weapon improvement). **Events:** `begun`, `prep`, `boss`, `bossfall`, `iron`, `stomping`, `stomp`, `crush`, `edged`, `wave`, `cleared`, `hall` (a blow on it), `risen`, `won`, `lost`; of the defense `built`, `repaired`, `gate` (a blow), `gatelow`, `gatefall`, `towerfall`, `squadfall`, `allyfall`, `general-down`, `general-up`, `sweep`, `silver`.
+- **Large maps.** A map may give `pieces` and `atlas()` instead of `ground()`: `Ground` in `view.js` then paints only what is near the camera. `wide` turns the round mini-map into a strip.
+- **Camera.** `view.pan`, `view.look` and `view.follow`. `view.free` is set while the camera is away from the hero. The rules know nothing of it.
+- **Stand-in art.** `art.skin(key, from, make)` draws a key from another sheet until it has its own.
+
 ## Dev mode
 
-`npm run dev` sets `game.cheats` and opens the training ground, which neither reads nor writes `vankiem.solo.v1`; saved scenes are in `vankiem.dev.scenes`. Dev commands that `game.js` does not know go to `VK.training.command`. **A new unit appears in the panel by being added to `catalog.js`.** With `?map=ferry` the present game opens, and the Oni King has 52,500 health there. The skills panel (**K**) gains buttons for points, levels, a reset and no cooldowns. `npm start` and builds refuse these commands.
+`npm run dev` sets `game.cheats` and opens the training ground, which neither reads nor writes `vankiem.solo.v1`; saved scenes are in `vankiem.dev.scenes`. Dev commands that `game.js` does not know go to `VK.training.command`. **A new unit appears in the panel by being added to `catalog.js`.** `?map=gates&roads=1…3` opens the three roads. With `?map=ferry` the present game opens, and the Oni King has 52,500 health there. The skills panel (**K**) gains buttons for points, levels, a reset and no cooldowns. `npm start` and builds refuse these commands.

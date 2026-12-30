@@ -213,3 +213,6 @@ h2{font-size:22px;color:var(--gold);margin:0}
 #body .keys{display:flex;gap:4px;margin-top:6px}
 #body .keys button{min-width:32px;padding:4px 0;font-size:12px;line-height:1.3}
 @media(max-width:600px){#body .keys button{min-width:38px;padding:7px 0}}
+/* A battle hero has a fifth skill: eight slots in the row. */
+@media(min-width:861px) and (max-width:1050px) and (min-height:561px){#game.five{--slot:48px}}
+@media(max-width:610px) and (min-height:491px){#game.five{--slot:min(10.6vw,52px)}}

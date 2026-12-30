@@ -75,6 +75,8 @@ Death and a change of discipline clear `chain`, `hosts` and `dragons`, and for t
 
 ## Shared skills: Kiếm and Trượng
 
+The Võ học panel (K) has no tabs for these two (`retired` in `web/client.js`), and they are not battle heroes: the user dropped them. A new hero starts as Thương Thiên Nhẫn, the only one there with skills from level 1. A hero who is Kiếm or Trượng still sees his own skills there.
+
 | Id | Skill | Notes |
 | --- | --- | --- |
 | 0 | Basic attack | Name, range and damage come from `schools` |
@@ -115,7 +117,7 @@ Only the basic attack starts on a key. The other three keys are empty (`null`).
 | --- | --- | --- | --- | --- | --- |
 | – | 0 | Khai Sơn Chưởng | Basic | `use`, frontal arc | `dragon.draw` |
 | 0 | 11 | Cái Bang Chưởng Pháp | Passive | `gift.fist*` in `stats` | None |
-| 1 | 12 | Kháng Long Hữu Hối | Active, key Q | `dragonStep`, coil then lane | `dragon.coil`, `draw` |
+| 1 | 12 | Kháng Long Hữu Hối | Active, key W | `dragonStep`, coil then lane | `dragon.coil`, `draw` |
 | 2 | 13 | Thời Thừa Lục Long | Active, key E | `palm`, at once, stuns | `dragon.ground`, `draw` |
 | 3 | 14 | Tiềm Long Tại Uyên | Passive | `gift.dodge`, `kindle`, `haste` | `dodge` text, `flame.burning` |
 | 4 | 15 | Phi Long Tại Thiên | Active, key R | `dragonStep`, `area` | `dragon.ground`, `draw` |
@@ -128,7 +130,7 @@ Only the basic attack starts on a key. The other three keys are empty (`null`).
 | k | Id | Skill | Kind | Rule | Picture in `sword.js` |
 | --- | --- | --- | --- | --- | --- |
 | – | 0 | Kiếm Khí | Basic, ranged | `use`, one target | `pieces`, `draw` |
-| 0 | 19 | Vô Ngã Vô Kiếm | Active, key Q | `dragonStep`, `area` | `pieces` |
+| 0 | 19 | Vô Ngã Vô Kiếm | Active, key W | `dragonStep`, `area` | `pieces` |
 | 1 | 20 | Thuần Dương Vô Cực | Buff `ward`, key E | `unleash`, `wound` | `shield` |
 | 2 | 21 | Thiên Địa Vô Cực | Active, key R | `dragonStep`, `area` | `ground`, `pieces` |
 | 3 | 22 | Võ Đang Cửu Dương | Passive | `gift.jolt` in `strike`, `gift.inner` in `stats` | `stunned` |

@@ -123,19 +123,21 @@
       peaceful:()=>false, heals:()=>false, zone:()=>def.id, ...def};
     const {bounds, land} = map;
     const cols=Math.floor((bounds.right-bounds.left)/cell)+1, rows=Math.floor((bounds.bottom-bounds.top)/cell)+1;
-    const buckets = new Map();
+    // What stands near each square of 32, as a flat list: `open` is asked millions of times.
+    const wide = Math.floor(bounds.right/32)-Math.floor(bounds.left/32)+1, first = Math.floor(bounds.left/32)+Math.floor(bounds.top/32)*wide;
+    const buckets = Array((Math.floor(bounds.bottom/32)-Math.floor(bounds.top/32)+1)*wide).fill(null);
     for (const p of map.props.filter(o=>o.w)) {
       for(let i=Math.floor((p.x-p.w-6)/32);i<=Math.floor((p.x+p.w+6)/32);i++)
         for(let j=Math.floor((p.y-p.h-6)/32);j<=Math.floor((p.y+6)/32);j++) {
-          const key = i+j*65536;
-          if(!buckets.has(key)) buckets.set(key,[]);
-          buckets.get(key).push(p);
+          if(i*32>bounds.right || (i+1)*32<=bounds.left)continue;
+          const key = i+j*wide-first;
+          if(key>=0 && key<buckets.length)(buckets[key]||=[]).push(p);
         }
     }
     function open(x,y) {
       if (x<bounds.left || x>bounds.right || y<bounds.top || y>bounds.bottom) return false;
       if (land && !land(x,y)) return false;
-      const near = buckets.get(Math.floor(x/32)+Math.floor(y/32)*65536);
+      const near = buckets[Math.floor(x/32)+Math.floor(y/32)*wide-first];
       return !near || !near.some(p=>Math.abs(x-p.x)<p.w+4 && y>p.y-p.h-3 && y<p.y+4);
     }
     const at = (i,j) => i+j*cols;
@@ -146,32 +148,50 @@
       for(let i=1;i<=n;i++)if(!open(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n))return false;
       return true;
     }
-    // The graph is built at the first route that needs it, so extra maps do not slow the start.
-    let edges, walkable, queue, prev;
-    function build() {
-      edges = Array.from({length:count},()=>[]);
-      walkable = Array.from({length:count},(_,id)=>{const p=point(id);return open(p.x,p.y)});
-      queue = new Int32Array(count); prev = new Int32Array(count);
-      for(let id=0;id<count;id++){
-        if(!walkable[id])continue;
-        for(const delta of [1,cols,cols+1,cols-1]) {
-          const to=id+delta;
-          if(walkable[to] && dist(point(id),point(to))<12 && visible(point(id),point(to))){
-            edges[id].push(to);edges[to].push(id);
-          }
-        }
+    // Which neighbors a cell leads to is looked up when a route first comes by and then kept, so
+    // a large map costs nothing until it is crossed. The order of `steps` decides between equal routes.
+    const steps=[-cols-1,-cols,1-cols,-1,1,cols,cols+1,cols-1];
+    let links, ahead, state, queue, prev;
+    const walkable = id=>{
+      if(!(id>=0&&id<count))return false;
+      if(!state[id]){const p=point(id);state[id]=open(p.x,p.y)?1:2}
+      return state[id]===1;
+    };
+    // Bits 4..7: the way is free to the right and to the three cells below, at the points `visible`
+    // would look at. The other half of a cell's links are the same ways seen from their other end.
+    function forward(id) {
+      if(ahead[id])return ahead[id];
+      const column=id%cols,x=bounds.left+column*cell,y=bounds.top+Math.floor(id/cols)*cell;
+      let bits=1;
+      if(walkable(id))for(let k=4;k<8;k++) {
+        const u=k===5?0:k===7?-cell:cell,v=k===4?0:cell,n=u&&v?6:4;
+        if(column+u/cell<0 || column+u/cell>=cols || !walkable(id+steps[k]))continue;
+        let i=1;
+        while(i<n && open(x+u*i/n,y+v*i/n))i++;
+        if(i===n)bits|=1<<k;
       }
+      return ahead[id]=bits;
+    }
+    // Step k undoes step `back[k]`.
+    const back=[6,5,7,4];
+    function link(id) {
+      let bits=256|forward(id)&240;
+      for(let k=0;k<4;k++)if(id+steps[k]>=0 && forward(id+steps[k])&1<<back[k])bits|=1<<k;
+      return links[id]=bits;
     }
     // BFS finds a reachable endpoint even if the click lands on a roof or lake.
     function path(a,b) {
       if(visible(a,b))return [{x:b.x,y:b.y}];
-      if(!edges)build();
+      if(!links) {
+        links=new Uint16Array(count);ahead=new Uint8Array(count);state=new Uint8Array(count);
+        queue=new Int32Array(count);prev=new Int32Array(count);
+      }
       const origin=at(Math.round((a.x-bounds.left)/cell),Math.round((a.y-bounds.top)/cell));
       prev.fill(-1);
       let end=0, best=-1, min=Infinity;
       for(const d of [0,1,-1,cols,-cols,cols+1,cols-1,1-cols,-1-cols]) {
         const id=origin+d;
-        if(walkable[id] && dist(a,point(id))<=12 && visible(a,point(id))) {
+        if(walkable(id) && dist(a,point(id))<=12 && visible(a,point(id))) {
           prev[id]=id;queue[end++]=id;
         }
       }
@@ -179,7 +199,11 @@
         const id=queue[i], distance=dist(point(id),b);
         if(distance<min){min=distance;best=id}
         if(min<=cell*.71)break;
-        for(const k of edges[id])if(prev[k]===-1){prev[k]=id;queue[end++]=k}
+        const bits=links[id]||link(id);
+        for(let j=0;j<8;j++)if(bits&1<<j) {
+          const k=id+steps[j];
+          if(prev[k]===-1){prev[k]=id;queue[end++]=k}
+        }
       }
       if(best<0)return [];
       const nodes=[];

@@ -7,6 +7,7 @@ require('../src/paint.js');
 // What the ferry held before any training file was loaded.
 const before=JSON.stringify([VK.props,VK.spawns,VK.npcs,VK.bounds,new VK.Game(3).enemies]);
 require('../src/maps/training.js');
+require('../src/siege/units.js');
 require('../src/siege/catalog.js');
 require('../src/siege/training.js');
 
@@ -30,7 +31,7 @@ test('tabs are in order and every id is its own',()=>{
     assert.ok(catalogTabs.some(t=>t.id===e.tab),e.id);
     assert.equal(e.name.length,2);assert.ok(e.name[0]&&e.name[1]);
     assert.ok(Number.isInteger(e.phase)&&typeof e.ready==='boolean');
-    if(e.ready)assert.ok(e.item||monsters[e.kind],e.id);
+    if(e.ready)assert.ok(e.item||monsters[e.kind]||e.silver||e.defense,e.id);
   }
   for(const tab of catalogTabs)assert.ok(catalog.some(e=>e.tab===tab.id),tab.id);
 });
@@ -38,6 +39,8 @@ test('tabs are in order and every id is its own',()=>{
 test('every ready entry can be spawned and removed, every other is refused',()=>{
   const {game,p,dev}=ground();
   for(const e of catalog) {
+    // Silver and what is built need a siege: see raiders.test.js.
+    if(e.silver||e.defense)continue;
     game.events=[];
     dev('spawn',{entry:e.id,x:800,y:500,count:2,tier:3,plus:5});
     const made=game.enemies.length+game.loot.length;
@@ -55,30 +58,33 @@ test('crowds spread over open ground the same way every time, up to the limit',(
   const place=()=>{
     const {game,dev}=ground(9);
     for(const [shape,x,y] of [['point',40,30],['line',1500,370],['circle',800,350],['ranks',900,60]])
-      dev('spawn',{entry:'fox',x,y,count:shape==='point'?500:100,shape});
+      dev('spawn',{entry:'fox',x,y,count:shape==='point'?150:100,shape});
     dev('spawn',{entry:'rogue',x:-500,y:9999,count:50,behavior:'hold',tough:3,health:.5});
     return game;
   };
   const a=place();
-  assert.equal(a.enemies.length,850);assert.ok(onOpen(a));
+  assert.equal(a.enemies.length,500);assert.ok(onOpen(a));
   assert.deepEqual(a.enemies,place().enemies);
-  const crowd=a.enemies.slice(0,500);
-  assert.equal(new Set(crowd.map(m=>Math.round(m.x/6)+','+Math.round(m.y/6))).size,500);
+  const crowd=a.enemies.slice(0,150);
+  assert.equal(new Set(crowd.map(m=>Math.round(m.x/6)+','+Math.round(m.y/6))).size,150);
   assert.ok(Math.max(...crowd.map(m=>Math.hypot(m.x-40,m.y-30)))<500);
   const last=a.enemies.at(-1);
   assert.deepEqual([last.max,last.hp,last.behavior],[510,255,'hold']);
   const {game,p,dev}=ground();
-  for(let i=0;i<3;i++)dev('spawn',{entry:'fox',x:800,y:350,count:500});
-  assert.equal(game.enemies.length,1500);
+  dev('spawn',{entry:'fox',x:800,y:350,count:500});
+  assert.equal(game.enemies.length,500);
+  const crowded=game.enemies;
+  assert.equal(new Set(crowded.map(m=>Math.round(m.x/6)+','+Math.round(m.y/6))).size,500);
+  assert.ok(Math.max(...crowded.map(m=>Math.hypot(m.x-800,m.y-350)))<500);
   game.events=[];dev('spawn',{entry:'fox',x:800,y:350});dev('spawn',{entry:'dummy',x:800,y:350});
-  assert.equal(game.enemies.length,1500);assert.equal(refused(game).length,2);
+  assert.equal(game.enemies.length,500);assert.equal(refused(game).length,2);
 });
 
 test('bad input is refused without a throw or a half spawn',()=>{
   const {game,p,dev}=ground();
   const fine={entry:'fox',x:600,y:200};
-  const wrong=[{},{entry:'nobody'},{entry:'bandit'},{x:NaN},{x:'600'},{y:undefined},{y:Infinity},{count:0},{count:-1},{count:501},
-    {count:1e9},{count:1.5},{count:'5'},{count:null},{shape:'star'},{behavior:'march'},{tough:0},{tough:NaN},{tough:'2'},{health:0},{health:2},
+  const wrong=[{},{entry:'nobody'},{entry:'shield-guard'},{x:NaN},{x:'600'},{y:undefined},{y:Infinity},{count:0},{count:-1},{count:501},
+    {count:1e9},{count:1.5},{count:'5'},{count:null},{shape:'star'},{behavior:'run'},{tough:0},{tough:NaN},{tough:'2'},{health:0},{health:2},
     {tier:6},{plus:-1},{entry:'dummy-pack',count:26}];
   for(const more of wrong) {
     game.events=[];
@@ -88,7 +94,7 @@ test('bad input is refused without a throw or a half spawn',()=>{
   }
   const level=p.level,school=p.school;
   for(const [what,more] of [['setlevel',{n:0}],['setlevel',{n:121}],['setlevel',{n:'20'}],['setpoints',{n:-1}],['setpoints',{}],
-    ['school',{i:11}],['school',{i:'1'}],['scene',{id:'march'}],['scene',{id:'no'}],['scene',{id:'duel',seed:NaN}],
+    ['school',{i:11}],['school',{i:'1'}],['scene',{id:'troops'}],['scene',{id:'no'}],['scene',{id:'duel',seed:NaN}],
     ['restore',{}],['restore',{data:'x'}],['toString',{}],['nothing',{}],[undefined,{}]]) {
     game.events=[];dev(what,more);
     assert.equal(refused(game).length,1,what+JSON.stringify(more));
@@ -143,7 +149,7 @@ test('the same scene, seed and commands give the same state',()=>{
   assert.equal(game.enemies.length,14);
   dev('scene',{id:'duel'});
   assert.deepEqual(game.enemies.map(m=>m.kind),['boss']);
-  assert.deepEqual(training.scenes.filter(s=>s.ready).map(s=>s.id),['skills','duel']);
+  assert.deepEqual(training.scenes.filter(s=>s.ready).map(s=>s.id),['skills','duel','march','crowd','pileup','gate','boss-1']);
   assert.equal(training.scenes.length,19);
 });
 
@@ -212,18 +218,19 @@ test('a saved scene comes back, and damaged data changes nothing',()=>{
 });
 
 test('the ground is walkable from the start to the entry, the yard and the pads',()=>{
-  for(const to of [{x:1580,y:220},{x:800,y:600},{x:1590,y:690},{x:104,y:222},{x:100,y:106},{x:10,y:10}]) {
+  for(const to of [{x:1580,y:220},{x:800,y:600},{x:1590,y:690},{x:104,y:270},{x:100,y:106},{x:10,y:10}]) {
     let at=map.start;
     assert.ok(map.open(to.x,to.y));
     const way=map.path(at,to);
     for(const next of way){assert.ok(map.visible(at,next));at=next}
     assert.ok(Math.hypot(at.x-to.x,at.y-to.y)<9,JSON.stringify(to));
   }
-  assert.ok(!map.peaceful(100,220)&&map.heals(100,220)&&!map.heals(800,220));
+  assert.ok(!map.peaceful(100,270)&&map.heals(100,270)&&!map.heals(800,220));
   assert.ok(map.free&&!map.quests&&!map.npcs.length&&!map.spawns.length);
-  // Only the upper verge has things in the way.
-  for(let y=60;y<=700;y+=4)for(let x=0;x<=1600;x+=4)assert.ok(map.open(x,y),x+','+y);
-  for(const p of map.props)assert.ok(!(p.x>=0&&p.x<=1600&&p.y>=0&&p.y<=700)||p.w&&p.y<60,p.type+p.x);
+  // Only the small Hall and the upper verge have things in the way.
+  const solid=(x,y)=>Math.abs(x-104)<52&&y>207&&y<237;
+  for(let y=60;y<=700;y+=4)for(let x=0;x<=1600;x+=4)assert.equal(map.open(x,y),!solid(x,y),x+','+y);
+  for(const p of map.props)assert.ok(!(p.x>=0&&p.x<=1600&&p.y>=0&&p.y<=700)||p.w&&(p.y<60||p.type==='hall'),p.type+p.x);
 });
 
 test('loading the training files leaves the ferry alone',()=>{

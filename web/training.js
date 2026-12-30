@@ -11,9 +11,10 @@
       const text=q.get(name),n=Number(text);
       return text!==null&&/^\d+$/.test(text)&&Number.isSafeInteger(n)&&n>=low&&n<=high?n:undefined;
     };
-    const scene=q.get('scene');
-    return {map:q.get('map')==='ferry'?'ferry':'training',scene:/^[\w-]{1,32}$/.test(scene??'')?scene:undefined,
-      school:int('school',0,10),level:int('level',1,120),seed:int('seed',0,Number.MAX_SAFE_INTEGER)};
+    const scene=q.get('scene'),map=q.get('map'),roads=int('roads',1,3);
+    return {map:map==='ferry'||map==='gates'?map:'training',scene:/^[\w-]{1,32}$/.test(scene??'')?scene:undefined,
+      school:int('school',0,10),level:int('level',1,120),seed:int('seed',0,Number.MAX_SAFE_INTEGER),
+      ...(roads&&{roads})};
   }
 
   // Damage, casts and kills. All times are seconds of game time, so a pause stops the clock.
@@ -64,7 +65,8 @@
   const keep=(list,name,data)=>[...list.filter(s=>s.name!==name),{name,data}];
 
   const effects={burn:['Thiêu đốt','Burn'],venom:['Độc','Poison'],mark:['Hóa Cốt','Mark'],
-    echo:['Hình nhân rơm','Straw effigy'],burst:['Sen nổ','Lotus burst']};
+    echo:['Hình nhân rơm','Straw effigy'],burst:['Sen nổ','Lotus burst'],
+    infantry:['Bộ Binh','Infantry'],archer:['Cung Binh','Archers'],tower:['Tiễn Tháp','Arrow tower'],'trieu-phong':['Triệu Phong','Trieu Phong']};
   // What the game's own screens say differently here.
   const words={
     place:['Sân Luyện','Training ground'],
@@ -78,13 +80,15 @@
     map:['Chạm để di chuyển.','Tap to travel.'],
     help:['Chạm đất để đi, chạm kẻ địch để đánh. Vòng đỏ báo đòn đánh sắp tới.','Tap to move or attack. Step outside red circles before enemies strike.'],
     store:['Sân Luyện không lưu nhân vật','The training hero is never saved'],
-    keys:['N · Bảng luyện','N · Training panel']
+    keys:['N · Bảng luyện　 V · Xây thủ','N · Training panel　 V · Build']
   };
   VK.trainingTools={KEY,address,meter,scenes,keep,words};
 
-  VK.trainingPanel=({game,hero,view,clock,send,say,icon,toast,refresh,address:from={}})=>{
+  VK.trainingPanel=({game,hero,view,clock,send,say,icon,toast,refresh,address:from={},words:own=words})=>{
     const escape=text=>String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
     const t=pair=>say(...pair),stats=meter();
+    // `battle`: a map with waves. `away`: any map but the training ground, whose scenes stay there.
+    const battle=game.siege?.waves>0,away=from.map==='gates';
     const narrow=()=>matchMedia('(max-width:610px)').matches;
     const SHOW={reach:['Tầm chiêu','Skill reach'],bodies:['Thân hình','Bodies'],targets:['Ai nhắm ai','Who targets whom'],numbers:['Máu bằng số','Health numbers']};
     const state={open:false,section:'spawn',tab:VK.catalogTabs[0].id,pick:null,name:'',seed:from.seed??1,
@@ -109,7 +113,11 @@
     const $=s=>root.querySelector(s),body=$('.tp-body');
 
     const entry=id=>VK.catalog.find(e=>e.id===id);
-    const behaviorOf=e=>e?.tab==='dummies'||e?.kind==='dummy'?'dummy':state.behavior??'fight';
+    // Until the tester chooses, a raider that marches by nature marches.
+    const behaviorOf=e=>e?.tab==='dummies'||e?.kind==='dummy'?'dummy':
+      state.behavior??(game.siege&&VK.monsters[e?.kind]?.behavior==='march'?'march':'fight');
+    // Who comes out of an entry: the raider picked in the list, else a bandit.
+    const raider=()=>{const e=entry(state.pick);return e?.kind&&e.kind!=='dummy'?e:entry('bandit')};
     const button=(act,arg,label,{on,off,title}={})=>'<button type="button" data-tp="'+act+'"'+(arg===undefined?'':' data-arg="'+escape(arg)+'"')+
       (on?' data-on="'+on+'" aria-pressed="false"':'')+(off?' disabled':'')+(title?' title="'+escape(title)+'"':'')+'>'+label+'</button>';
     const phase=n=>say('giai đoạn ','phase ')+n;
@@ -119,25 +127,33 @@
 
     function spawnSection() {
       const list=VK.catalog.filter(e=>e.tab===state.tab),items=state.tab==='items';
+      // What is built at a post has no shape, side or behavior to choose.
+      const built=list.some(e=>e.defense)||['squads','troops','generals','structures'].includes(state.tab);
+      const foes=!items&&!built;
       return '<div class="tp-tabs">'+VK.catalogTabs.map(c=>button('tab',c.id,t(c.name),{on:'tab:'+c.id})).join('')+'</div>'+
         '<div class="tp-list">'+list.map(e=>button('pick',e.id,(e.icon?icon(e.icon):'')+'<span>'+escape(t(e.name))+
-          (e.ready?'':'<small>'+phase(e.phase)+'</small>')+'</span>',e.ready?{on:'pick:'+e.id}:{off:true})).join('')+
+          (e.ready?e.defense?'<small>'+say('vào chốt gần nhất','to the nearest post')+'</small>':'':
+            '<small>'+(e.fixed?say('có sẵn trên bản đồ','on the map'):phase(e.phase))+'</small>')+'</span>',e.ready?{on:'pick:'+e.id}:{off:true})).join('')+
         (list.length?'':'<small>'+say('Chưa có gì','Nothing yet')+'</small>')+'</div>'+
         group(say('Số lượng','Count'),choice('count',[1,5,10,50,100,500],v=>v))+
-        group(say('Đội hình','Shape'),choice('shape',['point','line','circle','ranks'],
-          v=>t({point:['Một điểm','Point'],line:['Hàng ngang','Line'],circle:['Vòng tròn','Circle'],ranks:['Hàng quân','Ranks']}[v])))+
-        (items?group(say('Bậc đồ','Gear tier'),choice('tier',[1,2,3,4,5],v=>v))+group(say('Cường hóa','Plus'),choice('plus',[0,1,2,3,4,5],v=>'+'+v)):
-          group(say('Phe','Side'),button('none',undefined,say('Địch','Enemy'),{on:'always'})+later(say('Đồng minh','Ally'),4))+
+        (built?'<small>'+say('Dựng miễn phí ở chốt gần chỗ bấm nhất.','Built for free at the post nearest to your click.')+'</small>':
+          group(say('Đội hình','Shape'),choice('shape',['point','line','circle','ranks'],
+            v=>t({point:['Một điểm','Point'],line:['Hàng ngang','Line'],circle:['Vòng tròn','Circle'],ranks:['Hàng quân','Ranks']}[v]))))+
+        (items?group(say('Bậc đồ','Gear tier'),choice('tier',[1,2,3,4,5],v=>v))+group(say('Cường hóa','Plus'),choice('plus',[0,1,2,3,4,5],v=>'+'+v)):'')+
+        (!foes?'':
           // A dummy stays one whatever is asked, so its tab has nothing to choose.
-          (state.tab==='dummies'?'':group(say('Hành vi','Behavior'),choice('behavior',['fight','hold','dummy'],
-            v=>t({fight:['Giao chiến','Fight'],hold:['Giữ chỗ','Hold'],dummy:['Đứng yên','Dummy']}[v]))+later(say('Hành quân','March'),2)))+
+          (state.tab==='dummies'?'':group(say('Hành vi','Behavior'),choice('behavior',['fight','hold','dummy',...(game.siege?['march']:[])],
+            v=>t({fight:['Giao chiến','Fight'],hold:['Giữ chỗ','Hold'],dummy:['Đứng yên','Dummy'],march:['Hành quân','March']}[v]))))+
           group(say('Độ trâu','Toughness'),choice('tough',[1,10,50,1000],v=>'×'+v)+later(say('Sức theo ải','Stage strength'),5))+
-          group(say('Máu ban đầu','Starting health'),choice('health',[1,.5,.25,.1],v=>Math.round(v*100)+'%')));
+          group(say('Máu ban đầu','Starting health'),choice('health',[1,.5,.25,.1],v=>Math.round(v*100)+'%')))+
+        (battle&&foes&&state.tab!=='dummies'?group(say('Cho ra từ cửa: ','Send from an entry: ')+escape(t(raider().name))+' × '+state.count,
+          game.siege.roads.map((r,i)=>button('send',i,escape(t(r.name))+(r.open?'':' <small>'+say('đóng','closed')+'</small>'),{off:!r.open})).join('')):'');
     }
     function number(act,label,value,low,high) {
       return '<form data-form="'+act+'"><label>'+label+' <input type="number" name="n" min="'+low+'" max="'+high+'" step="1" value="'+value+'"></label>'+
         '<button>'+say('Đặt','Set')+'</button></form>';
     }
+    const nextWave=()=>Math.min(game.siege.waves,game.siege.wave+1);
     function controlSection() {
       return group(say('Thời gian','Time'),button('pause',undefined,say('Tạm dừng','Pause'),{on:'pause'})+button('step',undefined,say('Một bước','One step'))+
           [.25,.5,1,2,4].map(v=>button('speed',v,'×'+v,{on:'speed:'+v})).join(''))+
@@ -151,16 +167,24 @@
         group(say('Chiến trường','Field'),button('dev','freeze',say('Đóng băng địch','Freeze enemies'),{on:'freeze'})+
           button('dev','kill',say('Hạ tất cả','Kill all'))+button('dev','clear',say('Xóa tất cả','Remove all'))+
           button('dev','restart',say('Làm lại sân','Reset area')))+
+        (game.siege?.defense?group(say('Phòng thủ','Defenses'),button('silver',1000,say('+1000 Bạc','+1000 silver'))+
+          button('dev','rebuild',say('Phục hồi cổng, tháp','Restore gates and towers'))):'')+
+        (game.siege?group(say('Đại Đường','Clan Hall'),button('dev','mend',say('Dựng lại','Restore'))+
+          button('dev','stout',say('Không thể phá','Unbreakable'),{on:'stout'}))+
+          (battle?number('wave',say('Đợt kế tiếp','Next wave'),nextWave(),1,game.siege.waves):''):'')+
         group(say('Hiển thị','Show'),Object.entries(SHOW).map(([k,name])=>button('show',k,t(name),{on:'show:'+k})).join(''));
     }
     function sceneSection() {
       return '<form data-form="seed"><label>'+say('Hạt giống','Seed')+' <input type="number" name="seed" min="0" step="1" value="'+state.seed+'"></label></form>'+
-        group(say('Cảnh có sẵn','Ready scenes'),VK.training.scenes.map(s=>button('scene',s.id,escape(t(s.name))+(s.ready?'':' <small>'+phase(s.phase)+'</small>'),{off:!s.ready})).join(''))+
+        group(say('Cảnh có sẵn','Ready scenes'),VK.training.scenes.map(s=>button('scene',s.id,escape(t(s.name))+(s.ready?'':' <small>'+phase(s.phase)+'</small>'),{off:!s.ready||away})).join('')+
+          (away?'<small>'+say('Chỉ mở được ở Sân Luyện','Only on the training ground')+'</small>':''))+
         '<form data-form="save"><label>'+say('Tên cảnh','Scene name')+' <input type="text" name="name" maxlength="40" autocomplete="off" value="'+escape(state.name)+'"></label>'+
           '<button>'+say('Lưu','Save')+'</button></form>'+
         '<ul>'+saved.map((s,i)=>'<li><span>'+escape(s.name)+'</span>'+button('load',i,say('Mở','Load'))+
           button('drop',i,say('Xóa','Delete'))+'</li>').join('')+'</ul>'+
-        '<p class="tp-links"><a href="?map=ferry">'+say('Sang Bến Hoa Đăng','To Lantern Ferry')+'</a><a href="?">'+say('Vào lại Sân Luyện','Reload training ground')+'</a></p>';
+        '<p class="tp-links"><a href="?map=ferry">'+say('Sang Bến Hoa Đăng','To Lantern Ferry')+'</a>'+
+          '<a href="?">'+(away?say('Sang Sân Luyện','To the training ground'):say('Vào lại Sân Luyện','Reload training ground'))+'</a>'+
+          '<a href="?map=gates">'+(away?say('Vào lại Ba Cửa','Reload Three Roads'):say('Sang Ba Cửa','To Three Roads'))+'</a></p>';
     }
     function measureSection() {
       const line=(key,label)=>'<dt>'+label+'</dt><dd data-v="'+key+'"></dd>';
@@ -176,7 +200,7 @@
 
     // Built again only after a choice of the tester, never by the clock: live text is updated in place.
     function render() {
-      const toggle=$('.tp-toggle'),name=t(words.place);
+      const toggle=$('.tp-toggle'),name=t(own.place);
       toggle.innerHTML=say('Luyện','Train')+' <kbd>N</kbd>';
       toggle.setAttribute('aria-label',say('Bảng luyện (N)','Training panel (N)'));
       toggle.setAttribute('aria-expanded',state.open);
@@ -190,7 +214,8 @@
       $('.tp-placing').hidden=!picked;
       if(picked) {
         $('.tp-placing span').textContent=say('Đang đặt: ','Placing: ')+t(picked.name)+' × '+state.count+
-          say(' • bấm xuống đất, giữ Shift để đặt tiếp',' • click the ground, hold Shift to place more');
+          (picked.defense?say(' • bấm xuống đất để dựng ở chốt gần nhất',' • click to build at the nearest post'):
+            say(' • bấm xuống đất, giữ Shift để đặt tiếp',' • click the ground, hold Shift to place more'));
         $('.tp-placing button').textContent=say('Hủy (Esc)','Cancel (Esc)');
       }
       const scroll=body.scrollTop;
@@ -210,6 +235,7 @@
         case 'speed':return clock.speed===Number(a);
         case 'school':return hero.school===Number(a);
         case 'freeze':return !!game.frozen;
+        case 'stout':return !!game.siege?.hall.endless;
         case 'show':return !!view.debug[a];
         default:return !!hero[kind];
       }
@@ -220,7 +246,7 @@
     function sync() {
       for(const el of root.querySelectorAll('[data-on]'))el.setAttribute('aria-pressed',pressed(el.dataset.on));
       if(!state.open)return;
-      if(state.section==='control')for(const [form,value] of [['setlevel',hero.level],['setpoints',hero.points]]) {
+      if(state.section==='control')for(const [form,value] of [['setlevel',hero.level],['setpoints',hero.points],...(battle?[['wave',nextWave()]]:[])]) {
         const input=body.querySelector('[data-form='+form+'] input');
         if(input&&input!==document.activeElement&&!input.dataset.typed&&input.value!==String(value))input.value=value;
       }
@@ -282,6 +308,8 @@
           if(arg==='clear'){stats.forget();view.effects=[]}
           if(arg==='kill')stats.forget();
           break;
+        case 'silver':dev('silver',{n:Number(arg)});break;
+        case 'send':dev('send',{entry:raider().id,road:Number(arg),count:state.count,tough:state.tough});break;
         case 'scene':dev('scene',{id:arg,seed:state.seed});fresh();break;
         case 'load':if(saved[arg]){dev('restore',{data:saved[arg].data});fresh()}break;
         case 'drop':if(saved[arg]&&store(saved.filter((_,i)=>i!==Number(arg))))render();return;
@@ -295,7 +323,7 @@
         const name=input.value.trim().slice(0,40);
         if(!name)return toast(say('Hãy đặt tên cho cảnh','Give the scene a name'));
         if(store(keep(saved,name,VK.training.snapshot(game)))){state.name='';render();toast(say('Đã lưu cảnh','Scene saved'))}
-      } else if(kind==='setlevel'||kind==='setpoints') {
+      } else if(kind==='setlevel'||kind==='setpoints'||kind==='wave') {
         const n=Number(input.value);
         if(input.value!==''&&Number.isInteger(n)&&n>=Number(input.min)&&n<=Number(input.max))dev(kind,{n});
         delete input.dataset.typed;input.blur();refresh();sync();

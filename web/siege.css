@@ -1,0 +1,272 @@
+/* The screens of a siege, dev only: `battle` marks a map with waves, `widemap` one with a strip. */
+#battle{position:absolute;z-index:1;top:14px;left:calc(var(--gap) + 270px);right:calc(var(--gap) + 238px);max-width:700px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 12px;pointer-events:none}
+#battle button{pointer-events:auto}
+#battle .sg-main{flex:1 1 300px;min-width:0}
+#battle .sg-roads{flex:1 1 300px}
+.sg-line{display:flex;align-items:center;gap:9px;white-space:nowrap}
+.sg-line strong{font-size:16px;color:var(--gold)}
+.sg-line>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.sg-line button{padding:4px 9px;min-height:28px;border:1px solid #8d6a3f;border-radius:4px;background:linear-gradient(#513c29,#2a1a12);font-size:12px;font-weight:bold}
+.sg-line button.ready{background:linear-gradient(#8d3d25,#5a2014);border-color:#e0b066;color:#ffe6ac}
+.sg-line kbd{font:bold 10px/14px Arial;padding:0 4px;border:1px solid #9d794d;border-radius:2px}
+.sg-line button:disabled kbd{display:none}
+.sg-row{display:flex;align-items:center;gap:8px;margin-top:5px}
+.sg-row .sg-hall{flex:1;min-width:0}
+/* The way into the build menu. */
+.sg-build,#build-open button{display:flex;align-items:center;gap:5px;white-space:nowrap;min-height:30px;padding:3px 9px;font-size:12px;font-weight:bold}
+.sg-build{flex:none;border:1px solid #8d6a3f;border-radius:4px;background:linear-gradient(#513c29,#2a1a12)}
+.sg-build b,#build-open b{color:var(--gold);font-variant-numeric:tabular-nums}
+.sg-build img,#build-open img{width:16px;height:16px}
+.sg-build kbd,#build-open kbd{font:bold 10px/14px Arial;padding:0 4px;border:1px solid #9d794d;border-radius:2px}
+.sg-hall{position:relative;height:16px;border-radius:3px;overflow:hidden;background:#0d0a0b;box-shadow:0 0 0 1px #73543b}
+.sg-hall i{display:block;height:100%;background:linear-gradient(#3fa58d,#1c6457);transition:width .15s}
+.sg-hall.hurt i{background:linear-gradient(#d69931,#875319)}
+.sg-hall.dire i{background:linear-gradient(#db5242,#952921)}
+.sg-hall b{position:absolute;inset:0;text-align:center;font-size:11px;line-height:16px;color:#fff7e1;text-shadow:0 1px 2px #000;white-space:nowrap}
+.sg-roads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.sg-roads>span{min-width:0;padding:4px 6px;border:1px solid #6f8f7d;border-radius:4px;background:#14231ff0;text-align:center;line-height:1.3}
+.sg-roads b,.sg-roads small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sg-roads b{font-size:12px}
+.sg-roads small{font-size:11px;color:var(--jade)}
+/* The health of the outermost gate of a road. */
+.sg-gate{display:block;position:relative;height:13px;margin-top:2px;border-radius:2px;overflow:hidden;background:#0d0a0b;box-shadow:0 0 0 1px #73543b;font-style:normal}
+.sg-gate i{display:block;height:100%;background:linear-gradient(#2f8a75,#17544a)}
+.sg-gate.low i{background:linear-gradient(#db5242,#952921)}
+.sg-gate span{position:absolute;inset:0;font-size:10px;line-height:13px;color:#fff7e1;text-shadow:0 1px 2px #000;white-space:nowrap}
+.sg-roads .shut{border-color:#5b4a3b;background:#17110df0;opacity:.72}
+.sg-roads .shut small{color:#b7a48f}
+.sg-roads .busy{border-color:#c08a4a}
+.sg-roads .busy small{color:#ffc58a}
+.sg-roads .near{border-color:#ff7a5c;background:#4a1710f2;animation:near 1s infinite alternate}
+.sg-roads .near small{color:#ffd9c9;font-weight:bold}
+@keyframes near{to{border-color:#ffd08a;background:#6b2015f2}}
+@media(prefers-reduced-motion:reduce){.sg-roads .near{animation:none}}
+
+/* The live map as a strip of the whole field, and the way back to the Hall. */
+#strip{position:absolute;z-index:1;right:14px;bottom:14px;display:flex;align-items:stretch;gap:8px}
+#strip>div{padding:3px}
+#strip #radar{display:block;width:var(--strip,300px);height:auto;aspect-ratio:16/5;border:0;border-radius:3px;cursor:crosshair;touch-action:none}
+#strip>button{position:relative;width:58px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+#strip>button img{width:30px;height:30px}
+#strip>button small{font-size:11px;line-height:1.15;color:var(--cream)}
+
+#fallen{position:absolute;z-index:1;top:calc(var(--battle,80px) + 12px);left:50%;transform:translateX(-50%);padding:10px 22px;text-align:center;white-space:nowrap;pointer-events:none;border-color:#b8553f}
+#fallen strong{display:block;font-size:20px;color:#ffb59c}
+#fallen span{font-size:14px;font-variant-numeric:tabular-nums}
+
+/* What stood where the bar is now moves below it. */
+/* The build button on a map without the bar, under the training panel's own. */
+#build-open{position:absolute;z-index:1;right:8px;top:calc(46% + 46px)}
+#build-open button{min-height:36px}
+#game.battle #toasts{top:calc(var(--battle,100px) + 52px)}
+#game.battle #training .tp-placing{top:calc(var(--battle,100px) + 10px)}
+#game.battle #training .tp-drawer{top:max(90px,calc(var(--battle,80px) + 10px))}
+#game:has(#fallen:not([hidden])) #toasts{top:calc(var(--battle,80px) + 86px)}
+@media(min-width:611px){
+  /* Clear of the hero's box as well. */
+  #game.battle #training.open .tp-placing{top:max(142px,calc(var(--battle,100px) + 10px))}
+  #game:has(#training.open) :is(#fallen,#toasts){left:calc((100% - min(340px,44vw) - 10px)/2)}
+  #game:has(#training.open) #toasts{width:calc(100% - min(340px,44vw) - 30px)}
+}
+
+/* The battle's panel. */
+#body .sg-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+#body .sg-pick button{padding:8px 4px}
+#body .sg-pick b{font-size:20px;color:var(--gold)}
+#body .sg-pick button[aria-pressed=true]{background:linear-gradient(#38695a,#15504c);border-color:var(--jade)}
+#body .sg-roads{margin-top:12px}
+
+/* The build menu. */
+#body .bd-silver{position:sticky;top:-14px;z-index:1;display:flex;align-items:center;gap:8px;margin:-14px -20px 10px;padding:9px 20px;background:#1d120d;border-bottom:1px solid #93744480}
+#body .bd-silver img{width:20px}
+#body .bd-silver b{flex:1;font-size:17px;color:var(--gold);font-variant-numeric:tabular-nums}
+#body .bd-pick{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin-bottom:8px}
+#body .bd-pick button{min-height:44px;padding:5px 4px;line-height:1.3;overflow-wrap:anywhere}
+#body .bd-pick small{font-weight:normal;font-size:11px}
+#body .bd-pick button[aria-pressed=true]{background:linear-gradient(#38695a,#15504c);border-color:var(--jade)}
+#body .bd-here{padding:8px 10px;margin-bottom:8px;border:1px solid #6f8f7d;border-radius:5px;background:#14231fb0}
+#body .bd-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#body .bd-head h3{margin:0}
+#body .bd-head button{flex:none;min-height:34px}
+#body .bd-gate{display:flex;align-items:center;gap:10px;margin:7px 0}
+#body .bd-gate>span{flex:1;min-width:0}
+#body .bd-gate button{flex:none;min-height:44px}
+.bd-health{position:relative;display:block;height:16px;margin-top:3px;border-radius:3px;overflow:hidden;background:#0d0a0b;box-shadow:0 0 0 1px #73543b}
+.bd-health i{display:block;height:100%;background:linear-gradient(#3fa58d,#1c6457)}
+.bd-health.low i{background:linear-gradient(#db5242,#952921)}
+.bd-health b{position:absolute;inset:0;text-align:center;font-size:11px;line-height:16px;text-shadow:0 1px 2px #000}
+#body .bd-here dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;margin:0;font-size:13px}
+#body .bd-here dd{margin:0;color:var(--jade)}
+#body .bd-why{color:#ffab8f}
+.bd-bad{color:#ffab8f;font-weight:bold}
+#body .bd-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#body .bd-card{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #7d5b34;border-radius:5px;background:linear-gradient(100deg,#2b1811,#1a100c)}
+#body .bd-card>span{flex:1;min-width:0;overflow-wrap:anywhere}
+#body .bd-card b{color:var(--gold)}
+#body .bd-card.shut b{color:#c1a991}
+#body .bd-card button{flex:none;min-width:84px;min-height:46px}
+#body .bd-card button small,#body .bd-gate button small{color:inherit;font-weight:normal}
+@media(max-width:610px){
+  #body .bd-silver{top:-12px;margin:-12px -12px 10px;padding:8px 12px}
+  #body .bd-cards{grid-template-columns:minmax(0,1fr)}
+}
+/* A phone on its side: tighter, so that the cards start on the first screen. */
+@media(max-height:490px){
+  section:has(.bd) header{padding:4px 16px}
+  #body .bd-silver{margin-bottom:6px;padding-top:4px;padding-bottom:4px}
+  #body .bd-pick{margin-bottom:5px}
+  #body .bd-pick button{min-height:34px;padding:2px 4px;line-height:1.2}
+  #body .bd-here{padding:5px 10px;margin-bottom:6px}
+  #body .bd-head button{min-height:30px;padding:4px 10px}
+  #body .bd-gate{margin:3px 0}
+  #body .bd-gate button{min-height:38px;padding:2px 10px}
+  #body .bd-here dl{display:flex;flex-wrap:wrap;column-gap:6px}
+  #body .bd-here dd{margin-right:12px}
+  #body .bd-here dd small{display:inline}
+}
+
+/* Beside the action bar only where there is room; else above it. An open drawer pushes it aside. */
+@media(max-width:1199px){#strip{bottom:98px}}
+#game:has(#training.open) #strip{right:calc(min(340px,44vw) + 20px);bottom:98px}
+@media(max-width:934px),(max-height:589px){
+  #battle{left:calc(var(--gap)*2 + 235px);right:var(--gap);top:var(--gap)}
+  #strip{right:var(--gap);--strip:240px}
+}
+@media(max-width:860px),(max-height:560px){
+  #battle{left:calc(var(--gap)*2 + 210px)}
+  /* The buttons of the menu stand in a column in the corner. */
+  #strip{right:calc(var(--gap) + 64px);bottom:88px}
+  #game:has(#training.open) #strip{bottom:88px}
+  #strip>button{width:50px}
+}
+@media(max-height:490px){
+  #battle{left:calc(var(--gap) + 197px);padding:5px 9px;gap:4px 10px}
+  #battle .sg-main{flex-basis:250px}#battle .sg-roads{flex:1.5 1 250px;gap:4px}
+  #battle .sg-roads>span{padding:2px}#battle .sg-roads small{font-size:10px}
+  #game.battle #training .tp-drawer{top:8px}
+  #game:has(#training.open) #battle{right:calc(min(340px,44vw) + 20px)}
+  #game:has(#fallen:not([hidden])) #toasts{top:calc(var(--battle,60px) + 50px)}
+  .sg-line button{min-height:24px;padding:2px 8px}
+  .sg-row{margin-top:3px}.sg-build{min-height:26px;padding:2px 8px}
+  .sg-hall{height:14px}.sg-hall b{line-height:14px}
+  .sg-gate{height:11px}.sg-gate span{line-height:11px;font-size:9px}
+  #strip,#game:has(#training.open) #strip{bottom:66px;--strip:176px}
+  #strip>button img{width:22px;height:22px}
+  #game.battle #toasts{top:calc(var(--battle,60px) + 8px)}
+}
+@media(max-height:490px),(max-width:610px) {
+  #fallen{top:calc(var(--battle,80px) + 6px);display:flex;align-items:baseline;gap:10px;padding:5px 12px}
+  #fallen strong{font-size:15px}#fallen span{font-size:12px}
+}
+@media(max-height:490px) and (min-width:676px){#strip{right:var(--gap)}}
+@media(max-width:610px){
+  #battle{top:114px;left:8px;right:8px;padding:7px 9px}
+  #strip{right:var(--gap);bottom:calc(var(--slot) + 108px);--strip:min(56vw,240px)}
+  /* The sheet of the training panel comes from below. */
+  #game:has(#training.open) #strip{right:var(--gap);bottom:calc(58% + 8px)}
+  #build-open{top:228px}
+  /* The compass is gone, so its corner is free. */
+  #game.battle #training .tp-toggle{top:16px}
+  #game.battle #training .tp-drawer{top:auto}
+}
+
+/* A stage: pause, the boss bar, announcements. */
+.sg-pause{flex:none;display:flex;justify-content:center;align-items:center;gap:3px;min-width:36px;min-height:30px;border:1px solid #8d6a3f;border-radius:4px;background:linear-gradient(#513c29,#2a1a12)}
+.sg-pause i{width:4px;height:12px;border-radius:1px;background:var(--cream)}
+/* One line, so that a phone keeps its field: name, health, and the mark of the iron body. */
+.st-boss{flex:1 1 100%;display:flex;align-items:center;gap:8px;min-width:0}
+.st-boss strong{font-size:14px;white-space:nowrap;color:#ffb59c}
+.st-boss em{order:2;font:bold 11px Arial;white-space:nowrap;color:#e6f0fa}
+.st-boss span{position:relative;flex:1;min-width:60px;height:15px;border-radius:3px;overflow:hidden;background:#0d0a0b;box-shadow:0 0 0 1px #a2543f}
+.st-boss i{display:block;height:100%;background:linear-gradient(#d6483a,#801f1c)}
+.st-boss b{position:absolute;inset:0;text-align:center;font-size:11px;line-height:15px;white-space:nowrap;color:#fff7e1;text-shadow:0 1px 2px #000}
+.st-boss.iron span{box-shadow:0 0 0 2px #dbe7f2,0 0 9px #b9d2ea}
+.st-boss.iron i{background:linear-gradient(#a9b6c4,#546170)}
+/* A map without the battle bar. */
+.st-boss.lone{position:absolute;z-index:1;top:78px;left:50%;transform:translateX(-50%);width:min(380px,80vw);padding:6px 10px;pointer-events:none}
+/* Across the field, below the battle bar however tall it has grown. */
+#herald{position:absolute;z-index:2;top:max(30%,calc(var(--battle,80px) + 8px));left:0;right:0;padding:0 12px;text-align:center;pointer-events:none}
+#herald span{display:inline-block;padding:8px 30px;font:700 26px Georgia,"Times New Roman",serif;color:var(--gold);text-shadow:0 2px 4px #000;border-block:1px solid var(--gold);background:linear-gradient(90deg,transparent,#2a0f0bea 16%,#2a0f0bea 84%,transparent);animation:herald 3.2s ease-out both}
+@keyframes herald{0%{opacity:0;transform:scale(1.2)}10%,82%{opacity:1;transform:none}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){#herald span{animation:none}}
+/* The result panel says it all; notices would lie across its numbers. */
+#game:has(#overlay:not([hidden]) .st-result) #toasts{display:none}
+#game.battle:has(#herald:not([hidden])) #toasts{top:calc(max(30%,var(--battle,100px) + 8px) + 52px)}
+@media(max-width:610px){#herald span{font-size:19px;padding:6px 18px}.st-boss.lone{top:170px}}
+
+/* The start of a stage. */
+#body .st-schools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}
+#body .st-schools button{display:flex;align-items:center;gap:9px;padding:7px 9px;text-align:left}
+#body .st-schools img{width:44px;height:44px;border-radius:4px}
+#body .st-schools span{flex:1;min-width:0;overflow-wrap:anywhere}
+#body .st-schools b{display:block;color:var(--gold)}
+#body .st-schools small{font-weight:normal;line-height:1.3}
+#body .st-schools button[aria-pressed=true]{background:linear-gradient(#38695a,#15504c);border-color:var(--jade)}
+#body .st-sets{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:8px}
+#body .st-sets b{font-size:15px}
+#body .st-skills{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:0 0 6px;padding:0;list-style:none}
+.st-skills li{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:6px 2px 4px;text-align:center;border:1px solid #7d5b34;border-radius:5px;background:#1a100c}
+.st-skills li>span{position:relative}
+#body .st-skills img{width:42px}
+.st-skills kbd{position:absolute;top:-4px;left:-7px;min-width:16px;font:bold 11px/15px Arial;padding:0 3px;border:1px solid #9d794d;border-radius:2px;background:#0a101de8;color:#fff1c4}
+.st-skills b{font-size:11px;line-height:1.25;overflow-wrap:anywhere}
+.st-skills small{font-size:11px;color:var(--jade)}
+/* The skill on R is what tells the two sets apart. */
+.st-skills .st-ult{border:2px solid var(--gold);background:linear-gradient(#5c2c14,#26120b);box-shadow:0 0 10px #ffb35c66}
+.st-skills .st-ult b{color:var(--gold)}
+#body .st-best{margin:8px 0 0;color:var(--jade)}
+/* Start stays in reach on a short screen. */
+#body .st-go{position:sticky;bottom:-19px;margin:10px -20px -19px;padding:10px 20px 12px;background:#1a100cf5;border-top:1px solid #93744480}
+#body .st-go button{flex:1;min-height:44px}
+/* Pause and the end. */
+#body .st-menu{display:flex;flex-direction:column;gap:8px}
+#body .st-menu button{min-height:44px}
+#body .st-result{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 10px}
+.st-result div{padding:8px 10px;border-radius:5px;background:#06162180}
+.st-result dt{font-size:12px;color:#c2d5c9}
+.st-result dd{margin:0;font-size:22px;font-weight:bold;color:var(--gold);font-variant-numeric:tabular-nums}
+#body .st-new{font-weight:bold;color:var(--jade)}
+/* The battle hero's skills. */
+#body .st-spend{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#body .st-spend b{color:var(--gold)}
+#body .st-spend button{min-height:36px}
+#body .tech>button{flex:none;min-width:58px;min-height:44px}
+/* Weapon improvement, on top of the build menu. */
+#body .bd-edge{display:flex;align-items:center;gap:10px;padding:8px 10px;margin-bottom:8px;border:1px solid #b07a3c;border-radius:5px;background:linear-gradient(100deg,#2b1811,#1a100c)}
+#body .bd-edge>span{flex:1;min-width:0}
+#body .bd-edge b{color:var(--gold)}
+#body .bd-edge button{flex:none;min-width:92px;min-height:46px}
+#body .bd-edge button small{color:inherit;font-weight:normal}
+@media(max-width:610px){
+  #body .st-go{bottom:-12px;margin:10px -12px -12px;padding:8px 12px 10px}
+  #body .st-schools{grid-template-columns:minmax(0,1fr)}
+  #body .st-skills{gap:3px}
+  #body .st-skills img{width:36px}
+}
+@media(max-height:490px){
+  section:has(.st-start) header{padding:4px 16px}
+  #body .st-schools small{display:none}
+  #body .st-schools img{width:30px;height:30px}
+  #body .st-schools button{padding:3px 8px}
+  #body .st-schools{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:5px}
+  #body .st-start .sg-pick{margin-bottom:5px}
+  #body .st-start .sg-pick button{padding:3px 4px}
+  #body .st-start .sg-pick b{font-size:14px}
+  #body .st-start h3{margin:6px 0 3px}
+  #body .st-skills img{width:32px}
+  /* One line for each choice, so the roads are in sight without scrolling. */
+  #body .st-start .sg-pick button{display:flex;align-items:center;justify-content:center;gap:8px}
+  #body .st-sets small{display:none}
+  .st-skills li{padding:3px 2px 2px;gap:0}
+  /* The pause button takes its room from the Hall's bar: give the numbers back. */
+  .sg-pause{min-width:28px;min-height:26px}
+  .sg-row .sg-build kbd{display:none}
+  .sg-row .sg-hall b{font-size:10px}
+  #body .st-go button{min-height:36px}
+  #body .bd-edge{margin-bottom:6px;padding:4px 10px}
+  #body .bd-edge button{min-height:38px;padding:2px 10px}
+  .st-boss strong{font-size:12px}
+  .st-boss span{height:12px}.st-boss b{line-height:12px;font-size:10px}
+}
+/* The fifth skill slot widens the action bar, which the map strip must clear. */
+@media(min-width:935px) and (min-height:590px) and (max-width:1279px){#game.five #strip{bottom:98px}}
