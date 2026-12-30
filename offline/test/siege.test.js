@@ -236,8 +236,8 @@ test('raiders moved anywhere, stunned or pulled all arrive',()=>{
 test('a raider pushed off its track walks back to it and goes on',()=>{
   const {siege,game,advance}=battle({hero:null}),m=siege.send('bandit',1,{track:4,shift:0,gait:1});
   advance(200);
-  assert.ok(Math.abs(m.y-770)<1);const x=m.x;
-  m.y=620;advance(60);assert.ok(Math.abs(m.y-770)<5,'y '+m.y);assert.ok(m.x<x);
+  assert.ok(Math.abs(m.y-760)<1);const x=m.x;
+  m.y=680;advance(60);assert.ok(Math.abs(m.y-760)<5,'y '+m.y);assert.ok(m.x<x);
   m.x+=200;const back=m.x;advance(20);assert.ok(Math.abs(back-m.x-75)<2);
 });
 

@@ -86,7 +86,7 @@ test('raiders stop before a gate, in ranks on their own tracks, and strike it',(
   for(const m of game.enemies) {
     assert.equal(m.at_gate,gate.id);assert.equal(m.face,-1);
     assert.ok([12,21,30,39].some(d=>Math.abs(m.x-gate.x-d)<.01),'x '+m.x);
-    assert.ok(Math.abs(Math.abs(m.y-Y)-Math.abs((m.track-3.5)*40))<.01,'track');
+    assert.ok(Math.abs(Math.abs(m.y-Y)-Math.abs((m.track-3.5)*20))<.01,'track');
   }
   assert.equal(new Set(game.enemies.map(m=>Math.round(m.x))).size,4);
   const before=of('gate').length,hp=gate.hp;

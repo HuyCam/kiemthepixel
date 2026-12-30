@@ -41,12 +41,14 @@ An address opens a scene directly: `?scene=skills&school=5&level=90&seed=42`.
 
 #### Màn 1 · Sơn Trại: the first stage
 
+The battlefield measures **4,800 × 1,500 world units** (9,600 × 3,000 canvas pixels at the base scale). The minimap measures 1,200 × 375 pixels. Each of the three roads is **160 units wide** and carries eight enemy tracks spaced 20 units apart. The roads meet in the courtyard at the Clan Hall.
+
 [http://127.0.0.1:8081/?map=gates](http://127.0.0.1:8081/?map=gates) opens the first siege battle. Choose a hero (Thương Thiên Vương, Thương Thiên Nhẫn, Cái Bang, Nga Mi, Đoàn Thị, Ngũ Độc, Thiếu Lâm, Thúy Yên or Võ Đang, who has two sets of skills), then **Bắt đầu**. Bandits, runners and gate breakers march from the right and strike the Đại Đường (Clan Hall) on the left. Hold it through 10 waves to win; if its health runs out, you lose. Raiders gain 10% health and attack with every wave, and at most 500 enemies are on the field at once. The elite Phản Tướng comes in waves 5 and 9, the boss Thiết Giáp Bá Vương in wave 10. The art and all numbers are drafts.
 
 - The hero begins every battle at level 1 and can reach 20. Skills open by level on **Q**, **W**, **E**, **R** and **C**. Each level gives a point to spend in **Võ học** (**K**), or let **Tự cộng** spend them.
 - The next wave starts by itself 30 seconds after the last. **P** or the pause button stops the battle, and so does leaving the window. The best result is kept in the browser.
 - Choose 1, 2 or 3 roads at the start, or in the address: `?map=gates&roads=2&level=20&school=5`.
-- **V** opens the build menu and pauses the game. Pick a road and one of its three posts, then buy with Bạc: a wooden gate, arrow towers, infantry, archers or Triệu Phong. Hurt gates can be repaired there. The first row improves the hero's weapon, in five steps. Kills and finished waves pay Bạc.
+- **V** opens the build menu and pauses the game. Pick a road and one of its three posts, then buy with Bạc: a wooden gate, arrow towers, infantry, archers or Triệu Phong. Hurt gates can be repaired there. The first row improves the hero's weapon, in five steps. All raider kills and completed waves pay the shared defense fund. When your hero lands the killing blow, you also earn the same bounty in personal coins. A bandit pays 5, a runner 8, a gate breaker 30, Phản Tướng 100 and Thiết Giáp Bá Vương 300. Only the defense fund pays for building, repairs and weapon upgrades.
 - **Enter** calls the next wave. **M** opens the overview, with the state of each road.
 - Drag with the right button, use the wheel (with Shift for up and down) or drag with two fingers to look around. Click the small map to jump there, and the portrait to return to the hero.
 - A fallen hero stands up in the courtyard after 5 seconds. Level and gear are kept.

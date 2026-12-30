@@ -3,25 +3,25 @@
 (() => {
   const {makeMap,rng,clamp}=VK;
   const bounds={left:0,right:4800,top:0,bottom:1500};
-  const court={left:105,right:620,top:90,bottom:1410},half=160,end=4720;
+  const court={left:105,right:620,top:90,bottom:1410},half=80,end=4720;
   // The Hall's ground: raiders strike its edge, nobody walks through it.
   const hall={x:355,y:750,rx:116,ry:29,hp:5000};
   const across=y=>y<=500?Math.abs(y-250)<=half:y<1000?Math.abs(y-750)<=half:Math.abs(y-1250)<=half;
   const land=(x,y)=>x>=court.left&&(x<=court.right&&y>=court.top&&y<=court.bottom||x<=end&&across(y));
-  // Eight tracks, 40 apart. Each is a line of points from the entry to a place at the Hall's edge,
+  // Eight tracks, 20 apart. Each is a line of points from the entry to a place at the Hall's edge,
   // drawn so that tracks of one road never cross: the upper road ends at the Hall's west side, the
   // middle one at its east side and the lower one at its front, where nobody is hidden by the roof.
   // The places stay close enough to the edge for a blow of 32 to reach it.
-  const offset=k=>(k-3.5)*40;
+  const offset=k=>(k-3.5)*half/4;
   const east=4650;
   // Where the defender may build, from the Hall outward.
   const posts=[1000,1700,2400];
   const roads=[
-    {id:'upper',name:['Đường trên','Upper road'],y:250,entry:{x:east,y:250},posts,
+    {id:'upper',name:['Đường trên','Upper road'],y:250,entry:{x:east,y:250},posts,half,
       track(k){const o=offset(k),x=172+o*.3,y=750-o*.34;return [[east,250+o],[x,250+o],[x,y],[hall.x-hall.rx-14,y]]}},
-    {id:'middle',name:['Đường giữa','Middle road'],y:750,entry:{x:east,y:750},posts,
+    {id:'middle',name:['Đường giữa','Middle road'],y:750,entry:{x:east,y:750},posts,half,
       track(k){const o=offset(k);return [[east,750+o],[610,750+o],[hall.x+hall.rx+14,750+o*.34]]}},
-    {id:'lower',name:['Đường dưới','Lower road'],y:1250,entry:{x:east,y:1250},posts,
+    {id:'lower',name:['Đường dưới','Lower road'],y:1250,entry:{x:east,y:1250},posts,half,
       track(k){const o=offset(k),x=355-o*.7;return [[east,1250+o],[x,1250+o],[x,hall.y+hall.ry+16]]}}
   ];
   const zones={hall:['Đại Đường','Clan Hall'],court:['Sân Trước','Courtyard'],
@@ -141,7 +141,7 @@
         // Two pairs of wheel ruts, a dark groove with a pale lip, fading in the courtyard.
         if(x>560) {
           const d=y-cy-wind[x-x0];
-          for(const o of [-74,-48,46,72]) {
+          for(const o of [-37,-24,23,36]) {
             const k=Math.abs(d-o);
             if(k<3.5)tone-=k<2?15:8;
             else if(d-o>0&&k<5.5)tone+=6;
@@ -218,7 +218,7 @@
     // Where raiders come in: a chalk line and faded red marks, then a sill at the end of the ground.
     if(x0+w>4500&&x0<4800)for(const cy of [250,750,1250]) {
       for(let y=cy-half+10;y<cy+half-10;y+=2)if(pick(4606,y)<.72)box(4606,y,2,2,ink.chalk,.5);
-      for(let k=-2;k<=2;k++)for(let q=-10;q<=10;q++)box(4650+Math.abs(q)*2,cy+k*56+q,4,2,ink.red,.5);
+      for(let k=-2;k<=2;k++)for(let q=-10;q<=10;q++)box(4650+Math.abs(q)*2,cy+k*28+q,4,2,ink.red,.5);
       for(let y=cy-half;y<cy+half;y+=16){box(4720,y,7,16,ink.line);box(4721,y+1,5,14,pick(4720,y)<.5?ink.stone:ink.stone2);box(4721,y+1,1,14,ink.light)}
     }
 
@@ -298,7 +298,7 @@
     return g.canvas;
   }
 
-  VK.maps.gates=makeMap({id:'gates',bounds,start:{x:540,y:830},props,zones,zone,land,
+  VK.maps.gates=makeMap({id:'gates',bounds,start:{x:540,y:780},props,zones,zone,land,
     free:true,quests:false,wide:true,heals:nearHall,left,top,pieces:{...size,paint},atlas,
     siege:{hall,roads,waves:10}});
 })();

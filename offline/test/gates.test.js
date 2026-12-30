@@ -35,13 +35,13 @@ function painted(run) {
 }
 const piece=(c,r)=>painted(()=>gates.pieces.paint(c,r));
 
-test('three roads, 320 wide, lie inside the bounds and meet only in the courtyard',()=>{
+test('three roads, 160 wide, lie inside the bounds and meet only in the courtyard',()=>{
   assert.deepEqual(gates.bounds,{left:0,right:4800,top:0,bottom:1500});
   assert.deepEqual(gates.siege.roads.map(r=>[r.id,r.y,r.entry.x,r.entry.y]),[['upper',250,4650,250],['middle',750,4650,750],['lower',1250,4650,1250]]);
   assert.ok(gates.free&&gates.wide&&!gates.quests&&!gates.spawns.length&&!gates.npcs.length&&!gates.peaceful(355,800));
   for(const r of gates.siege.roads)for(let x=621;x<=4720;x+=7) {
-    for(const d of [-160,-80,0,80,160])assert.ok(gates.open(x,r.y+d),x+','+(r.y+d));
-    assert.ok(!gates.open(x,r.y-161)&&!gates.open(x,r.y+161),r.id+x);
+    for(const d of [-80,-40,0,40,80])assert.ok(gates.open(x,r.y+d),x+','+(r.y+d));
+    assert.ok(!gates.open(x,r.y-81)&&!gates.open(x,r.y+81),r.id+x);
   }
   for(let y=0;y<=1500;y+=5)assert.ok(!gates.open(4721,y)&&!gates.open(104,y));
   for(let y=91;y<1410;y+=5)for(const x of [106,150,210,500,560,619])assert.ok(gates.open(x,y),x+','+y);
@@ -75,7 +75,7 @@ for(const [name,map] of [['gates',gates],['training',training]])test('tracks of 
 });
 
 test('the hero can walk from the Hall to every entry and from road to road',()=>{
-  const spots=[gates.start,...gates.siege.roads.map(r=>r.entry),{x:355,y:830},{x:355,y:600},{x:2400,y:100},{x:2400,y:1400},{x:110,y:95}];
+  const spots=[gates.start,...gates.siege.roads.map(r=>r.entry),{x:355,y:830},{x:355,y:600},{x:2400,y:180},{x:2400,y:1320},{x:110,y:95}];
   for(const from of spots)for(const to of spots) {
     if(from===to)continue;
     const at=walk(gates,from,to);
@@ -148,9 +148,9 @@ test('the ground shows where one can walk, and so does the small picture',()=>{
     for(let j=0;j<20;j++)for(let i=0;i<20;i++)for(let k=0;k<3;k++)sum[k]+=data[((y+j)*width+x+i)*4+k]/400;
     return sum;
   };
-  // Around x 1000: the middle road at 640, the strip above it at 480.
+  // Around x 1000: the middle road at 700, the strip above it at 480.
   const c=3,x=1000-(gates.left+c*w),spot=y=>{const r=Math.floor((y-gates.top)/h);return mean(piece(c,r),w,x,y-gates.top-r*h)};
-  const road=spot(640),strip=spot(480);
+  const road=spot(700),strip=spot(480);
   assert.ok(road[0]>strip[0]+50&&strip[1]>strip[0],JSON.stringify([road,strip]));
   const small=painted(()=>gates.atlas()),at=(x,y)=>small[(Math.floor(y/4)*1200+Math.floor(x/4))*4];
   assert.equal(small.length,1200*375*4);

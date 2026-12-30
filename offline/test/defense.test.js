@@ -45,7 +45,7 @@ test('everything is paid in silver, and refusals say why',()=>{
   d.silver=1e6;
   assert.equal(why(d,'wood-gate',1,0),'A gate stands here already');
   assert.ok(build('arrow-tower'));assert.equal(why(d,'arrow-tower',1,0),'No room left at this post');
-  assert.deepEqual(d.at(1,0).towers.map(t=>[t.x,t.y,t.side]),[[X-40,Y-135,-1],[X-40,Y+135,1]]);
+  assert.deepEqual(d.at(1,0).towers.map(t=>[t.x,t.y,t.side]),[[X-40,Y-67.5,-1],[X-40,Y+67.5,1]]);
   for(let i=0;i<3;i++)assert.ok(build('squad-infantry'));
   assert.equal(why(d,'squad-infantry',1,0),'No room left at this post');
   assert.deepEqual(d.at(1,0).squads.map(s=>s.spot),[0,1,2,3]);
@@ -75,7 +75,7 @@ test('every place a man or a tower takes is open ground, behind the gate line',(
       for(const item of ['arrow-tower','arrow-tower','squad-infantry','squad-archers','squad-infantry','squad-archers','trieu-phong'])d.place(item,road,post);
       for(const o of [...d.allies,...d.structures]) {
         assert.ok(map.open(o.x,o.y),map.id+' '+o.x+','+o.y);
-        assert.ok(o.x<x&&Math.abs(o.y-r.y)<=160);
+        assert.ok(o.x<x&&Math.abs(o.y-r.y)<=(r.half??160));
       }
     }));
   }
@@ -109,7 +109,7 @@ test('a gate takes blows, warns once at 30% and falls once',()=>{
   assert.equal(d.gateBefore({road:1,x:2000}),far);assert.equal(d.gateBefore({road:1,x:X+12}),gate);
   assert.equal(d.gateBefore({road:1,x:X-1}),null);assert.equal(d.gateBefore({road:0,x:2000}),null);
   d.batter(gate,m,1000);
-  assert.deepEqual(events('gate')[0],{type:'gate',id:gate.id,road:1,post:0,x:X,y:Y+160,amount:1000,hp:1000,to:null});
+  assert.deepEqual(events('gate')[0],{type:'gate',id:gate.id,road:1,post:0,x:X,y:Y+80,amount:1000,hp:1000,to:null});
   assert.equal(events('gatelow').length,0);
   d.batter(gate,m,400);d.batter(gate,m,100);
   assert.deepEqual(events('gatelow'),[{type:'gatelow',road:1,post:0,hp:600,max:2000,near:3,to:null}]);
@@ -302,10 +302,10 @@ test('soldiers near the general strike harder',()=>{
   const {d,build,foe,advance}=field();
   build('squad-archers');build('trieu-phong');
   const s=d.squads[0],g=d.allies.at(-1);
-  g.sweep=100;
+  g.sweep=100;g.cd=100; // Isolate the archers from the general’s own attack.
   const m=foe(s.x+130,s.y);
   advance(1);assert.equal(lost(m),10*17);
-  g.post_x=g.x=s.x-200;
+  d.squads[1].x=g.post_x=g.x=s.x-200;
   advance(1.6);assert.equal(lost(m),10*17+10*15);
 });
 

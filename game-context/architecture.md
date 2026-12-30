@@ -138,7 +138,7 @@ The playable area is x −416 to 1120, y −352 to 352. y grows downwards. `zone
 
 Dev mode only so far. A map with a `siege` entry (`hall`, `roads`, `waves`) makes `Game` create `game.siege`, a `VK.Siege`. Without one, no rule of the siege runs, and the ferry plays exactly as before.
 
-- **Roads.** Each has an `entry` and eight tracks, `track(0…7)`: points from the entry to the edge of the Hall. The siege decides which are `open`: one road is the middle one, two are the upper and lower, three are all. `alive` and `near` count its raiders.
+- **Roads.** Each has an `entry` and eight tracks, `track(0…7)`: points from the entry to the edge of the Hall. `half` is half its width (80), and gates, towers and squads scale with it. The siege decides which are `open`: one road is the middle one, two are the upper and lower, three are all. `alive` and `near` count its raiders.
 - **Marching.** An enemy type with `behavior: 'march'` follows its track, turns on a hero who is close, returns to its road afterwards, and strikes the Hall when it arrives. The flag `crowd` means no name, and a health bar only when hurt.
 - **Phases.** `ready` → `fight` → `ready` … → `won` or `lost`. Who comes in each wave is `waveList` in `siege.js`, a draft.
 - **Crowd limit.** At most `CROWD` (500) foes stand on the field, all roads together. The rest of a wave waits and comes in as others fall.

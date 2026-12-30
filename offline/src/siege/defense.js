@@ -80,22 +80,22 @@
       return null;
     }
     place(item,road,post) {
-      const def=arsenal[item],{siege}=this,x=siege.roads[road].posts[post],y=siege.roads[road].y;
+      const def=arsenal[item],{siege}=this,x=siege.roads[road].posts[post],y=siege.roads[road].y,half=siege.roads[road].half??160,scale=half/160;
       if(def.cls==='gate'||def.cls==='tower') {
         this.structures=this.structures.filter(o=>!(def.cls==='gate'&&o.cls==='gate'&&o.road===road&&o.post===post));
         const side=this.at(road,post).towers[0]?.side===-1?1:-1,tower=def.cls==='tower';
-        const o={id:this.nextId++,cls:def.cls,item,road,post,x:tower?x-40:x,y:tower?y+side*135:y,half:tower?0:160,
+        const o={id:this.nextId++,cls:def.cls,item,road,post,x:tower?x-40:x,y:tower?y+side*135*scale:y,half:tower?0:half,
           hp:def.hp,max:def.hp,hit:0,cd:0,...(tower&&{side,body:def.body})};
         this.structures.push(o);
         return o;
       }
       const taken=this.at(road,post).squads.map(s=>s.spot),spot=def.cls==='general'?0:[0,1,2,3].find(n=>!taken.includes(n));
       // `x` and `y` of a squad are its station, the middle of the places its men hold.
-      const station=def.cls==='general'?{x:x-34,y}:{x:x-38-(def.arrow?40:0)-Math.floor(spot/2)*20,y:y+(spot%2?75:-75)};
+      const station=def.cls==='general'?{x:x-34,y}:{x:x-38-(def.arrow?40:0)-Math.floor(spot/2)*20,y:y+(spot%2?75:-75)*scale};
       const squad={id:this.nextId++,cls:def.cls,item,road,post,spot,left:def.men,men:def.men,...station,cd:0};
       this.squads.push(squad);
       for(let n=0;n<def.men;n++) {
-        const at=def.cls==='general'?station:{x:station.x+8-Math.floor(n/5)*16,y:station.y+(n%5-2)*26};
+        const at=def.cls==='general'?station:{x:station.x+8-Math.floor(n/5)*16,y:station.y+(n%5-2)*26*scale};
         this.allies.push({id:this.nextId++,squad:squad.id,unit:def.unit,cls:def.cls,road,post,x:at.x,y:at.y,post_x:at.x,post_y:at.y,
           hp:def.hp,max:def.hp,face:1,moving:false,attack:0,hit:0,cd:0,down:0,...(def.cls==='general'&&{sweep:0})});
       }
@@ -223,11 +223,13 @@
       }
     }
     // A raider fell, whoever did it.
-    slain(m) {
+    slain(m,killer) {
       this.siege.fell(m);
       const n=monsters[m.kind].silver;
       if(!n)return;
       this.silver+=n;
+      // Only the hero who landed the killing blow earns personal coins.
+      if(killer?.kit)killer.coins+=n;
       this.game.event('silver',{n,x:m.x,y:m.y});
     }
     // Wave `n` is over.

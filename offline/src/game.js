@@ -493,7 +493,7 @@
     kill(m,killer) {
       const def=typeOf(m);
       // An echo can strike down again one who has just fallen; a raider is paid for once.
-      if(this.siege&&!m.slain){m.slain=true;this.siege.defense?.slain(m);VK.battle?.earn(this,m)}
+      if(this.siege&&!m.slain){m.slain=true;this.siege.defense?.slain(m,killer);VK.battle?.earn(this,m)}
       m.hp=0;m.respawn=def.respawn??12;m.charge=0;
       // A kill from hiding keeps the hero hidden a little longer.
       const hide=killer?.veil>0&&sects[10].skills[2];
@@ -894,7 +894,7 @@
           d.waves.push({n,x:p.x,y:p.y,c:Math.cos(d.angle),s:Math.sin(d.angle),hit:new Set(struck.map(m=>m.id)),
             start:skill.delay+skill.every*n+qi.delay,from:qi.rim(n,0)});
         }
-        this.event('slash',{id:p.id,x:p.x,y:p.y,i:d.i,n:d.landed,wave:!!wave,marks:struck.map(m=>({id:m.id,x:m.x,y:m.y,boss:!!typeOf(m).large}))});
+        this.event('slash',{id:p.id,x:p.x,y:p.y,i:d.i,n:d.landed,...(wave&&{wave:true}),marks:struck.map(m=>({id:m.id,x:m.x,y:m.y,boss:!!typeOf(m).large}))});
         d.landed++;
         for(const m of struck)this.strike(p,m,d.power,d.i);
         if(d.waves)this.qiStep(p,d,skill);

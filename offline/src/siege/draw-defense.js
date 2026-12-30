@@ -550,7 +550,7 @@
     else if(e.type==='general-up')show(view,'risen',at);
     else if(e.type==='built')show(view,'built',at,{gate:e.item==='wood-gate'});
     else if(e.type==='repaired')show(view,'repaired',at,{gate:true});
-    else show(view,'fall',at,{tower:e.type==='towerfall'});
+    else show(view,'fall',at,{tower:e.type==='towerfall',wide:2*(view.siege?.roads[e.road]?.half??160)});
     return true;
   }
   function ring(g,x,y,rx,ry,c,w,from=0,to=tau) {
@@ -605,11 +605,11 @@
       g.save();g.globalAlpha=1-f*f;
       // Dust first, then splinters thrown high.
       for(let i=0;i<9;i++) {
-        const v=(rand(i,41)-.5)*(e.tower?60:300),u=(rand(i,19)-.5)*40;
+        const v=(rand(i,41)-.5)*(e.tower?60:e.wide-20),u=(rand(i,19)-.5)*40;
         glow(x+u,y+v-6-f*10,12+f*18,'#d8c29af0');
       }
       for(let i=0;i<22;i++) {
-        const v=(rand(i,23)-.5)*(e.tower?50:290),a=(rand(i,61)-.5)*120,up=30+rand(i,11)*(e.tower?90:46);
+        const v=(rand(i,23)-.5)*(e.tower?50:e.wide-30),a=(rand(i,61)-.5)*120,up=30+rand(i,11)*(e.tower?90:46);
         const h=y+v-4-up*4*f*(1-f)-(e.tower?(1-f)*rand(i,13)*80:0);
         const sw=i%3?9:4,sh=i%3?4:10;
         box(x+a*f-1,h-1,sw+2,sh+2,ink);box(x+a*f,h,sw,sh,[wood[0],wood[1],wood[3]][i%3]);

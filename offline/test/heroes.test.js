@@ -578,6 +578,7 @@ test('the adventure keeps its flame spear: drain at 3, the lotus at 12, a chosen
 test('Nhân Kiếm ground waves travel, widen and share one hit per swing with the close crescent',()=>{
   const {p,game,grow,foe,advance,of}=ground({school:5,set:'one'});
   grow(20);
+  p.y=820;
   const near=foe(105),middle=foe(210),edge=foe(360),wide=foe(210,-120),behind=foe(-180),far=foe(380);
   const count=m=>of('slash').filter(e=>e.marks.some(f=>f.id===m.id)).length;
   p.focus=edge.id;
@@ -599,7 +600,8 @@ test('Nhân Kiếm ground waves travel, widen and share one hit per swing with t
 test('a released Qi wave keeps its origin and diagonal aim when the hero moves',()=>{
   const {p,game,grow,foe,advance,of}=ground({school:5,set:'one'});
   grow(20);
-  const target=foe(170,-170),other=foe(200);
+  p.y=825;
+  const target=foe(150,-150),other=foe(200);
   p.focus=target.id;
   game.command(p,{type:'skill',i:3});
   assert.equal(of('cast')[0].angle,-Math.PI/4);
@@ -608,4 +610,15 @@ test('a released Qi wave keeps its origin and diagonal aim when the hero moves',
   advance(8);
   assert.ok(target.hp<1e6);
   assert.equal(other.hp,1e6);
+});
+
+test('a distant hero kill pays both purses once, while a tower pays only the defense fund',()=>{
+  const {game,p,foe}=ground({school:5,set:'one'});
+  const {defense}=game.siege,coins=p.coins,silver=defense.silver;
+  const m=foe(250,0,1,'runner');
+  game.hurt(p,m,100);
+  game.kill(m,p);
+  assert.deepEqual([p.coins,defense.silver],[coins+8,silver+8]);
+  game.siege.smite(foe(30,0,1),100,'tower');
+  assert.deepEqual([p.coins,defense.silver],[coins+8,silver+13]);
 });
