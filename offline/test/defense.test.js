@@ -45,7 +45,7 @@ test('everything is paid in silver, and refusals say why',()=>{
   d.silver=1e6;
   assert.equal(why(d,'wood-gate',1,0),'A gate stands here already');
   assert.ok(build('arrow-tower'));assert.equal(why(d,'arrow-tower',1,0),'No room left at this post');
-  assert.deepEqual(d.at(1,0).towers.map(t=>[t.x,t.y,t.side]),[[X-40,Y-67.5,-1],[X-40,Y+67.5,1]]);
+  assert.deepEqual(d.at(1,0).towers.map(t=>[t.x,t.y,t.side]),[[X-40,Y-80,-1],[X-40,Y+80,1]]);
   for(let i=0;i<3;i++)assert.ok(build('squad-infantry'));
   assert.equal(why(d,'squad-infantry',1,0),'No room left at this post');
   assert.deepEqual(d.at(1,0).squads.map(s=>s.spot),[0,1,2,3]);

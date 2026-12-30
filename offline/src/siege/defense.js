@@ -84,7 +84,8 @@
       if(def.cls==='gate'||def.cls==='tower') {
         this.structures=this.structures.filter(o=>!(def.cls==='gate'&&o.cls==='gate'&&o.road===road&&o.post===post));
         const side=this.at(road,post).towers[0]?.side===-1?1:-1,tower=def.cls==='tower';
-        const o={id:this.nextId++,cls:def.cls,item,road,post,x:tower?x-40:x,y:tower?y+side*135*scale:y,half:tower?0:half,
+        // Towers stand at the edges of the road and leave its middle to the soldiers.
+        const o={id:this.nextId++,cls:def.cls,item,road,post,x:tower?x-40:x,y:tower?y+side*half:y,half:tower?0:half,
           hp:def.hp,max:def.hp,hit:0,cd:0,...(tower&&{side,body:def.body})};
         this.structures.push(o);
         return o;

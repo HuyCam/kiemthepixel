@@ -173,6 +173,19 @@ test('a tower stands with its archer and shows health only when hurt',async()=>{
   assert.notEqual(of(frame(),'archer')[0].a[1],idle,'the string is let go');
 });
 
+test('a tower at the lower edge turns faint while a soldier stands behind it',async()=>{
+  const {defense,frame,world}=await make(),g=world.getContext();
+  defense.place('arrow-tower',1,0);
+  const low=defense.place('arrow-tower',1,0),seen=[],plain=g.drawImage;
+  g.drawImage=(...a)=>{if(a[0].height===130)seen.push(g.globalAlpha??1);plain(...a)};
+  g.globalAlpha=1;frame();assert.ok(seen.length===4&&seen.every(a=>a===1),'alone, both are solid');
+  defense.place('squad-infantry',1,0);
+  defense.allies.length=1;Object.assign(defense.allies[0],{x:low.x,y:low.y-40});
+  seen.length=0;frame();
+  assert.deepEqual([...seen].sort(),[.4,.4,1,1]);
+  assert.equal(g.globalAlpha,1);
+});
+
 test('arrows fly over everyone, on the screen only, in one path',async()=>{
   const {defense,frame}=await make();
   assert.equal(frame().strokes.length,0);

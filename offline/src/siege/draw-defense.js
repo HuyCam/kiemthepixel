@@ -355,12 +355,16 @@
       p.s=stakes[stage===2?'torn':'house']();p.u=o;
     }
   }
+  // A tower is as tall as most of the road is wide: it turns faint while one of ours stands behind it.
+  const hides=(o,u)=>!!u&&u.hp>0&&Math.abs(u.x-o.x)<36&&u.y<o.y-4&&u.y>o.y-122;
   const paintTower=(s,p)=>{
     const {g,t}=s,o=p.u,x=p.x+(o.hit>.08?(Math.floor(t*30)&1?1:-1):0),y=p.z;
     stamp(g,shadow('under-tower',34,9),x,y-4);
+    if(hides(o,s.hero)||s.view.siege.defense.allies.some(u=>hides(o,u)))g.globalAlpha=.4;
     stamp(g,towerPart(false),x,y);
     g.drawImage(troops('archer'),(s.loosed.has(o.id)?9:1)*CW,0,CW,CH,x-PX/2,y-54-PY/2,CW/2,CH/2);
     stamp(g,towerPart(true),x,y);
+    g.globalAlpha=1;
     pennant(g,t+o.id,x,y-134,14);
     if(o.hp<o.max)bar(g,x,y-142,40,o.hp/o.max,3);
   };
