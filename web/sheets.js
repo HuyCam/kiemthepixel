@@ -32,4 +32,7 @@ import frost from '../offline/assets/frost.png';
 import frostfx from '../offline/assets/frostfx.png';
 VK.sheets={cast,places,garden,moves,extras,general,ember,palm,sage,dragon,fire,aura,demon,skyspear,heaven,army,guard,kingfx,flamefx,palmfx,swordfx,avatar,monk,monkfx,duke,dukefx,lotus,lotusfx,venom,venomfx,frost,frostfx};
 // Only the battle of a stage casts Kiếm Khí Tung Hoành, and that is dev only: a build holds none of it.
-if(import.meta.env.MODE==='dev')VK.sheets.stormfx=(await import('../offline/assets/stormfx.png')).default;
+if(import.meta.env.MODE==='dev') {
+  VK.sheets.stormfx=(await import('../offline/assets/stormfx.png')).default;
+  VK.sheets.qiwave=(await import('../offline/assets/qiwave.png')).default;
+}

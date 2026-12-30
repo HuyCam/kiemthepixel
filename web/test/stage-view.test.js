@@ -27,7 +27,7 @@ function canvas(width=0,height=0) {
 globalThis.document={createElement:()=>canvas()};
 for(const file of ['world','game','paint','terrain','scenery','atlas','aura','flame','king','dragon','sword',
   'sects/registry','sects/monk','sects/duke','sects/lotus','sects/venom','sects/frost','icons','view',
-  'siege/units','siege/defense','siege/draw','siege/draw-defense','siege/draw-stage','siege/storm'])
+  'siege/units','siege/heroes','siege/defense','siege/draw','siege/draw-defense','siege/draw-stage','siege/storm'])
   require('../../offline/src/'+file+'.js');
 const {VK}=globalThis,stage=VK.stageArt,storm=VK.storm;
 // The rules of these two are another file's work; only what the pictures read is needed here.
@@ -252,4 +252,28 @@ test('skill 39 has an icon of its own, cut from the sheet of its effect',async()
   const cut=drawn.slice(from).find(o=>o.key==='drawImage');
   assert.deepEqual(cut.a.slice(1),[384,283,64,64,0,0,64,64]);
   assert.equal(VK.skillIcon({school:5},VK.sworn),'w0');
+});
+
+test('the battle crescent releases the ground sheet from the slash position only',async()=>{
+  const {view,p,frame}=await make();
+  view.event({type:'cast',id:p.id,i:24,school:5,x:p.x,y:p.y,angle:Math.PI/4});
+  const [e]=view.effects;
+  const wave=age=>{
+    const from=drawn.length;
+    frame(e.start+age);
+    return drawn.slice(from).filter(o=>o.key==='drawImage'&&o.a[0].id==='qiwave');
+  };
+  assert.equal(wave(.7).length,0);
+  view.event({type:'slash',id:p.id,i:24,n:0,x:p.x,y:p.y,wave:true,marks:[]});
+  p.x+=60;
+  assert.equal(wave(.77).length,0);
+  const [shot]=wave(.99);
+  assert.deepEqual(shot.a.slice(1,5),[640,192,320,192]);
+  assert.equal(e.waves[0].x,p.x-60);
+  assert.equal(wave(1.4).length,0);
+  p.kit={school:5,set:'one'};
+  p.dragons=[{i:24,age:.99}];
+  assert.deepEqual(wave(5)[0].a.slice(1,5),shot.a.slice(1,5),'paused on the same frame');
+  const png=fs.readFileSync(path.join(__dirname,'../../offline/assets/qiwave.png'));
+  assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1280,768]);
 });

@@ -290,6 +290,7 @@
       // Who a slash of the giant spirit struck: its picture is already on the way.
       if(e.type==='slash') {
         const o=this.effects.findLast(o=>o.type==='cast'&&o.id===e.id&&o.i===e.i);
+        if(o&&e.wave)(o.waves??=[])[e.n]={x:e.x,y:e.y};
         if(o)(o.marks??=[]).push({n:e.n,at:performance.now()/1000,foes:e.marks});
         return;
       }
@@ -477,6 +478,14 @@
       const g=this.g,W=g.canvas.width/2,H=g.canvas.height/2;
       const {box,glow,oval,line}=pen(g);
       const place=this.place,npcs=place.npcs??[];
+      // Keep the spirit and its outgoing waves on battle time, including pauses and single steps.
+      if(p.kit&&p.school===5) {
+        const cast=p.dragons.find(d=>d.i===VK.sworn+5);
+        if(cast) {
+          const spirit=this.effects.findLast(e=>e.sage&&e.id===p.id&&e.i===cast.i);
+          if(spirit)spirit.start=t-cast.age;
+        }
+      }
       const elapsed=Math.min(.1,Math.max(0,t-this.last));this.last=t;
       const track=(key,u)=>{
         let last=this.pos.get(key);

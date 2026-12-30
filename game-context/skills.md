@@ -137,6 +137,8 @@ Only the basic attack starts on a key. The other three keys are empty (`null`).
 | 4 | 23 | Vạn Kiếm Quy Tông | Active | `dragonStep`, `area` | `ground`, `pieces` |
 | 5 | 24 | Nhân Kiếm Hợp Nhất | Active | `dragonStep`, `sweep`; sends `slash` | `spirit`, `crescent`, `thunder`, `mirrored` |
 
+In the Nhân Kiếm battle set, each slash also releases a ground wave from its own position after 0.09 seconds. The cast angle stays fixed. `battle.qi` in `siege/heroes.js` supplies the moving rim to `qiStep` and `sword.pieces`. The three waves reach about 327, 341 and 371 units. A foe struck by the original 120-unit sweep cannot take another hit from that same wave. Adventure keeps the original sweep alone.
+
 Nhân Kiếm Hợp Nhất was added last, so its place in the list differs from its level. Panels sort by level, but ids do not. `mirrored` gives the hero his own strike pose for each slash. The spirit follows the hero, and `view.js` moves the lightning with the foes.
 
 ## The five later sects: `sects`

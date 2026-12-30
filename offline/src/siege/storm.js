@@ -10,6 +10,7 @@
   const parts={ring:[0,0,128,122,8],great:[0,122,161,45,6],spark:[0,167,96,96,7],qi:[0,263,81,20,8],
     hit:[0,283,48,48,6],bolt:[288,283,55,33,1],arc:[343,283,33,19,1]};
   // The cell after them is the icon of the skill.
+  art.sheet('qiwave',{qiwave:[0,0,1280,768]});
   art.sheet('stormfx',{stormfx:[0,0,1024,347]});
 
   // Seconds after the cast at which each blade crosses the foe, and how long the whole of it lasts.

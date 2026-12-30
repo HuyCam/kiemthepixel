@@ -191,6 +191,17 @@
     } else if(k===5) {
       // The crescents pass behind the foes they cut, so nobody is hidden.
       for(let n=0;n<skill.hits;n++)put(e.y-60,()=>crescent(g,e,n,age-at(skill,n)));
+      // The wave leaves the ground crescent at the slash position, even if the hero moves.
+      e.waves?.forEach(({x,y},n)=>{
+        const qi=VK.battle.qi,time=age-at(skill,n)-qi.delay;
+        if(time<0||time>=qi.duration[n])return;
+        const {frame}=qi.rim(n,time),size=qi.scale[n];
+        put(y-60,()=>{
+          g.translate(x,y-10);g.rotate(e.angle);g.scale(size,size*turn(n));
+          g.globalAlpha=clamp((1-time/qi.duration[n])*4);
+          art.stamp(g,'qiwave',frame%4*320,Math.floor(frame/4)*192,320,192,12,96,0,0);
+        });
+      });
       put(e.y-1,()=>spirit(g,age,e));
     } else if(k===0) {
       for(let n=0;n<skill.hits;n++) {

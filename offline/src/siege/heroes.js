@@ -182,5 +182,30 @@
     change(p,()=>spend(p));
   }
 
-  VK.battle={opens,TOP,RANKS,steps,kits,need,next,placeOf,openLevel,rankOf,given,binds,begin,renew,earn,command,setLevel,master,setPoints};
+  // PixelLab's ground wave: the circle moves 162 pixels while its radius grows 76 -> 130.
+  // Frame 15 is empty. Use the last visible rim for both targeting and the end of travel.
+  const qi={
+    delay:.09,flat:.64,scale:[1.57,1.64,1.78],duration:[.5,.5,.66],
+    rim(n,time) {
+      const scale=this.scale[n]*.75,q=Math.min(14/15,Math.max(0,time/this.duration[n]));
+      return {center:162*q*scale,radius:(76+54*q)*scale,frame:Math.round(q*15)};
+    },
+    // In the wave's local coordinates the leading edge at each lateral offset
+    // advances monotonically. Sweep the interval between ticks, including the
+    // tapered tips (83 degrees) as they widen into a new row.
+    crosses(w,m,body) {
+      const dx=m.x-w.x,dy=m.y-w.y,x=dx*w.c+dy*w.s;
+      if(x<0||x>w.to.center+w.to.radius+body)return false;
+      const y=Math.max(0,Math.abs(dy*w.c-dx*w.s)-body)/this.flat;
+      const minRadius=y/Math.sin(83*Math.PI/180);
+      if(minRadius>w.to.radius)return false;
+      const edge=r=>Math.sqrt(Math.max(0,r*r-y*y));
+      const first=Math.max(w.from.radius,minRadius);
+      const back=w.from.center+3*(first-w.from.radius)+edge(first);
+      return x+body>=back-10&&x-body<=w.to.center+edge(w.to.radius);
+    }
+  };
+  const last=qi.rim(2,qi.duration[2]);
+  qi.reach=last.center+last.radius;
+  VK.battle={qi,opens,TOP,RANKS,steps,kits,need,next,placeOf,openLevel,rankOf,given,binds,begin,renew,earn,command,setLevel,master,setPoints};
 })();

@@ -378,7 +378,12 @@
   const front=(p,m,angle)=>Math.cos(Math.atan2(m.y-p.y,m.x-p.x)-angle);
   // A passive may widen the reach and area of the active skills of a sect.
   const spanOf=(p,skill)=>skill.power?1+gives(p,'span'):1;
-  const reach=(p,i)=>i===0?schools[p.school].range:skillOf(p,i).reach*spanOf(p,skillOf(p,i));
+  const reach=(p,i)=>{
+    if(i===0)return schools[p.school].range;
+    if(p.kit&&i===sworn+5)return VK.battle.qi.reach;
+    const skill=skillOf(p,i);
+    return skill.reach*spanOf(p,skill);
+  };
   const dt=.05;
   class Game {
     constructor(seed=Date.now(),map=VK.maps.ferry,options={}) {
@@ -634,7 +639,8 @@
     palm(p,i,skill,rank) {
       const power=skill.power*(1+(rank-1)*.05);
       p.cd[i]=skill.cd;p.mp-=skill.mp;p.attack=.32;p.pending=null;
-      const foes=this.enemies.filter(m=>!this.map.peaceful(p.x,p.y)&&m.hp>0&&gap(p,m)<=skill.reach&&this.map.visible(p,m)).sort((a,b)=>dist(a,p)-dist(b,p));
+      const range=p.kit&&skill.sweep?reach(p,i):skill.reach;
+      const foes=this.enemies.filter(m=>!this.map.peaceful(p.x,p.y)&&m.hp>0&&gap(p,m)<=range&&this.map.visible(p,m)).sort((a,b)=>dist(a,p)-dist(b,p));
       const target=foes.find(m=>m.id===p.focus)||foes[0];
       const angle=target?Math.atan2(target.y-p.y,target.x-p.x):p.face===1?0:Math.PI;
       if(target)p.face=Math.cos(angle)>=0?1:-1;
@@ -853,6 +859,21 @@
         if(m.hp>0&&!typeOf(m).immune&&!(m.dazed>0)){m.frozen=skill.freeze;m.dazed=8;m.charge=0}
       }
     }
+    // A slash and its travelling wave share the same set of victims.
+    qiStep(p,d,skill) {
+      const qi=VK.battle.qi;
+      d.waves=d.waves.filter(w=>{
+        const t=d.age-w.start;
+        if(t<0)return true;
+        w.to=qi.rim(w.n,t);
+        const struck=this.enemies.filter(m=>m.hp>0&&!w.hit.has(m.id)&&qi.crosses(w,m,bodyOf(m))&&this.map.visible(w,m));
+        for(const m of struck){w.hit.add(m.id);this.strike(p,m,d.power,d.i)}
+        if(struck.length)this.event('slash',{id:p.id,i:d.i,n:w.n,marks:struck.map(m=>({id:m.id,x:m.x,y:m.y,boss:!!typeOf(m).large}))});
+        w.from=w.to;
+        return t<qi.duration[w.n]-.001;
+      });
+      if(d.landed>=skill.hits&&!d.waves.length)p.dragons=p.dragons.filter(o=>o!==d);
+    }
     // A dragon in flight: one passes along the ground, the other falls on a spot, as swords do.
     dragonStep(p,d) {
       const skill=skillOf(p,d.i);
@@ -860,13 +881,24 @@
       d.age+=dt;
       if(skill.sweep) {
         d.x=p.x;d.y=p.y;
-        if(d.age<skill.delay+skill.every*d.landed-.001)return;
+        if(p.kit)d.waves??=[];
+        if(d.landed>=skill.hits||d.age<skill.delay+skill.every*d.landed-.001) {
+          if(d.waves)this.qiStep(p,d,skill);
+          return;
+        }
         const struck=this.map.peaceful(p.x,p.y)?[]:this.enemies.filter(m=>m.hp>0&&gap(p,m)<=skill.reach&&this.map.visible(p,m)&&(gap(p,m)<=12||front(p,m,d.angle)>=skill.sweep));
         // The picture shows its lightning on those who were struck.
-        this.event('slash',{id:p.id,x:p.x,y:p.y,i:d.i,n:d.landed,marks:struck.map(m=>({id:m.id,x:m.x,y:m.y,boss:!!typeOf(m).large}))});
+        const wave=d.waves&&!this.map.peaceful(p.x,p.y);
+        if(wave) {
+          const qi=VK.battle.qi,n=d.landed;
+          d.waves.push({n,x:p.x,y:p.y,c:Math.cos(d.angle),s:Math.sin(d.angle),hit:new Set(struck.map(m=>m.id)),
+            start:skill.delay+skill.every*n+qi.delay,from:qi.rim(n,0)});
+        }
+        this.event('slash',{id:p.id,x:p.x,y:p.y,i:d.i,n:d.landed,wave:!!wave,marks:struck.map(m=>({id:m.id,x:m.x,y:m.y,boss:!!typeOf(m).large}))});
         d.landed++;
         for(const m of struck)this.strike(p,m,d.power,d.i);
-        if(d.landed>=skill.hits)p.dragons=p.dragons.filter(o=>o!==d);
+        if(d.waves)this.qiStep(p,d,skill);
+        else if(d.landed>=skill.hits)p.dragons=p.dragons.filter(o=>o!==d);
         return;
       }
       if(skill.area) {

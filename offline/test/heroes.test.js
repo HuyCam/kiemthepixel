@@ -574,3 +574,38 @@ test('the adventure keeps its flame spear: drain at 3, the lotus at 12, a chosen
   game.wound(p,1e9);
   assert.ok(!('coat' in p));
 });
+
+test('Nhân Kiếm ground waves travel, widen and share one hit per swing with the close crescent',()=>{
+  const {p,game,grow,foe,advance,of}=ground({school:5,set:'one'});
+  grow(20);
+  const near=foe(105),middle=foe(210),edge=foe(360),wide=foe(210,-120),behind=foe(-180),far=foe(380);
+  const count=m=>of('slash').filter(e=>e.marks.some(f=>f.id===m.id)).length;
+  p.focus=edge.id;
+  game.command(p,{type:'skill',i:3});
+  assert.equal(of('cast')[0].i,24);
+  advance(16);
+  assert.equal(count(near),1);
+  assert.equal(count(middle),0);
+  advance(7);
+  assert.equal(count(middle),1);
+  advance(35);
+  assert.deepEqual([near,middle,edge,wide,behind,far].map(count),[3,3,1,0,0,0]);
+  assert.equal(of('slash').filter(e=>e.wave).length,3);
+  assert.equal(p.dragons.length,0);
+  assert.ok(edge.hp<1e6);
+  assert.equal(wide.hp,1e6);
+});
+
+test('a released Qi wave keeps its origin and diagonal aim when the hero moves',()=>{
+  const {p,game,grow,foe,advance,of}=ground({school:5,set:'one'});
+  grow(20);
+  const target=foe(170,-170),other=foe(200);
+  p.focus=target.id;
+  game.command(p,{type:'skill',i:3});
+  assert.equal(of('cast')[0].angle,-Math.PI/4);
+  advance(16);
+  p.y-=170;
+  advance(8);
+  assert.ok(target.hp<1e6);
+  assert.equal(other.hp,1e6);
+});
