@@ -23,6 +23,7 @@ These apply to this project only. Current status: `../user-instruction-n-referen
 - Never stash, reset, discard work or switch branches. Stop only programs you started.
 - `../reference` and `../user-instruction-n-reference` are outside git and exist only on this Mac. Never delete anything from `reference` or `target-game-info` unless the user approves the exact files; then move them to the Trash.
 - Asset files the user puts in `user-instruction-n-reference`: copy them to `reference/user-assets/`, and move the originals to the Trash only after the user approves the work that used them.
+- When every required task in an `agent-task/*.md` file is done, remove that task from the md file. If the file then has no remaining tasks, move it to the Trash.
 
 ## Agents
 

@@ -37,7 +37,7 @@ for(const file of ['world','game','paint','terrain','scenery','atlas','aura','fl
   require('../../offline/src/'+file+'.js');
 const {VK}=globalThis;
 VK.art.sheet('emberstorm',{emberstorm:[0,0,1176,445]});
-VK.art.sheet('skystake',{skystake:[0,0,190,225]});
+VK.art.sheet('skystake',{skystake:[0,0,180,206]});
 const loaded=VK.loadArt(async id=>({width:4096,height:4096,id}));
 
 async function battle() {
@@ -93,7 +93,7 @@ test('the storm draws its circle, lances, bursts, dragon lance and broken ground
   assert.ok(!b.view.effects.some(e=>e.spell===96));
   assert.equal(count(frames.at(-1),'aura')+count(frames.at(-1),'skyspear')+count(frames.at(-1),'skystake')+count(frames.at(-1),'demon'),0);
   const stake=require('node:fs').readFileSync(require('node:path').join(__dirname,'../../offline/assets/skystake.png'));
-  assert.deepEqual([stake.readUInt32BE(16),stake.readUInt32BE(20)],[190,225]);
+  assert.deepEqual([stake.readUInt32BE(16),stake.readUInt32BE(20)],[180,206]);
 });
 
 // The column of his own sheet, and what was drawn from the dragon lance's, in every frame of a cast.

@@ -56,6 +56,7 @@ import '../offline/src/siege/bosses/moon-archer-art.js';
 import '../offline/src/siege/bosses/ash-phoenix-art.js';
 import '../offline/src/siege/storm.js';
 import '../offline/src/siege/blaze.js';
+import '../offline/src/siege/hits.js';
 import '../offline/src/siege/kits/flame-art.js';
 import '../offline/src/siege/kits/beggar-art.js';
 import '../offline/src/siege/kits/emei-art.js';

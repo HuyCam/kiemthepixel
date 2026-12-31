@@ -23,6 +23,7 @@
 | `offline/src/siege/heroes.js` | Dev mode only: `VK.battle`, the heroes of a battle: sets of skills, levels 1 to 20, points |
 | `offline/src/siege/spells.js`, `kits/` | Dev mode only: what battle skills with files of their own share, with the list of reserved ids; for each such hero (Thương Thiên Nhẫn `flame`, Cái Bang `beggar`, Nga Mi `emei`, Đoàn Thị `duan`, Ngũ Độc `venom`, Thiếu Lâm `monk`, Thúy Yên `frost`) the set and new skills, and `-art` for their pictures and icons |
 | `offline/src/siege/draw-raiders.js` | Dev mode only: the own art of the bandit, runner, gate breaker, shield guard, archer and drummer, over `draw.js` |
+| `offline/src/siege/hits.js` | Dev mode only: the burst on every foe a blow of Thương Thiên Vương, Thương Thiên Nhẫn, Thiếu Lâm or Ngũ Độc strikes, read from the `damage` events (`foe`, `via`). `looks` holds size, length and art by discipline and skill id; existing sheets only |
 | `offline/src/siege/draw-stage.js`, `storm.js`, `blaze.js` | Dev mode only: elite and boss, Kiếm Khí Tung Hoành, the coat of fire |
 | `web/stage.js` | Dev mode only: start, pause and result screens, the battle hero's skills panel, boss bar, saved results |
 | `offline/src/siege/catalog.js`, `training.js` | Dev mode only: everything that can be spawned; the commands and scenes of the training ground |

@@ -117,7 +117,8 @@
       butterflies(g,t,e.x,e.y,a,.8);
     } else if(e.type==='blow') {
       // A splash of poison on everyone the blow struck, open in the middle so they stay in sight.
-      if(a<.2)for(const f of e.struck)cell(g,'hit',2+a/.2*3,f.x,f.y-(f.boss?28:14));
+      // In a siege the hit burst is that splash, so this one stays off.
+      if(!VK.hits&&a<.2)for(const f of e.struck)cell(g,'hit',2+a/.2*3,f.x,f.y-(f.boss?28:14));
     } else if(e.type==='effigy') {
       // Violet smoke where the effigy lands and around the one it stands for.
       g.globalAlpha=fade(t,e,.2);

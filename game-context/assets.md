@@ -51,7 +51,7 @@ Each also holds the 100×100 HUD portrait below the rows. `run` in `lancers` giv
 | `fire.png` | 832×64 | One flame, 13 frames | `art.fire` |
 | `demon.png` | 1336×320 | Fire demon and crater | `view.js` |
 | `skyspear.png` | 1280×352 | Falling spear and blast | `view.js` |
-| `skystake.png` | 190×225 | Planted dragon lance at the landing angle, dirt level, pivot (133,220) (dev mode only). Raw art in `../reference/r-spear/planted/` | `siege/kits/flame-art.js`, loaded by `web/sheets.js` |
+| `skystake.png` | 180×206 | Planted dragon lance, head buried, two crescents showing, pivot (123,201) (dev mode only). Raw art in `../reference/r-spear/planted/` | `siege/kits/flame-art.js`, loaded by `web/sheets.js` |
 | `palmfx.png` | 1440×532 | Icons; palm wind, bolts, circles, torn ground, shock rings | `dragon.js`, `icons.js` |
 | `dragon.png` | 1792×976 | Emerald dragons: flying, rising, diving, leaving, coiling | `dragon.js` |
 | `swordfx.png` | 1584×892 | Icons; yin-yang disc, circles, swords, waves, shield, bursts | `sword.js`, `icons.js` |
@@ -79,7 +79,9 @@ Cell positions are in the code: `parts` and `kinds` in `dragon.js`, `parts` in `
 
 In a siege battle (dev mode only) Ngũ Độc's R, Ngũ Độc Triều Tông, has a sheet of its own, `ngudoc.png` (2048×1285): the five creatures (cobra and its bite, scorpion, centipede, toad, gecko), their venom, vapour, splashes, dust, ground ring and shadow, and the skill's icon. `siege/kits/venom-art.js` holds the cells and only moves, scales, fades and layers them; `web/sheets.js` loads it. Its raw art and pack script are in `../reference/ngu-doc/`.
 
-The three common raiders (dev mode only) have `raider-bandit.png`, `raider-runner.png` and `raider-breaker.png` (192×96 each): cells of 48, feet anchor (24,46), facing left; columns are two runs, the blow and the fall, rows are two costumes. `raider-runner.png` is the exception at 288×96: four runs (from the user's `Phi-Tac-48.png`, shifted 4 pixels down to the same ground), then the blow and the fall, and its frames change every 13 world units covered rather than by the clock. The breaker uses row 0 only, because row 1 wears horns. `siege/draw-raiders.js` draws them (the breaker at 1 world unit a pixel, the others at 0.75) and keeps the tinted brigand where the sheets are absent; `web/sheets.js` loads them. The art is the owner's, from `../user-instruction-n-reference/Van-Kiem-Raiders/`. `raider-shield-guard.png`, `raider-archer-raider.png` and `raider-drummer.png` have the same layout (bash, shot and beat in the third column), two costumes each, all at 0.75. Arrows, the drum's ring and the gold marks on the drummed are code (`draw.js`).
+The dev-only bandit sheet `raider-bandit.png` (576×96, GPT Image, sources in `../reference/bandit-frames/`) uses two costume rows and 48×48 cells facing left, anchor (24,46). Columns 1–6 run every 8.5 world units, 7 is ready, 8 warns, 9–10 split the existing blow and 11–12 show knockback then prone.
+
+The breaker uses `raider-breaker.png` (192×96): cells of 48, feet anchor (24,46), facing left; columns are two runs, the blow and the fall, rows are two costumes. `raider-runner.png` is the exception at 288×96: four runs (from the user's `Phi-Tac-48.png`, shifted 4 pixels down to the same ground), then the blow and the fall, and its frames change every 13 world units covered rather than by the clock. The breaker uses row 0 only, because row 1 wears horns. `siege/draw-raiders.js` draws them (the breaker at 1 world unit a pixel, the others at 0.75) and keeps the tinted brigand where the sheets are absent; `web/sheets.js` loads them. The art is the owner's, from `../user-instruction-n-reference/Van-Kiem-Raiders/`. `raider-shield-guard.png`, `raider-archer-raider.png` and `raider-drummer.png` have the same layout (bash, shot and beat in the third column), two costumes each, all at 0.75. Arrows, the drum's ring and the gold marks on the drummed are code (`draw.js`).
 
 ## Illustrated sheets
 

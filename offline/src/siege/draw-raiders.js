@@ -1,22 +1,23 @@
 // The common raiders in their own art, dev mode only: Sơn Tặc, Phi Tặc, Phá Thành Binh, Thuẫn Tặc,
 // Cung Tặc and Chiến Cổ Binh. A sheet
 // is 4 x 2 frames of 48 x 48: two runs, the blow and the fall, facing left, a costume a row. The
-// runner's has four runs, so six columns. Looks
+// runner has four runs and six columns. The bandit has six runs and twelve columns. Looks
 // only: everything here is read from the raider. Without the sheets the tinted brigand stays.
 (() => {
   const {art,surface,pen,monsters}=VK;
   const round=Math.round,CELL=48,FOOT=[24,46];
   // `scale`: world units a sheet pixel, .75 as for the heroes; the breaker is drawn larger so that
   // he still towers. `step`: milliseconds a running frame. `rows`: the costumes in use; the
-  // breaker's second one wears horns, which the art style forbids. `tall`: for the health bar and
+  // breaker's second one wears horns, and the shield guard's has a closed visored helmet that looks
+  // Western. The art style forbids both. `tall`: for the health bar and
   // for clicking; above 36 is what makes the breaker broad. `run`: running frames, two unless
   // given. `stride`: world units of ground a frame, for a run that keeps step with the raider's
   // speed, slowed or not; without it the frames change by the clock.
   const looks={
-    bandit:{sheet:'raiderBandit',scale:.75,step:120,rows:2,tall:29},
+    bandit:{sheet:'raiderBandit',scale:.75,run:6,stride:8.5,columns:12,rows:2,tall:29},
     runner:{sheet:'raiderRunner',scale:.75,run:4,stride:13,rows:2,tall:27},
     breaker:{sheet:'raiderBreaker',scale:1,step:175,rows:1,tall:37},
-    'shield-guard':{sheet:'raiderShield',scale:.75,step:155,rows:2,tall:31},
+    'shield-guard':{sheet:'raiderShield',scale:.75,step:155,rows:1,tall:31},
     'archer-raider':{sheet:'raiderArcher',scale:.75,step:135,rows:2,tall:30},
     drummer:{sheet:'raiderDrummer',scale:.75,step:145,rows:2,tall:30}
   };
@@ -42,7 +43,7 @@
     return !(u.charge>0)&&u.cd>m.from-HOLD&&u.cd<=m.from;
   }
 
-  const runs=look=>look.run||2,columns=look=>runs(look)+2;
+  const runs=look=>look.run||2,columns=look=>look.columns??(runs(look)+2);
   // The ground raider `u` has covered since first drawn. A jump is a move, not a run.
   const trail=new WeakMap();
   function covered(u) {
@@ -54,6 +55,15 @@
       m.x=u.x;m.y=u.y;
     }
     return m.far;
+  }
+
+  // Columns 6–9: ready, wind-up, impact and recovery. Read the same cooldown
+  // as striking(), including the short warning before a gate or Hall blow.
+  function banditPose(u,struck,run) {
+    if(u.stun>0||u.held>0||u.frozen>0)return 6;
+    if(struck)return memory.get(u).from-u.cd<HOLD/2-1e-6?8:9;
+    if(u.charge>0||u.sieging&&u.cd<=.3)return 7;
+    return u.moving?run:6;
   }
 
   function blit(g,sheet,look,column,row,x,y,flip) {
@@ -96,7 +106,8 @@
       const blow=u.kind==='drummer'?u.beat>monsters.drummer.drum.every-HOLD:struck||u.nock>0||u.loosed>0;
       // Each id starts its steps at its own point of the cycle, so no wave marches in step.
       const n=runs(look),far=look.stride?covered(u)/look.stride:t*1000/look.step;
-      const column=blow?n:u.moving?Math.floor(far+u.id*1.236)%n:0;
+      const run=Math.floor(far+u.id*1.236)%n;
+      const column=u.kind==='bandit'?banditPose(u,struck,run):blow?n:u.moving?run:0;
       if(u.kind==='runner'&&u.moving) {
         // Dust kicked up behind, three puffs that drift and shrink.
         const {box}=brushOf(g);
@@ -138,7 +149,8 @@
         if(c.x<camera.x-40||c.x>camera.x+canvas.width/2+40||c.y<camera.y-20||c.y>camera.y+canvas.height/2+50)continue;
         const look=looks[c.kind];
         if(age>LIE)g.globalAlpha=1-(age-LIE)/FADE;
-        blit(g,sheetOf(look),look,columns(look)-1,c.row,c.x,c.y,c.flip);
+        const column=c.kind==='bandit'&&age<.12?10:columns(look)-1;
+        blit(g,sheetOf(look),look,column,c.row,c.x,c.y,c.flip);
         g.globalAlpha=1;
       }
       list.length=n;

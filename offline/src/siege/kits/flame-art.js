@@ -109,7 +109,7 @@
   const body={w:84,h:89,x:42,y:74,ways:[[2,-1],[1,1],[0,1],[1,-1],[2,1],[4,1],[3,1],[4,-1]],
     tip:[[0,4],[29,-9],[-28,-25],[0,-48],[-26,-42]]};
   art.sheet('emberstorm',{emberstorm:[0,0,1176,445]});
-  art.sheet('skystake',{skystake:[0,0,190,225]});
+  art.sheet('skystake',{skystake:[0,0,180,206]});
   function column(s) {
     const c=s-volley.great;
     if(c>=0)return c<.05?9:c<.1?10:c<.16?11:12+Math.floor(c*8)%2;
@@ -297,7 +297,7 @@
   // After it lands: the picture already has the landing angle and level dirt.
   function plantedLance(g,x,y,angle,alpha) {
     g.save();g.globalAlpha*=alpha;
-    art.stamp(g,'skystake',0,0,190,225,133,220,x,y,Math.cos(angle)<0);
+    art.stamp(g,'skystake',0,0,180,206,123,201,x,y,Math.cos(angle)<0);
     g.restore();
   }
   // Where its point is `q` of the way: from high behind him down into the ground at the target.

@@ -265,6 +265,8 @@
       return true;
     }
     event(e) {
+      // The burst on a struck foe, see siege/hits.js; the number is still to come.
+      VK.hits?.event(this,e);
       // A battle skill with a file of its own, see siege/spells.js; without its picture nothing is shown.
       if(e.spell) {
         const look=VK.spellArt?.[e.spell],duration=look?.duration(e)||0;
@@ -723,6 +725,7 @@
       for(const [x,y] of lamps)glow(x,y,17+Math.sin(t*3+y)*2,'#fb76233e');
       g.globalCompositeOperation='source-over';
       this.drawEffects(t,false,lang);
+      VK.hits?.draw(this,g,t,p,enemies);
       if(siege)siege.over(this,g,t,lang,onscreen);
       if(guard)guard.over(this,g,t,lang,onscreen);
       const random=rng(1692);
