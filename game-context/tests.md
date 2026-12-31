@@ -25,7 +25,7 @@ node --test --test-name-pattern="golden army" offline/test/game.test.js
 | `offline/test/training.test.js` | Catalog, spawning, scenes, the training hero | The same, and the three training files |
 | `offline/test/gates.test.js` | The three-road map: tracks, walkable ground, routes, painted pieces | `offline/src/world.js`, `maps/gates.js` |
 | `offline/test/siege.test.js` | Marching, waves, closed roads, the Hall, winning, losing, the fallen hero | The rules, both siege maps and `offline/src/siege/` |
-| `offline/test/raiders.test.js` | Runner, gate breaker, the limit around a hero, gates, mixed waves, new scenes | The rules and `offline/src/siege/` |
+| `offline/test/raiders.test.js` | Runner, gate breaker, shield guard, archer, drummer, the limit around a hero, gates, mixed waves, new scenes | The rules and `offline/src/siege/` |
 | `offline/test/defense.test.js` | Building, repair, soldiers, tower, the general, silver | `offline/src/siege/defense.js` |
 | `offline/test/works.test.js` | Better gates, fire, frost and watch towers | `offline/src/siege/works.js` |
 | `offline/test/squads.test.js` | Five more squads, tiers, single soldiers | `offline/src/siege/squads.js` |

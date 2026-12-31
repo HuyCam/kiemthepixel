@@ -216,7 +216,7 @@ test('a wave names its kinds, deals each over the open roads and mixes them from
     assert.equal(siege.waveList.length,10);
     siege.wave=8;order('launch');
     const [wave]=of('wave');
-    assert.deepEqual(wave.kinds,{bandit:110,runner:30,breaker:4,'war-general':1});assert.equal(wave.count,145);assert.equal(siege.left,145);
+    assert.deepEqual(wave.kinds,{bandit:96,runner:30,breaker:4,'war-general':1,'shield-guard':6,'archer-raider':6,drummer:2});assert.equal(wave.count,145);assert.equal(siege.left,145);
     const open=siege.roads.flatMap((r,i)=>r.open?[i]:[]);
     for(const kind of ['bandit','runner','breaker']) {
       const per=open.map(i=>siege.queue[i].filter(k=>k===kind).length);
@@ -365,4 +365,149 @@ test('500 raiders against a full defense cost a few milliseconds a step',()=>{
   assert.equal(siege.alive,500);
   assert.ok(each<10,each.toFixed(2)+' ms a step');
   if(process.env.RAIDERS_TIME)console.log(each.toFixed(2)+' ms a step');
+});
+
+test('the shield guard takes less from arrows alone: towers and archer soldiers',()=>{
+  const {game,p,siege,defense,dev,advance,raider}=battle();
+  p.immortal=true;Object.assign(p,{x:4600,y:250});
+  const m=raider('shield-guard',2000,{max:1e6});
+  const took=hit=>{const hp=m.hp;hit();return hp-m.hp};
+  defense.place('arrow-tower',0,0);defense.place('squad-archers',0,1);
+  const tower=defense.structures[0],archer=defense.allies[0];
+  assert.equal(took(()=>siege.smite(m,30,'tower',tower)),12);
+  assert.equal(took(()=>siege.smite(m,15,'archer',archer)),6);
+  assert.equal(took(()=>siege.smite(m,1,'archer',archer)),1);
+  // Blows, spells, fire and bolts pass the shield by.
+  assert.equal(took(()=>siege.smite(m,30,'infantry',{unit:'infantry'})),30);
+  assert.equal(took(()=>siege.smite(m,30,'crossbow',{unit:'crossbow'})),30);
+  assert.equal(took(()=>siege.smite(m,30,'fire')),30);
+  // A hero's wound, of whatever kind, comes to `soften` with nobody as its striker.
+  assert.equal(siege.soften(m,30),30);
+});
+
+test('the archer stops in range, draws, and shoots every 1.6 s; when the mark is gone he marches',()=>{
+  const {game,p,siege,defense,advance,until,raider}=battle();
+  const {bow}=monsters['archer-raider'];
+  p.immortal=false;const hp=p.hp;
+  const m=raider('archer-raider',2200,{max:1e6});
+  Object.assign(p,{x:1900,y:m.y});
+  until(()=>m.aim);
+  assert.equal(m.aim,p);assert.ok(dist(m,p)<=bow.range,'in range');
+  const x=m.x,loosed=[];
+  let flying=0;
+  advance(200,i=>{if(siege.bolts.length>flying)loosed.push(i);flying=siege.bolts.length;p.hp=hp;assert.equal(m.charge,0)});
+  assert.equal(m.x,x);
+  assert.ok(loosed.length>=5&&loosed.slice(1).every((n,i)=>Math.abs(n-loosed[i]-32)<=1),'every 1.6 s: '+loosed);
+  // Seven steps of drawing before the arrow is away.
+  until(()=>m.nock===bow.draw);
+  assert.equal(until(()=>siege.bolts.length>0),7);
+  p.hp=hp;until(()=>p.hp<hp);
+  p.x=4600;advance(10);
+  assert.equal(m.aim,null);assert.ok(m.x<x);
+});
+
+test('the archer shoots men and towers of his own road, the nearest first',()=>{
+  const {defense,until,advance,raider}=battle();
+  defense.step=()=>{};
+  const m=raider('archer-raider',1500,{max:1e6});
+  defense.place('squad-infantry',0,0);defense.place('squad-infantry',1,0);
+  until(()=>m.aim);
+  assert.equal(m.aim.road,1);
+  const man=m.aim;until(()=>man.hp<man.max);
+  assert.equal(man.max-man.hp,monsters['archer-raider'].atk);
+});
+
+test('an intact gate takes the archer\'s arrows, also one raised while they fly',()=>{
+  const {p,siege,defense,advance,until,raider}=battle();
+  p.immortal=true;
+  const gate=defense.place('wood-gate',1,0),m=raider('archer-raider',1400,{max:1e6});
+  // A hero behind it is nearer than nothing: the gate is what is shot.
+  Object.assign(p,{x:gate.x-20,y:m.y});
+  until(()=>gate.hp<gate.max);
+  assert.equal(m.aim,gate);assert.equal(gate.max-gate.hp,monsters['archer-raider'].raze);
+  assert.ok(m.x-gate.x>100&&m.x-gate.x<=160,'at '+(m.x-gate.x));
+  const b=battle();b.p.immortal=false;
+  const n=b.raider('archer-raider',1500,{max:1e6});
+  Object.assign(b.p,{x:1360,y:n.y});const hp=b.p.hp;
+  b.until(()=>b.siege.bolts.length>0);
+  const wood=b.defense.place('wood-gate',1,1);
+  // The post lies between them.
+  Object.assign(wood,{x:1430});
+  b.until(()=>b.siege.bolts.length===0);
+  assert.equal(b.p.hp,hp);assert.ok(wood.hp<wood.max);
+});
+
+test('a stun breaks the archer\'s draw',()=>{
+  const {p,siege,advance,until,raider}=battle();
+  p.immortal=true;
+  const m=raider('archer-raider',2000,{max:1e6});
+  Object.assign(p,{x:1880,y:m.y});
+  until(()=>m.nock>0);
+  m.stun=1;advance(30);
+  assert.equal(siege.bolts.length,0);assert.equal(m.nock,0);
+});
+
+test('the drummer beats every 2 s: raiders of his road in earshot strike a fifth faster for 2.5 s',()=>{
+  const {game,siege,defense,advance,until,of,raider}=battle();
+  const {drum}=monsters.drummer;
+  defense.step=()=>{};
+  const d=raider('drummer',2000,{max:1e6}),near=raider('bandit',2050,{max:1e6}),out=raider('bandit',2400,{max:1e6});
+  const other=siege.send('bandit',0,{along:EAST-2000,shift:0,gait:1,max:1e6});
+  advance(39);assert.equal(near.drum,undefined);
+  advance(1);
+  assert.deepEqual([near.drum,near.drumBy,out.drum,other.drum,d.drum],[drum.time,drum.more,undefined,undefined,undefined]);
+  // The wait for the next blow runs out a fifth faster.
+  const cd=near.cd,plain=out.cd;advance(1);
+  assert.ok(Math.abs((cd-near.cd)-1.2*(plain-out.cd))<1e-9);
+  // Heard again it lasts anew and is no stronger.
+  advance(39);assert.equal(near.drum,drum.time);assert.equal(near.drumBy,.2);
+  advance(10);assert.ok(near.drum<drum.time);
+  // The dead beat no more, and what was heard runs out.
+  d.hp=0;advance(Math.round(near.drum/.05));assert.equal(near.drum,0);
+  advance(60);assert.equal(near.drum,0);assert.equal(out.drum,undefined);
+});
+
+test('a drummed raider strikes a fifth more often; the drummer strikes nothing and marches on',()=>{
+  const blows=drummed=>{
+    const {p,defense,advance,until,of,raider,hall}=battle();
+    p.immortal=true;
+    const gate=wall(defense),a=raider('bandit',1040,{max:1e6,track:3});
+    const d=drummed&&raider('drummer',1070,{max:1e6,track:4});
+    until(()=>a.sieging);advance(80);
+    const from=of('gate').length;advance(600);
+    return {n:of('gate').length-from,d,gate,hall};
+  };
+  const plain=blows(false),quick=blows(true);
+  // 1.4 s between blows becomes 1.17 s, in whole steps of .05 s.
+  assert.ok(quick.n/plain.n>1.1&&quick.n/plain.n<1.25,plain.n+' '+quick.n);
+  // Every blow is the bandit's: the drummer only stands and beats.
+  assert.ok(quick.d.sieging);
+  assert.equal(quick.gate.max-quick.gate.hp,(quick.gate.max-quick.gate.hp)/monsters.bandit.raze*12);
+  const b=battle(),m=b.raider('drummer',2000,{max:1e6});
+  b.p.immortal=true;Object.assign(b.p,{x:1980,y:m.y});
+  b.advance(40,()=>assert.equal(m.aggro,null));
+  assert.ok(Math.abs(m.x-(2000-2*monsters.drummer.speed))<2,'x '+m.x);
+});
+
+test('the new raiders are in the catalog, pay like the rest and keep 500 cheap',()=>{
+  const {game,p,siege,defense,dev,advance,raider}=battle();
+  for(const id of ['shield-guard','archer-raider','drummer'])assert.ok(catalog.find(e=>e.id===id&&e.ready&&e.kind===id),id);
+  let silver=defense.silver;
+  for(const [kind,n] of [['shield-guard',12],['archer-raider',6],['drummer',10]]) {
+    game.kill(raider(kind,2000),null);assert.equal(defense.silver,silver+=n,kind);
+  }
+  // No wave has more raiders than before.
+  assert.deepEqual(siege.waveList.map(w=>Object.values(w).reduce((a,b)=>a+b)),[20,35,45,60,61,72,60,67,145,65]);
+  p.immortal=true;siege.hall.endless=true;dev('clear');
+  for(let road=0;road<3;road++)for(let post=0;post<3;post++)
+    for(const item of ['wood-gate','arrow-tower','squad-archers']){const o=defense.place(item,road,post);if(o.hp)o.hp=o.max=1e9}
+  const kinds=['shield-guard','archer-raider','drummer','bandit','bandit'];
+  for(let i=0;i<500;i++)siege.send(kinds[i%5],i%3,{along:i%2?EAST-2450-i%20*8:i*3,max:1e6});
+  advance(40);
+  const from=process.hrtime.bigint();
+  advance(200);
+  const each=Number(process.hrtime.bigint()-from)/1e6/200;
+  assert.equal(siege.alive,500);
+  assert.ok(each<10,each.toFixed(2)+' ms a step');
+  if(process.env.RAIDERS_TIME)console.log('new raiders '+each.toFixed(2)+' ms a step');
 });

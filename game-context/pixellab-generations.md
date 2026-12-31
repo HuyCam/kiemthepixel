@@ -1,6 +1,6 @@
 # PixelLab generations: what was spent, 30 December 2026
 
-Balance 1,421 at the start, 1,100 after the last task: **321 spent**. The tasks below add up to 321.
+Balance 1,421 at the start, 1,077 after the last task: **344 spent**. The tasks below add up to 344.
 The figures come from job receipts, except the three inpaints (24), which are the service's estimates.
 
 ## By task
@@ -16,7 +16,8 @@ The figures come from job receipts, except the three inpaints (24), which are th
 | Mouse pointer | 3 | 20 | 1 | approved |
 | Monk's two-handed run (Thiếu Lâm) | 15 | 15 | 0 | approved |
 | Sư Tử Hống icon | 2 | none | 1 | approved |
-| **Total** | **321** | | **about 32 (10%)** | |
+| Như Lai Thần Chưởng (Thiếu Lâm, R) | 23 | 50 | 0 | approved |
+| **Total** | **344** | | **about 32 (10%)** | |
 
 ## What each one bought
 
@@ -104,6 +105,16 @@ A free side-view trial from the reference picture came first and cost nothing.
 ### Sư Tử Hống icon: 2
 
 Two Pixen icons; the monk was kept, the lion head was not.
+
+### Như Lai Thần Chưởng: 23
+
+| Item | Cost |
+| --- | ---: |
+| Buddha (Pro) | 10 |
+| Palm (Pro) | 10 |
+| Impact burst, its animation and the icon (1 each) | 3 |
+
+No retries.
 
 ## Price by tool, as seen today
 

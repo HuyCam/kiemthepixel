@@ -1,17 +1,24 @@
-// The common raiders in their own art, dev mode only: Sơn Tặc, Phi Tặc and Phá Thành Binh. A sheet
-// is 4 x 2 frames of 48 x 48: two runs, the blow and the fall, facing left, a costume a row. Looks
+// The common raiders in their own art, dev mode only: Sơn Tặc, Phi Tặc, Phá Thành Binh, Thuẫn Tặc,
+// Cung Tặc and Chiến Cổ Binh. A sheet
+// is 4 x 2 frames of 48 x 48: two runs, the blow and the fall, facing left, a costume a row. The
+// runner's has four runs, so six columns. Looks
 // only: everything here is read from the raider. Without the sheets the tinted brigand stays.
 (() => {
-  const {art,surface,pen}=VK;
+  const {art,surface,pen,monsters}=VK;
   const round=Math.round,CELL=48,FOOT=[24,46];
   // `scale`: world units a sheet pixel, .75 as for the heroes; the breaker is drawn larger so that
   // he still towers. `step`: milliseconds a running frame. `rows`: the costumes in use; the
   // breaker's second one wears horns, which the art style forbids. `tall`: for the health bar and
-  // for clicking; above 36 is what makes the breaker broad.
+  // for clicking; above 36 is what makes the breaker broad. `run`: running frames, two unless
+  // given. `stride`: world units of ground a frame, for a run that keeps step with the raider's
+  // speed, slowed or not; without it the frames change by the clock.
   const looks={
     bandit:{sheet:'raiderBandit',scale:.75,step:120,rows:2,tall:29},
-    runner:{sheet:'raiderRunner',scale:.75,step:75,rows:2,tall:27},
-    breaker:{sheet:'raiderBreaker',scale:1,step:175,rows:1,tall:37}
+    runner:{sheet:'raiderRunner',scale:.75,run:4,stride:13,rows:2,tall:27},
+    breaker:{sheet:'raiderBreaker',scale:1,step:175,rows:1,tall:37},
+    'shield-guard':{sheet:'raiderShield',scale:.75,step:155,rows:2,tall:31},
+    'archer-raider':{sheet:'raiderArcher',scale:.75,step:135,rows:2,tall:30},
+    drummer:{sheet:'raiderDrummer',scale:.75,step:145,rows:2,tall:30}
   };
   // Seconds: how long the blow is held, and how long the fallen lie before and while fading.
   const HOLD=.3,LIE=1.2,FADE=.4,MOST=150;
@@ -35,16 +42,30 @@
     return !(u.charge>0)&&u.cd>m.from-HOLD&&u.cd<=m.from;
   }
 
-  function blit(g,sheet,column,row,x,y,k,flip) {
+  const runs=look=>look.run||2,columns=look=>runs(look)+2;
+  // The ground raider `u` has covered since first drawn. A jump is a move, not a run.
+  const trail=new WeakMap();
+  function covered(u) {
+    let m=trail.get(u);
+    if(!m)trail.set(u,m={x:u.x,y:u.y,far:0});
+    else {
+      const d=Math.hypot(u.x-m.x,u.y-m.y);
+      if(d<40)m.far+=d;
+      m.x=u.x;m.y=u.y;
+    }
+    return m.far;
+  }
+
+  function blit(g,sheet,look,column,row,x,y,flip) {
     // The mirrored sheet holds the same cells in the opposite order.
-    const sx=(flip?3-column:column)*CELL;
+    const sx=(flip?columns(look)-1-column:column)*CELL,k=look.scale;
     g.drawImage(flip?sheet.mirror:sheet.image,sx,row*CELL,CELL,CELL,
       x-(flip?CELL-FOOT[0]:FOOT[0])*k,y-FOOT[1]*k,CELL*k,CELL*k);
   }
   function register() {
     const sheets={};
     for(const [kind,look] of Object.entries(looks)) {
-      art.sheet(look.sheet,{[look.sheet]:[0,0,4*CELL,2*CELL]});
+      art.sheet(look.sheet,{[look.sheet]:[0,0,columns(look)*CELL,2*CELL]});
       art.pose[kind]=[look.tall];
     }
     // One mirrored copy a sheet, made at the first use.
@@ -69,9 +90,13 @@
       let face=u.face||1;
       if(u.sieging&&hall&&Math.abs(hall.x-u.x)>12)face=hall.x>u.x?1:-1;
       // The sheet faces left.
-      const flip=face>0,row=costume(u.id,look.rows),blow=striking(u);
+      const flip=face>0,row=costume(u.id,look.rows),struck=striking(u);
+      // An archer holds his shot while he draws and just after he looses; a drummer strikes no blow,
+      // and shows his sticks down for a moment at each beat.
+      const blow=u.kind==='drummer'?u.beat>monsters.drummer.drum.every-HOLD:struck||u.nock>0||u.loosed>0;
       // Each id starts its steps at its own point of the cycle, so no wave marches in step.
-      const column=blow?2:u.moving?Math.floor(t*1000/look.step+u.id*1.236)&1:0;
+      const n=runs(look),far=look.stride?covered(u)/look.stride:t*1000/look.step;
+      const column=blow?n:u.moving?Math.floor(far+u.id*1.236)%n:0;
       if(u.kind==='runner'&&u.moving) {
         // Dust kicked up behind, three puffs that drift and shrink.
         const {box}=brushOf(g);
@@ -81,8 +106,9 @@
         }
       }
       if(u.hit>.08)g.globalAlpha=.64;
-      blit(g,sheetOf(look),column,row,x,y,look.scale,flip);
+      blit(g,sheetOf(look),look,column,row,x,y,flip);
       g.globalAlpha=1;
+      VK.siegeArt.marks(g,u,x,y);
       let o=drawn.get(u);
       if(!o)drawn.set(u,o={});
       o.x=x;o.y=y;o.flip=flip;o.row=row;o.seen=view.now;
@@ -112,7 +138,7 @@
         if(c.x<camera.x-40||c.x>camera.x+canvas.width/2+40||c.y<camera.y-20||c.y>camera.y+canvas.height/2+50)continue;
         const look=looks[c.kind];
         if(age>LIE)g.globalAlpha=1-(age-LIE)/FADE;
-        blit(g,sheetOf(look),3,c.row,c.x,c.y,look.scale,c.flip);
+        blit(g,sheetOf(look),look,columns(look)-1,c.row,c.x,c.y,c.flip);
         g.globalAlpha=1;
       }
       list.length=n;
@@ -122,7 +148,7 @@
   let brush;
   const brushOf=g=>brush?.g===g?brush:brush=pen(g);
 
-  VK.raiderArt={looks,costume,striking,register};
-  // web/sheets.js has run by now in the game; without all three sheets the old look stays.
+  VK.raiderArt={looks,costume,striking,covered,register};
+  // web/sheets.js has run by now in the game; without all the sheets the old look stays.
   if(Object.values(looks).every(look=>VK.sheets?.[look.sheet]))register();
 })();

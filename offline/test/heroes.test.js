@@ -17,7 +17,7 @@ require('../src/siege/training.js');
 
 const {Game,maps,monsters,training,catalog,battle,arcane,openLevel,stats,save,newHero,skillOf,rankOf,topRank,bindsOf,heaven,swords,dt}=VK;
 // Experience of each raider, where units.js does not say it yet.
-const EXP={bandit:10,runner:8,breaker:60,'war-general':150,overlord:500};
+const EXP={bandit:10,runner:8,breaker:60,'war-general':150,overlord:500,'shield-guard':18,'archer-raider':10,drummer:12};
 for(const [kind,exp] of Object.entries(EXP))if(monsters[kind])monsters[kind].exp??=exp;
 
 const SETS=Object.entries(battle.kits).flatMap(([school,sets])=>sets.map(s=>[Number(school),s.id]));
@@ -149,8 +149,9 @@ test('spending by itself fills main1 first, then main3, main4, inner and main2',
 });
 
 test('one road of waves 1 to 9 gives enough for level 20 with about 15% to spare',()=>{
-  const waves=[{bandit:20},{bandit:35},{bandit:35,runner:10},{bandit:50,runner:10},{bandit:50,runner:10,'war-general':1},
-    {bandit:50,runner:20,breaker:2},{runner:60},{bandit:60,breaker:7},{bandit:110,runner:30,breaker:4,'war-general':1}];
+  const waves=[{bandit:20},{bandit:35},{bandit:35,runner:10},{bandit:50,runner:10},{bandit:46,runner:10,'war-general':1,'shield-guard':4},
+    {bandit:44,runner:20,breaker:2,'shield-guard':4,'archer-raider':2},{runner:60},{bandit:48,breaker:7,'shield-guard':6,'archer-raider':4,drummer:2},
+    {bandit:96,runner:30,breaker:4,'war-general':1,'shield-guard':6,'archer-raider':6,drummer:2}];
   const all=waves.flatMap(w=>Object.entries(w)).reduce((n,[kind,count])=>n+count*EXP[kind],0);
   const used=Array.from({length:19},(_,k)=>battle.need(k+1)).reduce((a,b)=>a+b,0);
   assert.ok(used<=all&&(all-used)/all>.1&&(all-used)/all<.2,all+' '+used);

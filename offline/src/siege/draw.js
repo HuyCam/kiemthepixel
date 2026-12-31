@@ -19,7 +19,11 @@
     breaker:{cloth:['#1d1612','#33271f','#4b3a2e','#66503f','#8a7058'],dark:['#130f0e','#221b18','#332824'],
       scarf:[[150,156,170],[92,96,110]],wide:1.16,hammer:'shoulder'},
     'breaker-hit':{cloth:['#1d1612','#33271f','#4b3a2e','#66503f','#8a7058'],dark:['#130f0e','#221b18','#332824'],
-      scarf:[[150,156,170],[92,96,110]],wide:1.16,hammer:'down'}
+      scarf:[[150,156,170],[92,96,110]],wide:1.16,hammer:'down'},
+    // Without their own sheets: steel blue behind a round shield.
+    'shield-guard':{cloth:['#141c28','#223044','#34496a','#4f6c94','#7f9cc0'],dark:blacks,scarf:[[246,205,98],[190,130,48]]},
+    'archer-raider':{cloth:['#132016','#22341f','#365030','#4f7040','#80a060'],dark:blacks,scarf:[[222,190,130],[160,120,70]],wide:.86},
+    drummer:{cloth:['#2a1030','#461a50','#66287a','#8c3ca0','#c070cc'],dark:blacks,scarf:[[255,246,205],[214,186,122]]}
   };
   function hex(c){return [1,3,5].map(i=>parseInt(c.slice(i,i+2),16))}
   // An iron-bound hammer in the raw pixels of a sprite: on the shoulder, or just brought down.
@@ -64,6 +68,22 @@
     return {image:out.canvas,x:round((anchor-x)*k*wide)+1+side,y:h+1+top,scale:.75};
   };
   for(const [key,look] of Object.entries(looks))art.skin(key,'rogue',tinted(look));
+  art.pose['shield-guard']=[31];art.pose['archer-raider']=[31];art.pose.drummer=[31];
+  // What tells the stand-ins apart, drawn over the figure; `face` is the way it looks.
+  const held={
+    'shield-guard'(box,x,y,face) {
+      const a=round(x+face*8)-5;
+      box(a+2,y-21,6,14,ink);box(a,y-19,10,10,ink);box(a+2,y-19,6,10,red);box(a+1,y-18,8,8,red);box(a+4,y-15,2,2,gold);
+    },
+    'archer-raider'(box,x,y,face) {
+      for(let i=-9;i<=9;i++)box(x+face*(11-round(i*i/16))-1,y-15+i,3,1,ink);
+      for(let i=-8;i<=8;i++)box(x+face*(11-round(i*i/16)),y-15+i,1,1,'#c99455');
+    },
+    drummer(box,x,y,face) {
+      const a=round(x+face*7)-6;
+      box(a,y-15,12,11,ink);box(a+1,y-14,10,2,'#f1e2bc');box(a+1,y-12,10,7,red);box(a+1,y-9,10,1,gold);
+    }
+  };
   // The same picture under one colour: `strength` 1 is a flat silhouette.
   const wash=(c,strength)=>tile=>{
     const {width,height}=tile.image,s=surface(width,height);
@@ -153,8 +173,32 @@
     box(x-4,y-20,8,21,ink);box(x-3,y-19,6,19,open?'#6d4a33':'#494039');box(x-3,y-19,2,19,open?'#8f6442':'#5f544a');
     box(x-2,y-23,4,3,ink);box(x-1,y-22,2,3,open?'#a87c50':'#6f6459');box(x-3,y-9,6,2,open?red:'#2b2726');
   }
+  function arrow(g,b) {
+    const {line,box}=pen(g),long=Math.hypot(b.tx-b.fx,b.ty-b.fy)||1,x=round(b.x),y=round(b.y)-15;
+    const u=(b.tx-b.fx)/long,v=(b.ty-b.fy)/long;
+    line(x-u*10,y-v*10,x,y,ink,3);line(x-u*9,y-v*9,x,y,'#c99455',1);
+    box(x-1,y-1,3,3,'#e8edf2');box(x-u*10-1,y-v*10-1,2,2,red);
+  }
+  // Over every raider, after the figure: two gold points while a war drum drives him, and around a
+  // drummer the ring of each beat, out to where it is heard.
+  function marks(g,u,x,y) {
+    if(u.drum>0) {
+      const {box}=brushOf(g),a=round(x)+9,b=round(y)-24;
+      for(const d of [0,5]){box(a-1,b+d-1,5,3,ink);box(a+1,b+d-3,1,3,ink);box(a,b+d,3,1,gold);box(a+1,b+d-2,1,2,gold)}
+    }
+    const drum=u.kind==='drummer'&&monsters.drummer?.drum;
+    if(!drum||u.beat===undefined)return;
+    // Seconds since the beat.
+    const age=drum.every-u.beat;
+    if(age<0||age>=.45)return;
+    const f=age/.45,r=drum.radius*(.2+.8*f);
+    g.globalAlpha=1-f;
+    arc(g,x,y,r,r*.6,gold,2,0,1);
+    g.globalAlpha=1;
+  }
   function things(view,g,t,onscreen) {
     const out=[],{gates}=placesOf(view);
+    for(const b of view.siege.bolts??[])if(onscreen(b.x,b.y,30))out.push({y:b.y,draw:()=>arrow(g,b)});
     for(const [i,road] of view.siege.roads.entries()) {
       const own=gates[i],{entry}=road,x=own?own.x:entry.x+52,y=own?own.y:entry.y+14;
       if(!onscreen(x,y,240))continue;
@@ -205,6 +249,8 @@
     if(u.hit>.08)g.globalAlpha=.64;
     art.quick(g,key,x+lunge*face,y+bounce,face<0);
     g.globalAlpha=1;
+    held[key]?.(brushOf(g).box,x+lunge*face,y+bounce,face);
+    marks(g,u,x,y);
   }
 
   // A hero who fell lies faded; the ring empties over the seconds left.
@@ -327,5 +373,5 @@
     g.strokeStyle=ink;g.lineWidth=3;g.strokeRect(x,y,x1-x,y1-y);
     g.strokeStyle=view.free?gold:'#fff4d6';g.lineWidth=1;g.strokeRect(x,y,x1-x,y1-y);
   }
-  VK.siegeArt={event,prop,things,raider,fallen,guarded,ground,draw,over,chart,frame};
+  VK.siegeArt={marks,event,prop,things,raider,fallen,guarded,ground,draw,over,chart,frame};
 })();

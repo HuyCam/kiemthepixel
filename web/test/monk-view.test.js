@@ -318,3 +318,58 @@ test('the roar bursts as a dome from its own sheet, its ring as wide as the stun
     assert.ok(paint(b.view,roar,.2).calls.length<lively);
   } finally {delete globalThis.matchMedia}
 });
+
+// And with the sheet of the palm beside it.
+test('the palm flies from the monk out of its own sheet, lands on the blow and fades, the Buddha behind',async()=>{
+  art();
+  await VK.loadArt(async id=>({width:4096,height:4096,id}));
+  const fs=require('node:fs'),path=require('node:path');
+  const png=fs.readFileSync(path.join(__dirname,'../../offline/assets/monkpalm.png'));
+  assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[768,384]);
+  assert.match(fs.readFileSync(path.join(__dirname,'../sheets.js'),'utf8'),/VK\.sheets\.monkpalm=/);
+  const b=await battle();
+  b.cast(3);b.tick();
+  const cast=b.spells()[0],look=VK.spellArt[92];
+  // Where each cut of the sheet is put: [left, top, x, y, how large].
+  const cuts=(part,e,after)=>{
+    const from=drawn.length;
+    look[part](b.view,canvas().getContext('2d'),e.start+after,e);
+    const calls=drawn.slice(from),out=[];
+    calls.forEach((o,i)=>{
+      if(o.key!=='drawImage'||o.a[0].id!=='monkpalm')return;
+      const [,left,top,w,h]=o.a,before=calls.slice(0,i);
+      assert.ok(left>=0&&top>=0&&left+w<=768&&top+h<=384);
+      out.push({left,top,at:before.findLast(c=>c.key==='translate').a,size:Math.abs(before.findLast(c=>c.key==='scale').a[0])});
+    });
+    return out;
+  };
+  const buddha=o=>o.left===0&&o.top===0,hand=o=>o.left===256&&o.top===0;
+  // The Buddha lies under everyone; the hand grows on its way from him to the place.
+  assert.ok(cuts('ground',cast,.4).some(buddha));
+  assert.ok(!cuts('ground',cast,.4).some(hand));
+  const flying=after=>cuts('draw',cast,after).filter(hand).at(-1);
+  assert.ok(flying(.2).size<flying(.68).size);
+  const end=flying(.7);
+  let blow;
+  for(let i=0;i<20&&!blow;i++){b.tick();blow=b.spells().find(e=>e.type==='blow')}
+  // It arrives where it stands at the blow, as large.
+  const landed=cuts('draw',blow,.1).filter(hand);
+  assert.ok(Math.abs(end.size-landed[0].size)<.01&&Math.abs(end.at[1]-landed[0].at[1])<3);
+  assert.ok(cuts('draw',blow,.02).some(o=>o.top===256));
+  // Gone from above everyone soon, and the Buddha too, a little later.
+  assert.equal(cuts('draw',blow,.6).length,0);
+  assert.ok(cuts('ground',blow,.6).some(buddha));
+  assert.equal(cuts('ground',blow,1.2).length,0);
+  assert.equal(paint(b.view,blow,.1).pieces.length,20);
+  // Near the top of the screen both are drawn lower, so that they are not cut off.
+  const top=b.view.camera.y,high={...blow,y:top+20};
+  assert.ok(cuts('draw',high,.1).find(hand).at[1]>top+20+44);
+  // Reduced motion: no burst, no dust, and the hand stands still.
+  globalThis.matchMedia=()=>({matches:true});
+  try {
+    assert.ok(!cuts('draw',blow,.02).some(o=>o.top===256));
+    assert.equal(paint(b.view,blow,.1).pieces.length,0);
+    assert.deepEqual(cuts('draw',cast,.3).map(o=>[o.at,o.size]),cuts('draw',cast,.6).map(o=>[o.at,o.size]));
+  } finally {delete globalThis.matchMedia}
+  assert.ok(VK.icon('buddhapalm'));
+});

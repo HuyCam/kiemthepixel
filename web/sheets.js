@@ -41,9 +41,13 @@ if(import.meta.env.MODE==='dev') {
   VK.sheets.longdragon=(await import('../offline/assets/longdragon.png')).default;
   VK.sheets.qiwave=(await import('../offline/assets/qiwave.png')).default;
   VK.sheets.monkroar=(await import('../offline/assets/monkroar.png')).default;
+  VK.sheets.monkpalm=(await import('../offline/assets/monkpalm.png')).default;
   VK.sheets.ngudoc=(await import('../offline/assets/ngudoc.png')).default;
   VK.sheets.mist=(await import('../offline/assets/mist.png')).default;
   VK.sheets.raiderBandit=(await import('../offline/assets/raider-bandit.png')).default;
   VK.sheets.raiderRunner=(await import('../offline/assets/raider-runner.png')).default;
   VK.sheets.raiderBreaker=(await import('../offline/assets/raider-breaker.png')).default;
+  VK.sheets.raiderShield=(await import('../offline/assets/raider-shield-guard.png')).default;
+  VK.sheets.raiderArcher=(await import('../offline/assets/raider-archer-raider.png')).default;
+  VK.sheets.raiderDrummer=(await import('../offline/assets/raider-drummer.png')).default;
 }

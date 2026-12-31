@@ -309,3 +309,13 @@ test('every supply has its picture, on the ground and as it goes off',async()=>{
   for(const type of ['mine-burst','relief-left'])assert.ok(art.event(view,{type,x:1000,y:750}),type);
   for(let i=0;i<30;i++)assert.ok(frame().all.length>=before);
 });
+
+test('the three later raiders draw with and without sheets, with their arrows, beat and marks',async()=>{
+  const {view,defense,frame,game}=await make();
+  const [a,b,c]=['shield-guard','archer-raider','drummer'].map((kind,i)=>raider(game,kind,1000+i*40,750));
+  const plain=frame().pictures.length;
+  Object.assign(b,{nock:.2});Object.assign(c,{beat:VK.monsters.drummer.drum.every-.1});a.drum=1;
+  view.siege.bolts=[{x:1050,y:750,fx:1080,fy:750,tx:900,ty:750}];
+  assert.equal(frame().pictures.length,plain);
+  assert.equal(view.hits.length,3);
+});

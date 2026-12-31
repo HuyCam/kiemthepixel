@@ -5,8 +5,10 @@
   // Which roads are open when one, two or three entries are.
   const openings=[[1],[0,2],[0,1,2]];
   // Stage 1, a draft: who comes in each wave.
-  const waveList=[{bandit:20},{bandit:35},{bandit:35,runner:10},{bandit:50,runner:10},{bandit:50,runner:10,'war-general':1},
-    {bandit:50,runner:20,breaker:2},{runner:60},{bandit:60,breaker:7},{bandit:110,runner:30,breaker:4,'war-general':1},{overlord:1,bandit:60,breaker:4}];
+  const waveList=[{bandit:20},{bandit:35},{bandit:35,runner:10},{bandit:50,runner:10},{bandit:46,runner:10,'war-general':1,'shield-guard':4},
+    {bandit:44,runner:20,breaker:2,'shield-guard':4,'archer-raider':2},{runner:60},{bandit:48,breaker:7,'shield-guard':6,'archer-raider':4,drummer:2},
+    {bandit:96,runner:30,breaker:4,'war-general':1,'shield-guard':6,'archer-raider':6,drummer:2},
+    {overlord:1,bandit:48,breaker:4,'shield-guard':6,'archer-raider':4,drummer:2}];
   // Where in its road's queue a raider comes, from 0 at the front to 1: each kind is spread evenly,
   // but an elite never leads a wave, and a boss comes last of its first third.
   const turn=(kind,i,n)=>monsters[kind].boss?1/3:monsters[kind].elite?.2:(i+.5)/n;
@@ -94,6 +96,8 @@
       this.routes=[];this.nextRoute=0;
       // Clouds of poison on the field, see elites.js.
       this.clouds=[];
+      // Arrows of the raiders' archers in the air, see units.js.
+      this.bolts=[];
       // Soldiers a fox has charmed, see bosses/nine-tails.js.
       this.thralls=[];
       this.defense?.reset();
@@ -292,7 +296,7 @@
     // Nobody else comes in this wave.
     callOff() {
       this.forfeit();
-      this.left=0;this.due.fill(0);this.queue=this.roads.map(()=>[]);this.extras=[];this.clouds.length=0;this.count();
+      this.left=0;this.due.fill(0);this.queue=this.roads.map(()=>[]);this.extras=[];this.clouds.length=0;this.bolts.length=0;this.count();
     }
     mend() {
       this.hall.hp=this.hall.max;
@@ -426,6 +430,8 @@
       for(const m of game.enemies) {
         if(m.road===undefined)continue;
         m.mob=null;
+        // A war drum: the wait for the next blow runs out that much faster, see units.js.
+        if(m.drum>0){m.drum=less(m.drum);m.cd-=dt*m.drumBy}
         if(m.casting&&(m.stun>0||m.held>0||m.frozen>0))VK.casting.stop(this,m);
         m.led=banners.some(g=>g!==m&&dist(g,m)<=monsters[g.kind].aura);
         const def=monsters[m.kind];
@@ -470,8 +476,8 @@
         if(gate)m.at_gate=gate.id;
         // Those who arrive together do not all strike in the same instant.
         if(!m.posted){m.posted=true;m.cd=Math.max(m.cd,.3+m.id%8*.15)}
-        if(m.cd<=0) {
-          m.cd=1.4;
+        if(m.cd<=0&&!monsters[m.kind].harmless) {
+          m.cd=monsters[m.kind].every??1.4;
           if(gate) {
             const {atk,raze=atk,boss}=monsters[m.kind];
             this.defense.batter(gate,m,Math.round(raze*(m.growth??1)*this.fury(m)));

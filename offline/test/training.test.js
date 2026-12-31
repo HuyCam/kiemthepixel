@@ -84,7 +84,7 @@ test('crowds spread over open ground the same way every time, up to the limit',(
 test('bad input is refused without a throw or a half spawn',()=>{
   const {game,p,dev}=ground();
   const fine={entry:'fox',x:600,y:200};
-  const wrong=[{},{entry:'nobody'},{entry:'shield-guard'},{x:NaN},{x:'600'},{y:undefined},{y:Infinity},{count:0},{count:-1},{count:501},
+  const wrong=[{},{entry:'nobody'},{entry:'return-charm'},{x:NaN},{x:'600'},{y:undefined},{y:Infinity},{count:0},{count:-1},{count:501},
     {count:1e9},{count:1.5},{count:'5'},{count:null},{shape:'star'},{behavior:'run'},{tough:0},{tough:NaN},{tough:'2'},{health:0},{health:2},
     {tier:6},{plus:-1},{entry:'dummy-pack',count:26}];
   for(const more of wrong) {

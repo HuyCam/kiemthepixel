@@ -345,7 +345,7 @@ test('dev commands for the Hall, the entries and the waves',()=>{
   assert.equal(siege.roads[0].alive,50);assert.ok(game.enemies.every(m=>m.max===200&&m.hp===200&&gates.open(m.x,m.y)));
   assert.equal(refusals(b,()=>{
     dev('send',{entry:'bandit',road:1});
-    for(const more of [{entry:'nobody'},{entry:'dummy'},{entry:'shield-guard'},{road:3},{road:'0'},{count:0},{count:501},{tough:0}])dev('send',{entry:'bandit',road:0,...more});
+    for(const more of [{entry:'nobody'},{entry:'dummy'},{entry:'return-charm'},{road:3},{road:'0'},{count:0},{count:501},{tough:0}])dev('send',{entry:'bandit',road:0,...more});
     dev('spawn',{entry:'clan-hall',x:900,y:750});dev('spawn',{entry:'entry-gate',x:900,y:750});
     dev('scene',{id:'march'});for(const n of [0,11,1.5,'2'])dev('wave',{n});
   }),16);

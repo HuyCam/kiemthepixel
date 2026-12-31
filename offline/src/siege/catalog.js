@@ -30,8 +30,8 @@
   now('fox','raiders','Hồ Ly','Mist fox',{kind:'fox'});
   now('rogue','raiders','Hắc Y','Brigand',{kind:'rogue'});
   add('bandit','raiders','Sơn Tặc','Bandit',2,{ready:true,kind:'bandit'});
-  for(const [id,vi,en,kind] of [['runner','Phi Tặc','Runner','runner'],['shield-guard','Thuẫn Tặc','Shield guard'],['archer-raider','Cung Tặc','Archer'],
-    ['breaker','Phá Thành Binh','Gate breaker','breaker'],['drummer','Chiến Cổ Binh','Drummer']])add(id,'raiders',vi,en,3,kind&&{ready:true,kind});
+  for(const [id,vi,en,kind] of [['runner','Phi Tặc','Runner','runner'],['shield-guard','Thuẫn Tặc','Shield guard','shield-guard'],['archer-raider','Cung Tặc','Archer','archer-raider'],
+    ['breaker','Phá Thành Binh','Gate breaker','breaker'],['drummer','Chiến Cổ Binh','Drummer','drummer']])add(id,'raiders',vi,en,3,{ready:true,kind});
 
   add('war-general','elites','Phản Tướng','War general',5,{ready:true,kind:'war-general'});
   // Ready once the file with its monster is loaded.

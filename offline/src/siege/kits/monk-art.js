@@ -1,6 +1,6 @@
-// The pictures of the three new battle skills of Thiếu Lâm. Dev mode only. The bell and the palm are
-// pixel art made in code, in the gold of the discipline, with the ginkgo leaf of assets/monkfx.png.
-// The roar is PixelLab art in assets/monkroar.png. Timing comes from `arcane`.
+// The pictures of the three new battle skills of Thiếu Lâm. Dev mode only. The bell is pixel art made
+// in code, in the gold of the discipline. The roar is PixelLab art in assets/monkroar.png, the palm
+// PixelLab art in assets/monkpalm.png (without it, the palm made in code). Timing comes from `arcane`.
 (() => {
   const {art,pen,surface,arcane}=VK;
   const tau=2*Math.PI,clamp=n=>Math.max(0,Math.min(1,n));
@@ -509,6 +509,7 @@
     }
 
     return {
+      hidden,show,grounds,lay,LEFT,
       spell:{
         duration:e=>e.type==='cast'?buddha.delay+.05:e.type==='blow'?LEFT:0,
         ground:markGround,pieces:dust,draw:fall
@@ -590,10 +591,10 @@
   const noise=n=>{const s=Math.sin(n*127.1+311.7)*43758.5453;return s-Math.floor(s)};
   const ease=q=>q*(2-q);
   // One of them with its point (u, v) on (x, y), `sx` by `sy` world units to the pixel.
-  function cut(g,[left,top,w,h],x,y,sx=1,sy=sx,alpha=1,u=w/2,v=h/2) {
+  function cut(g,[left,top,w,h],x,y,sx=1,sy=sx,alpha=1,u=w/2,v=h/2,sheet='monkroar') {
     if(alpha<=0)return;
     g.save();g.globalAlpha*=Math.min(1,alpha);g.translate(x,y);g.scale(sx,sy);
-    g.drawImage(art.image('monkroar'),left,top,w,h,-u,-v,w,h);g.restore();
+    g.drawImage(art.image(sheet),left,top,w,h,-u,-v,w,h);g.restore();
   }
   // The ring on the ground, its outer tips `r` across and as far down as a circle looks there.
   const ring=(g,x,y,r,alpha)=>cut(g,RING,x,y,r/124,r*SLANT/75,alpha);
@@ -642,13 +643,18 @@
     if(a<.18)for(const f of e.stunned.slice(0,30))list.push({y:f.y+1,draw() {
       cut(g,FLASH,f.x,f.y-20,calm()?.35:.3+a,undefined,clamp((.18-a)/.08));
     }});
-    if(calm()||a>=.95)return list;
-    const r=e.radius;
+    if(!calm())debris(list,g,a,e.cx,e.cy,e.radius);
+    return list;
+  }
+  // The dust and stones of a blow at (cx, cy) whose ring is `r` across, `a` seconds after it. The
+  // palm throws them up too.
+  function debris(list,g,a,cx,cy,r) {
+    if(a>=.95)return;
     // Dust rolls out past the rim, to the sides and the front; none behind the dome.
     if(a>=.08&&a<.72)for(let i=0;i<8;i++) {
       const b=[-.2,.3,.85,1.4,1.9,2.5,3,3.45][i]+noise(i)*.15;
       const out=r*(.75+.38*ease(clamp((a-.08)/.5))+noise(i+20)*.1);
-      const x=e.cx+Math.cos(b)*out,y=e.cy+Math.sin(b)*out*SLANT,s=.6+.3*noise(i+40);
+      const x=cx+Math.cos(b)*out,y=cy+Math.sin(b)*out*SLANT,s=.6+.3*noise(i+40);
       const n=Math.min(7,Math.floor((a-.08)/.08));
       // Its tail trails back towards him.
       list.push({y,draw() {cut(g,cloud(n),x,y-6,Math.cos(b)>0?-s:s,s,.85)}});
@@ -657,11 +663,10 @@
       const long=.55+.3*noise(i+60),q=a/long;
       if(q>=1)continue;
       const b=i*tau/12+.55+noise(i+70)*.3,out=r*(.3+(.5+.35*noise(i+80))*ease(q));
-      const x=e.cx+Math.cos(b)*out,y=e.cy+Math.sin(b)*out*SLANT;
+      const x=cx+Math.cos(b)*out,y=cy+Math.sin(b)*out*SLANT;
       const up=4*q*(1-q)*(28+40*noise(i+90)),s=.22+.2*noise(i+100);
       list.push({y,draw() {cut(g,ROCKS[i%2],x,y-up-4,i%4<2?s:-s,s,clamp((1-q)*4))}});
     }
-    return list;
   }
   // Over everyone, faint and brief: the wave washes across a crowd that would else hide it, and
   // its front sweeps outward. Hero, raiders and stun signs show through.
@@ -697,6 +702,179 @@
     }
   }
 
+  // ---- The palm, from its sheet ----
+  // A great golden palm leaves the monk's hand, grows as it flies and slams down on the place at the
+  // blow, while the Buddha rises faded behind it. Cut from assets/monkpalm.png (layout in
+  // ../reference/nhu-lai/tools/pack.py); the dust, stones and cracked ground are the roar's.
+  art.sheet('monkpalm',{monkpalm:[0,0,768,384]});
+  const palmSheeted=()=>art.has('monkpalm')&&sheeted();
+  const sheetPalm=(()=>{
+    const skill=arcane[92];
+    const BUDDHA=[0,0,256,256],HAND=[256,0,192,240],burst=n=>[n*192,256,192,128];
+    // World units to the pixel, of the hand and of the Buddha; how far below the middle of the
+    // struck circle the wrist stands; when the hand leaves him; how long it stands and lingers.
+    const PIX=.75,GREAT=1.15,BASE=44,FROM=.12,HOLD=.2,GONE=.5;
+    // The wrist is at (96, 232) of the hand's cell; its middle lies this far above it in the world.
+    const MID=84;
+    // The point of a picture kept on the screen, if the place is on it or just off: `up` is how much of
+    // the picture stands above that point, `side` to each side. It moves no further than `most`.
+    function kept(view,tx,ty,x,y,side,up,most) {
+      const c=view.camera,W=view.g.canvas.width/2,H=view.g.canvas.height/2;
+      if(!c||tx<c.x-60||tx>c.x+W+60||ty<c.y-60||ty>c.y+H+60)return {x,y};
+      return {x:Math.max(c.x+side,Math.min(c.x+W-side,x)),y:Math.min(y+most,Math.max(c.y+up,y))};
+    }
+    const base=(view,x,y)=>kept(view,x,y,x,y+BASE,58,192,110);
+    function hand(g,x,y,size,flip,alpha,sy=1) {
+      cut(g,HAND,x,y,flip*size*PIX,size*PIX*sy,alpha,96,232,'monkpalm');
+    }
+    // The hand with its wrist at (x, y), opened round the hero where it lies over him.
+    function solid(view,g,e,x,y,size,flip,alpha,sy=1) {
+      const mid=y-MID*size,under=palmArt.hidden(view,e,x,mid);
+      g.save();g.globalAlpha=under?.6:1;
+      palmArt.show(g,under,x,mid,(to,u,v)=>{to.imageSmoothingEnabled=false;hand(to,u,v+MID*size,size,flip,alpha,sy)});
+      g.restore();
+    }
+    // Where the flying hand is, `q` of its way: off the monk's hand, up in an arc and down on the place.
+    function flight(view,e,q) {
+      const dx=e.tx-e.x,dy=e.ty-e.y,far=Math.hypot(dx,dy)||1,end=base(view,e.tx,e.ty);
+      const sx=e.x+dx/far*34,sy=e.y-6+dy/far*14,p=Math.max(0,q)**1.45,size=.24+.76*p;
+      return {x:sx+(end.x-sx)*p,y:sy+(end.y-sy)*p-Math.sin(Math.PI*p)*52,size};
+    }
+    // The Buddha, faded, behind the place. `over` paints him again very faintly above the crowd.
+    function buddhaAt(view,g,x,y,alpha,rise) {
+      const at=kept(view,x,y,x,y-4,124,272,200);
+      cut(g,BUDDHA,at.x,at.y+rise,GREAT,GREAT,alpha,128,240,'monkpalm');
+    }
+    function buddha(view,g,e,a,strength) {
+      const still=calm();
+      if(e.type==='cast') {
+        const show=clamp((a-.06)/.36);
+        buddhaAt(view,g,e.tx,e.ty,show*strength,still?0:22*(1-ease(clamp(a/.55))));
+      } else buddhaAt(view,g,e.x,e.y,clamp((1.15-a)/.6)*strength,0);
+    }
+    const landed=(view,e)=>view.effects?.some(o=>o.spell===e.spell&&o.type==='blow'&&o.id===e.id&&o.start>=e.start);
+
+    // Under everyone: the Buddha, the seal that warns where the palm will fall, then the cracked
+    // ground and the ring of force.
+    function ground(view,g,t,e) {
+      const a=age(t,e),still=calm(),r=e.radius,size=r/skill.area,{seal,rings}=palmArt.grounds();
+      if(e.type==='cast') {
+        if(landed(view,e))return;
+        const x=e.tx,y=e.ty,open=still?1:ease(clamp(a/.25));
+        buddha(view,g,e,a,.55);
+        g.globalAlpha=clamp(a*9);
+        glow(g,x,y,r*open*1.05,'#ffc44048');
+        g.globalAlpha*=.8;
+        palmArt.lay(g,seal,x,y,size*(.35+.65*open));
+        g.globalAlpha=clamp(a*9);
+        g.fillStyle='#fffdf0';
+        for(let i=0;i<8;i++) {
+          const b=i*tau/8+(still?0:a*2.4);
+          g.fillRect(Math.round(x+Math.cos(b)*r*open)-2,Math.round(y+Math.sin(b)*r*open*SLANT)-2,4,4);
+        }
+        return;
+      }
+      const {x,y}=e,left=clamp((palmArt.LEFT-a)/.45);
+      buddha(view,g,e,a,.55);
+      g.globalAlpha=left*(1-clamp((a-.25)/.6)*.7);
+      glow(g,x,y,r*.85,'#ffb82a60');
+      if(!still&&a<.16){g.globalAlpha=1-a/.16;palmArt.lay(g,seal,x,y,size)}
+      g.globalAlpha=1;
+      const open=still?1:.45+.55*ease(clamp(a/.1));
+      cut(g,CRACKS,x,y,r*open/122,r*open/122,left);
+      if(a<.55) {
+        g.globalAlpha=clamp((.55-a)/.3);
+        const n=still?rings.length-1:Math.min(rings.length-1,Math.floor(a/.05));
+        palmArt.lay(g,rings[n],x,y,size*(still?1:1+Math.max(0,a-.25)*.25));
+      }
+    }
+    // Dust and stones among the characters.
+    function pieces(view,g,t,e) {
+      const a=age(t,e),list=[];
+      if(e.type==='blow'&&!calm())debris(list,g,a,e.x,e.y,e.radius);
+      return list;
+    }
+    // Streaks of light drawn out behind the flying hand.
+    function streaks(g,from,to,alpha) {
+      const dx=to.x-from.x,dy=to.y-from.y,far=Math.hypot(dx,dy);
+      if(far<8)return;
+      g.save();g.translate(from.x,from.y-MID*from.size);g.rotate(Math.atan2(dy-MID*(to.size-from.size),dx));
+      const long=Math.round(far);
+      for(let i=0;i<7;i++) {
+        const off=Math.round((i-3)*17*to.size+(noise(i+200)-.5)*8),end=Math.round(long*(.55+.35*noise(i+210)));
+        g.fillStyle=i%3?'#ffd45a':'#fff6b0';
+        g.globalAlpha=alpha*.3;g.fillRect(0,off,end,2);
+        g.globalAlpha=alpha*.75;g.fillRect(Math.round(end*.55),off,Math.round(end*.45),i%2?2:3);
+      }
+      g.restore();
+    }
+    // Over everyone: the hand on its way, and at the blow the burst, the hand standing and its fading.
+    function draw(view,g,t,e) {
+      const a=age(t,e),still=calm();
+      if(e.type==='cast') {
+        if(landed(view,e))return;
+        // A breath of the Buddha over the crowd, so that a packed road does not hide him.
+        buddha(view,g,e,a,.18);
+        // Turned the way it flies. The blow tells no side, so the view keeps it for that.
+        const flip=(view.palmSides??=new Map()).set(e.id,e.tx<e.x?-1:1).get(e.id);
+        if(still) {
+          const end=base(view,e.tx,e.ty);
+          solid(view,g,e,end.x,end.y,1,flip,.55*clamp(a*6));
+          return;
+        }
+        // The flash at his palm.
+        const start=flight(view,e,0);
+        if(a<.3)cut(g,FLASH,start.x,start.y-18,.5+a*2,undefined,clamp((.3-a)/.12));
+        if(a<FROM)return;
+        const q=clamp((a-FROM)/(skill.delay-FROM)),now=flight(view,e,q);
+        streaks(g,flight(view,e,q*.35),now,clamp(q*3));
+        // Fainter copies of itself trail behind.
+        for(let k=3;k>0;k--) {
+          const old=q-k*.18;
+          if(old<=0)continue;
+          const was=flight(view,e,old);
+          solid(view,g,e,was.x,was.y,was.size,flip,.52-k*.11);
+        }
+        solid(view,g,e,now.x,now.y,now.size,flip,.75+.2*q);
+        return;
+      }
+      const {x,y}=e,at=base(view,x,y),flip=view.palmSides?.get(e.id)??1,under=palmArt.hidden(view,e,x,at.y-MID);
+      if(!still&&a<.08&&!view.quake)view.quake={x,y,start:e.start,duration:.34};
+      if(a<.45)buddha(view,g,e,a,.18*clamp((.45-a)/.15));
+      if(a<.16) {
+        g.globalAlpha=(1-a/.16)*(under?.35:1);
+        glow(g,x,y,e.radius*1.2,'#fff4c4a0');
+        g.globalAlpha=1;
+      }
+      if(still) {
+        if(a<.34)solid(view,g,e,at.x,at.y,1,flip,clamp((.34-a)/.12)*.6);
+        return;
+      }
+      // The burst behind the hand, in four frames.
+      // It is thin where the hero stands in it.
+      const near=view.pos?.get('me'),over=near&&((near.x-x)/(e.radius*1.3))**2+((near.y-24-y)/e.radius)**2<1;
+      if(a<.3)cut(g,burst(a<.06?0:a<.12?1:a<.2?2:3),x,y+14,e.radius/110,e.radius/110,(over?.4:.85)*clamp((.3-a)/.08),96,100,'monkpalm');
+      // Pressed hard into the ground, then it stands a moment, lifts and fades.
+      const press=a<.07?1-a/.07:0;
+      if(a<HOLD)solid(view,g,e,at.x,at.y,1+.08*press,flip,.95,1-.12*press);
+      else if(a<GONE) {
+        const q=(a-HOLD)/(GONE-HOLD);
+        solid(view,g,e,at.x,at.y-18*q,1,flip,.95*(1-q)**1.4);
+      }
+      // Flakes of light go up from it; none across the hero.
+      for(let i=0;i<36;i++) {
+        const own=(a-HOLD-noise(i+300)*.22)/(.35+.3*noise(i+310));
+        if(own<=0||own>=1)continue;
+        const u=at.x+(noise(i+320)-.5)*96+Math.sin(own*7+i)*5,v=at.y-10-noise(i+330)*140-own*(30+noise(i+340)*60);
+        if(under&&Math.abs(u-under.x)<24&&v>under.y-60&&v<under.y+8)continue;
+        g.globalAlpha=clamp((1-own)*2);
+        g.fillStyle=i%5===0?'#fffdf0':i%2?'#ffd45a':'#ee8a10';
+        const s=noise(i+350)>.6&&own<.6?4:2;
+        g.fillRect(Math.round(u/2)*2,Math.round(v/2)*2,s,s);
+      }
+    }
+    return {ground,pieces,draw};
+  })();
   // ---- The bell ----
   // A temple bell of gold, painted once in pixels of two units: solid as it drops, then glass around him.
   const bell=arcane[90],DROP=.2,TURNS=.36,OPEN=.62;
@@ -1026,7 +1204,12 @@
     pieces:(...a)=>(sheeted()?burstPieces:starred)(...a),
     draw:(...a)=>(sheeted()?wash:lionHead)(...a)
   };
-  VK.spellArt[92]=palmArt.spell;
+  VK.spellArt[92]={
+    duration:palmArt.spell.duration,
+    ground:(...a)=>(palmSheeted()?sheetPalm.ground:palmArt.spell.ground)(...a),
+    pieces:(...a)=>(palmSheeted()?sheetPalm.pieces:palmArt.spell.pieces)(...a),
+    draw:(...a)=>(palmSheeted()?sheetPalm.draw:palmArt.spell.draw)(...a)
+  };
 
   // ---- Icons ----
   // A square of light behind what the skill shows.
@@ -1046,5 +1229,9 @@
   // The monk roaring, from the sheet; without it, the lion.
   VK.spellIcons.lionroar=()=>card('#3a0e06','#ff9a20a0',g=>sheeted()?g.drawImage(art.image('monkroar'),896,768,64,64,0,0,64,64)
     :g.drawImage(lion(),0,0,LION*2,LION*2,4,4,56,56));
-  VK.spellIcons.buddhapalm=()=>card('#2a1204','#ffd860b0',palmArt.icon);
+  // The palm from the sheet; without it, the hand made in code.
+  VK.spellIcons.buddhapalm=()=>card('#2a1204','#ffd860b0',g=>{
+    if(!palmSheeted()){palmArt.icon(g);return}
+    g.drawImage(art.image('monkpalm'),448,0,64,64,0,0,64,64);
+  });
 })();
