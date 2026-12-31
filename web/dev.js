@@ -71,3 +71,6 @@ import './build.js';
 import './supply.js';
 import './stage.js';
 import './siege.css';
+import './sfx.js';
+const heavenClips=import.meta.glob('../offline/assets/sfx/heaven/*.wav',{eager:true,query:'?url',import:'default'});
+VK.bootHeavenSfx(Object.fromEntries(VK.heavenSfx.names.map(n=>[n,heavenClips['../offline/assets/sfx/heaven/'+n+'.wav']])));

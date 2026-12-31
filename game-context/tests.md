@@ -28,6 +28,7 @@ node --test --test-name-pattern="golden army" offline/test/game.test.js
 | `web/test/runner-run.test.js` | Bandit and runner strides, attack and death frames, costumes, mirroring and fallback | `siege/draw-raiders.js` |
 | `offline/test/raiders.test.js` | Runner, gate breaker, shield guard, archer, drummer, the limit around a hero, gates, mixed waves, new scenes | The rules and `offline/src/siege/` |
 | `web/test/hits-view.test.js` | Bursts on struck foes of the first two heroes, Thiếu Lâm and Ngũ Độc: which skills, how many, that they end and change no rule | `offline/src/siege/hits.js` |
+| `web/test/sfx.test.js` | Siege skill sounds for Thương Thiên Vương: casts, misses, crowds, the Sound setting, broken files, and that a fight is unchanged | `web/sfx.js` |
 | `offline/test/defense.test.js` | Building, repair, soldiers, tower, the general, silver | `offline/src/siege/defense.js` |
 | `offline/test/works.test.js` | Better gates, fire, frost and watch towers | `offline/src/siege/works.js` |
 | `offline/test/squads.test.js` | Five more squads, tiers, single soldiers | `offline/src/siege/squads.js` |

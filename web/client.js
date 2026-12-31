@@ -98,9 +98,10 @@
   function handle(e) {
     view.event(e);
     drawer?.event(e);
+    const took=VK.sfx?.hear(e,{siege:!!solo.siege,school:me.school,id:me.id,sound,running:!!audio&&audio.state==='running'});
     if(siege?.event(e))return;
     const own=e.id===me.id;
-    if(['cast','heal','strike','drop','level','forge'].includes(e.type)&&(!e.x||dist(me,e)<220))effect(e.type);
+    if(!took&&['cast','heal','strike','drop','level','forge'].includes(e.type)&&(!e.x||dist(me,e)<220))effect(e.type);
     switch(e.type) {
       case 'talk':lastNpc=e;panel('npc');break;
       case 'level':if(own)note(say('Lên cấp ','Level ')+e.level+say(' • +'+(e.points||1)+' điểm võ học',' • +'+(e.points||1)+' skill point'+(e.points>1?'s':'')),true);break;
@@ -128,6 +129,7 @@
   function send(type,info={}) {
     // A command that moves him another way takes him out of a held walk.
     if(['target','auto','guide','stop','home'].includes(type)||type==='keys'&&(info.x||info.y))hold.end();
+    if(type==='school'||type==='siege'||type==='dev')VK.sfx?.hush();
     solo.command(hero,{type,...info});
     for(const e of solo.events.splice(0))handle(e);
     if(['school','form','buy','forge','equip','sell','rank','rename','dev','bind'].includes(type)&&screen)panel(screen);
@@ -366,7 +368,7 @@
       '<small>'+say(...words?.form??['Chọn một hình thái để dùng. Chỉ đổi trong làng.','Choose the form to use. Change it in the village.'])+'</small>'+foot;
   }
   function panel(id) {
-    release();hold.end();
+    release();hold.end();VK.sfx?.hush();
     if(id==='skills'&&screen!==id)tab=me.school;
     if(id!==screen)$('#body').scrollTop=0;
     screen=id;
@@ -512,7 +514,7 @@
       case 'zoom':
         view.zoom=({1:1.25,1.25:1.5,1.5:.85,.85:1})[view.zoom];resize();panel('options');break;
       case 'sound':
-        sound=!sound;write('vankiem.sfx',sound);
+        sound=!sound;write('vankiem.sfx',sound);VK.sfx?.setOn(sound);
         unlockAudio();effect('heal');panel('options');break;
       case 'backup':backup();break;
       case 'restore': {
@@ -537,6 +539,7 @@
     if(!sound||!window.AudioContext)return;
     if(!audio)audio=new AudioContext();
     if(audio.state==='suspended')audio.resume().catch(()=>{});
+    VK.sfx?.allow();VK.sfx?.unlock?.(audio);
   }
   function direction() {
     const held=k=>Number(keys.has(k));
@@ -670,9 +673,11 @@
     const passed=Math.min(.2,(time-lastTime)/1000);lastTime=time;
     // Paused, only the steps asked for one by one are run. A slow machine drops time beyond a second.
     if(clock.paused) {
+      if(!clock.held){VK.sfx?.hush();clock.held=true}
       bank=0;
       for(;clock.steps>0;clock.steps--)tick();
     } else {
+      clock.held=false;
       clock.steps=0;bank=Math.min(1,bank+passed*clock.speed);
       for(;bank>=VK.dt;bank-=VK.dt)tick();
     }
@@ -704,7 +709,7 @@
         $('#journal').hidden=true;
         $('#loading small').textContent=say(...words.place);
       }
-      controls();welcome();setupHUD();store();
+      controls();welcome();setupHUD();store();VK.sfx?.setOn(sound);
       setInterval(store,4000);
       if(training) {
         drawer=VK.trainingPanel?.({game:solo,hero,view,clock,send,say,icon,toast,note,address,words,
