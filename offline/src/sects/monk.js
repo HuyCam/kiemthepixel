@@ -202,6 +202,24 @@
     art.figure=(g,key,u,t,x,y,thrust,way,shine)=>thrust?.sheet==='monkstance'?
       stand(g,u,thrust,x,y,way):figure(g,key,u,t,x,y,thrust,way,shine);
   }};
+  // ---- The running pose ----
+  // assets/monkrun.png, loaded in dev mode only (web/sheets.js): without it he runs as in monk.png. He leans
+  // forward with the staff low in both hands. Rows as in monk.png, eight columns of one loop.
+  const RUN={cell:[78,67],foot:[39,62],columns:8,pace:13};
+  // Called by web/sheets.js when it has the sheet. Only a plain run is his: a stance, a swing or the spin
+  // gives way to the older drawing, and so does a glow round his figure, which only that one can paint.
+  VK.monkRun={sheet:RUN,register() {
+    const [w,h]=RUN.cell,[footX,footY]=RUN.foot,{figure}=art;
+    art.sheet('monkrun',{monkrun:[0,0,RUN.columns*w,5*h]});
+    art.figure=(g,key,u,t,x,y,thrust,way,shine)=>{
+      if(key!=='monk'||!u.moving||thrust||u.attack>0||shine)return figure(g,key,u,t,x,y,thrust,way,shine);
+      const [row,side]=VK.sectArt.monk.hero.ways[way??(u.face===-1?3:1)];
+      g.save();
+      if(u.hit>.08)g.globalAlpha=.64;
+      art.stamp(g,'monkrun',Math.floor(t*RUN.pace)%RUN.columns*w,row*h,w,h,footX,footY,x,y,side<0);
+      g.restore();
+    };
+  }};
   addSect('monk',{
     hero:{size:[1628,420],cell:[74,64],foot:[37,61],run:[8,8,8,8,6],idle:8,go:8,strike:16,
       ways:[[2,1],[1,1],[0,1],[1,-1],[2,-1],[4,1],[3,1],[4,-1]],portrait:[0,320,100,420],height:45},

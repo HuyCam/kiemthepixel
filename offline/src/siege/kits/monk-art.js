@@ -1043,6 +1043,8 @@
   VK.spellIcons.goldbell=()=>card('#3a1c04','#ffb820b0',g=>{
     g.drawImage(bellArt().gold,0,2,BW*2,BH*2-2,7,1,50,63);
   });
-  VK.spellIcons.lionroar=()=>card('#3a0e06','#ff9a20a0',g=>g.drawImage(lion(),0,0,LION*2,LION*2,4,4,56,56));
+  // The monk roaring, from the sheet; without it, the lion.
+  VK.spellIcons.lionroar=()=>card('#3a0e06','#ff9a20a0',g=>sheeted()?g.drawImage(art.image('monkroar'),896,768,64,64,0,0,64,64)
+    :g.drawImage(lion(),0,0,LION*2,LION*2,4,4,56,56));
   VK.spellIcons.buddhapalm=()=>card('#2a1204','#ffd860b0',palmArt.icon);
 })();

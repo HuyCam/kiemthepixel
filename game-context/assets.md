@@ -59,6 +59,7 @@ Each also holds the 100×100 HUD portrait below the rows. `run` in `lancers` giv
 | `avatar.png` | 2560×1136 | Giant spirit, crescent, lightning for Nhân Kiếm Hợp Nhất | `sword.js` |
 | `monkroar.png` | 1024×944 | Sư Tử Hống (dev mode only): 8 burst and 7 breaking-up frames of the golden dome (256×192), ground ring, cracked ground, flash, two stones, 8 dust frames, 16 small waves. Raw art and pack script in `../reference/monk-roar/` | `siege/kits/monk-art.js`, loaded by `web/sheets.js` |
 | `monkstance.png` | 600×325 | The Thiếu Lâm hero's stances when he casts a skill (dev mode only): cells of 60×65, foot (30,62), rows as `monk.png`; columns are three wind-up frames, the stance and its second frame, first for the palm stance, then for the roar. Raw art and pack script in `../reference/monk-stance/` | `sects/monk.js` (`VK.monkStance`), loaded by `web/sheets.js` |
+| `monkrun.png` | 624×335 | The Thiếu Lâm hero's run (dev mode only; without it he runs as in `monk.png`): leaning forward, the staff low in both hands. Cells of 78×67, foot (39,62), rows as `monk.png`, 8 frames. Standing, attacks and stances are unchanged. Clips and pack script in `../reference/monk-run/` | `sects/monk.js` (`VK.monkRun`), loaded by `web/sheets.js` |
 
 Cell positions are in the code: `parts` and `kinds` in `dragon.js`, `parts` in `sword.js`, and the `stamp` calls elsewhere.
 
@@ -75,6 +76,8 @@ Cell positions are in the code: `parts` and `kinds` in `dragon.js`, `parts` in `
 | Thúy Yên | `frost.png` | 1716×445 | `frostfx.png` | 1024×656 | ice crane, ice spikes, block of ice, snow, butterflies |
 
 In a siege battle (dev mode only) Ngũ Độc's R, Ngũ Độc Triều Tông, has a sheet of its own, `ngudoc.png` (2048×1285): the five creatures (cobra and its bite, scorpion, centipede, toad, gecko), their venom, vapour, splashes, dust, ground ring and shadow, and the skill's icon. `siege/kits/venom-art.js` holds the cells and only moves, scales, fades and layers them; `web/sheets.js` loads it. Its raw art and pack script are in `../reference/ngu-doc/`.
+
+The three common raiders (dev mode only) have `raider-bandit.png`, `raider-runner.png` and `raider-breaker.png` (192×96 each): cells of 48, feet anchor (24,46), facing left; columns are two runs, the blow and the fall, rows are two costumes. The breaker uses row 0 only, because row 1 wears horns. `siege/draw-raiders.js` draws them (the breaker at 1 world unit a pixel, the others at 0.75) and keeps the tinted brigand where the sheets are absent; `web/sheets.js` loads them. The art is the owner's, from `../user-instruction-n-reference/Van-Kiem-Raiders/`.
 
 ## Illustrated sheets
 

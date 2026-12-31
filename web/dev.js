@@ -42,6 +42,7 @@ import '../offline/src/siege/draw-supplies.js';
 import '../offline/src/siege/draw-stage.js';
 import '../offline/src/siege/draw-elites.js';
 import '../offline/src/siege/draw-casters.js';
+import '../offline/src/siege/draw-raiders.js';
 import '../offline/src/siege/bosses/patriarch-art.js';
 import '../offline/src/siege/bosses/sword-demon-art.js';
 import '../offline/src/siege/bosses/nine-tails-art.js';

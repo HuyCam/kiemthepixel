@@ -1,6 +1,6 @@
 # PixelLab generations: what was spent, 30 December 2026
 
-Balance 1,421 at the start, 1,117 after the last task: **304 spent**. The tasks below add up to 304.
+Balance 1,421 at the start, 1,100 after the last task: **321 spent**. The tasks below add up to 321.
 The figures come from job receipts, except the three inpaints (24), which are the service's estimates.
 
 ## By task
@@ -10,11 +10,13 @@ The figures come from job receipts, except the three inpaints (24), which are th
 | Xích Diễm Hộ Thể (Thương Thiên Nhẫn, C) | 12 | none | 0 | approved |
 | Long Chiến Ư Dã (Cái Bang, R) | 50 | none | 5 | approved |
 | Ngũ Độc Triều Tông (Ngũ Độc, R) | 127 | 150 | about 9 | approved |
-| Độc Vụ Trận (Ngũ Độc, C) | 25 | 60 | 3 | waiting for review |
-| Sư Tử Hống (Thiếu Lâm, C) | 50 | 80 | 11 | waiting for review |
-| Monk's skill stances (Thiếu Lâm) | 37 | 120 | 2 | waiting for review |
-| Mouse pointer | 3 | 20 | 1 | waiting for review |
-| **Total** | **304** | | **about 31 (10%)** | |
+| Độc Vụ Trận (Ngũ Độc, C) | 25 | 60 | 3 | approved |
+| Sư Tử Hống (Thiếu Lâm, C) | 50 | 80 | 11 | approved |
+| Monk's skill stances (Thiếu Lâm) | 37 | 120 | 2 | approved |
+| Mouse pointer | 3 | 20 | 1 | approved |
+| Monk's two-handed run (Thiếu Lâm) | 15 | 15 | 0 | approved |
+| Sư Tử Hống icon | 2 | none | 1 | approved |
+| **Total** | **321** | | **about 32 (10%)** | |
 
 ## What each one bought
 
@@ -89,6 +91,19 @@ The later fixes (cut-off tips, hard-edged entrance, head and body mismatch) cost
 ### Mouse pointer: 3
 
 One sword and two arrows. The first arrow looked like a spearhead.
+
+### Monk's two-handed run: 15
+
+| Item | Cost |
+| --- | ---: |
+| One new running pose, all directions | 10 |
+| Five run clips, no retries | 5 |
+
+A free side-view trial from the reference picture came first and cost nothing.
+
+### Sư Tử Hống icon: 2
+
+Two Pixen icons; the monk was kept, the lion head was not.
 
 ## Price by tool, as seen today
 

@@ -12,6 +12,7 @@
 | `web/siege.js`, `web/siege.css` | Dev mode only: battle bar, map strip, overview, panels, messages and camera panning of a siege |
 | `web/sheets.js` | Imports the PNG files and sets `VK.sheets` (id → URL) |
 | `web/client.js` | Start-up, main loop, input, HTML panels, translation, sound, local storage |
+| `web/hold.js` | `VK.walkHold`: holding the left mouse button on the ground keeps the hero walking to the pointer (walk commands only, never an attack) |
 | `offline/style.css` | All styles |
 | `offline/src/world.js` | Map shape, roads, water, props, villagers, spawn points, walkability, `path`, `visible`. Creates the global `VK` |
 | `offline/src/game.js` | All rules and numbers: skills, combat, enemies, quests, gear, saves. No DOM |
@@ -21,6 +22,7 @@
 | `offline/src/siege/draw.js` | Dev mode only: `VK.siegeArt`, the stand-in art of the bandit, Hall and entries, and what a siege adds to the maps |
 | `offline/src/siege/heroes.js` | Dev mode only: `VK.battle`, the heroes of a battle: sets of skills, levels 1 to 20, points |
 | `offline/src/siege/spells.js`, `kits/` | Dev mode only: what battle skills with files of their own share, with the list of reserved ids; for each such hero (Thương Thiên Nhẫn `flame`, Cái Bang `beggar`, Nga Mi `emei`, Đoàn Thị `duan`, Ngũ Độc `venom`, Thiếu Lâm `monk`, Thúy Yên `frost`) the set and new skills, and `-art` for their pictures and icons |
+| `offline/src/siege/draw-raiders.js` | Dev mode only: the own art of the bandit, runner and gate breaker, over `draw.js` |
 | `offline/src/siege/draw-stage.js`, `storm.js`, `blaze.js` | Dev mode only: elite and boss, Kiếm Khí Tung Hoành, the coat of fire |
 | `web/stage.js` | Dev mode only: start, pause and result screens, the battle hero's skills panel, boss bar, saved results |
 | `offline/src/siege/catalog.js`, `training.js` | Dev mode only: everything that can be spawned; the commands and scenes of the training ground |

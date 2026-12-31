@@ -32,6 +32,8 @@
   // A battle hero has a fifth skill, on C.
   let fifth=false;
   const keys=new Set();
+  // The left mouse button held on the ground (hold.js).
+  const hold=VK.walkHold({at:(x,y)=>view.world(x,y),walk:to=>send('walk',to),hero});
   const say=(vi,en)=>lang?en:vi;
   const icon=(id,cls='')=>'<img class="'+cls+'" src="'+iconURL(id)+'" alt="">';
   const money=n=>icon('coin','coin')+' '+n;
@@ -105,7 +107,7 @@
       case 'reward':note('+'+e.xp+' EXP   ·   +'+e.coins+say(' bạc',' silver'));break;
       case 'quest':note(say('Hoàn thành • ','Complete • ')+chapters[e.old][lang],true);break;
       case 'drop':note((e.kept?say('Nhặt được ','Found '):say('Túi đầy • Đã bán ','Bag full • Sold '))+gearName(e.slot)+' '+tierNames[e.tier-1][lang],true);break;
-      case 'death':close();note(say(...words?.death??['Trọng thương • Đã về bến','Wounded • Returned to the village']),true);break;
+      case 'death':hold.end();close();note(say(...words?.death??['Trọng thương • Đã về bến','Wounded • Returned to the village']),true);break;
       case 'locked':toast(say('Mở ở cấp ','Unlocks at level ')+e.level);break;
       case 'unlearned':toast(say('Chưa học chiêu này • Bấm K','Not learned yet • Press K'));break;
       case 'loot': {
@@ -124,6 +126,8 @@
     }
   }
   function send(type,info={}) {
+    // A command that moves him another way takes him out of a held walk.
+    if(['target','auto','guide','stop','home'].includes(type)||type==='keys'&&(info.x||info.y))hold.end();
     solo.command(hero,{type,...info});
     for(const e of solo.events.splice(0))handle(e);
     if(['school','form','buy','forge','equip','sell','rank','rename','dev','bind'].includes(type)&&screen)panel(screen);
@@ -362,7 +366,7 @@
       '<small>'+say(...words?.form??['Chọn một hình thái để dùng. Chỉ đổi trong làng.','Choose the form to use. Change it in the village.'])+'</small>'+foot;
   }
   function panel(id) {
-    release();
+    release();hold.end();
     if(id==='skills'&&screen!==id)tab=me.school;
     if(id!==screen)$('#body').scrollTop=0;
     screen=id;
@@ -550,7 +554,8 @@
     if(siege?.aimed(view.world(e.clientX,e.clientY),e.shiftKey))return;
     if(drawer?.click(view.world(e.clientX,e.clientY),e.shiftKey)||siege?.holds('walk'))return;
     const target=view.pick(e.clientX,e.clientY);
-    if(target)send('target',{i:target.id});else go(view.world(e.clientX,e.clientY));
+    if(target)send('target',{i:target.id});
+    else {go(view.world(e.clientX,e.clientY));return true}
   }
   // The sword shows where a click would set the hero on a foe, else the arrow. It is asked once a
   // frame, as a foe may walk under a mouse that lies still, or die there.
@@ -558,7 +563,7 @@
   function aim() {
     let on=false;
     // A panel, a fallen hero, a supply in hand or something being placed takes the click instead.
-    if(pointer&&!screen&&!siege?.holds('walk')&&!siege?.aiming&&!drawer?.placing) {
+    if(pointer&&!screen&&!siege?.holds('walk')&&!siege?.aiming&&!drawer?.placing&&!hold.on) {
       const hit=view.pick(pointer.x,pointer.y);
       on=!!hit&&solo.foe(hit.id)?.hp>0;
     }
@@ -570,8 +575,16 @@
     document.addEventListener('focusout',()=>{hover=''});
     $('#world').addEventListener('pointerdown',e=>{
       if(screen||siege?.press(e)||e.button!==0)return;
-      tapWorld(e);
+      // Only a press that set him walking may be held; a finger drags the view instead.
+      if(!tapWorld(e)||e.pointerType==='touch')return;
+      hold.start(e,performance.now());
+      // The release is then told here even over the HUD or outside the window.
+      $('#world').setPointerCapture(e.pointerId);
     });
+    window.addEventListener('pointermove',hold.move);
+    window.addEventListener('pointerup',hold.release);
+    window.addEventListener('pointercancel',hold.end);
+    window.addEventListener('blur',hold.end);
     // Right click drops what was about to be placed. A siege map has more uses for that button.
     if(training&&!siege)$('#world').addEventListener('contextmenu',e=>{e.preventDefault();drawer?.cancel()});
     // Where a mouse or pen rests on the field; null over the HUD, a panel or outside the window.
@@ -636,7 +649,7 @@
     window.addEventListener('blur',release);
     window.addEventListener('resize',resize);
     window.addEventListener('pagehide',()=>{release();store()});
-    document.addEventListener('visibilitychange',()=>{if(document.hidden){release();store()}});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden){release();hold.end();store()}});
   }
   function resize(){
     view.resize(innerWidth,innerHeight);regions=VK.layout(innerWidth,innerHeight,place,fifth);
@@ -669,6 +682,7 @@
     view.loot=solo.loot;
     view.siege=solo.siege;
     view.draw(time/1000,me,enemies,lang);
+    if(screen)hold.end();else hold.frame(time);
     aim();
     requestAnimationFrame(frame);
   }

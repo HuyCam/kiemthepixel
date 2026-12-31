@@ -34,6 +34,7 @@ VK.sheets={cast,places,garden,moves,extras,general,ember,palm,sage,dragon,fire,a
 // Only the battle of a stage casts Kiếm Khí Tung Hoành and Thương Thiên Kiếm Vũ, and that is dev only: a build holds none of it.
 if(import.meta.env.MODE==='dev') {
   VK.sheets.monkstance=(await import('../offline/assets/monkstance.png')).default;VK.monkStance.register();
+  VK.sheets.monkrun=(await import('../offline/assets/monkrun.png')).default;VK.monkRun.register();
   VK.sheets.stormfx=(await import('../offline/assets/stormfx.png')).default;
   VK.sheets.emberstorm=(await import('../offline/assets/emberstorm.png')).default;
   VK.sheets.scarletcoat=(await import('../offline/assets/scarletcoat.png')).default;
@@ -42,4 +43,7 @@ if(import.meta.env.MODE==='dev') {
   VK.sheets.monkroar=(await import('../offline/assets/monkroar.png')).default;
   VK.sheets.ngudoc=(await import('../offline/assets/ngudoc.png')).default;
   VK.sheets.mist=(await import('../offline/assets/mist.png')).default;
+  VK.sheets.raiderBandit=(await import('../offline/assets/raider-bandit.png')).default;
+  VK.sheets.raiderRunner=(await import('../offline/assets/raider-runner.png')).default;
+  VK.sheets.raiderBreaker=(await import('../offline/assets/raider-breaker.png')).default;
 }

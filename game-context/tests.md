@@ -40,6 +40,7 @@ node --test --test-name-pattern="golden army" offline/test/game.test.js
 | `offline/test/stage.test.js` | Stage 1: waves, countdown, elite, boss, weapon improvement, result | `offline/src/siege/` |
 | `web/test/defense-view.test.js` | Drawing the defense and crowds | The drawing files with a fake canvas |
 | `web/test/build.test.js` | Helpers of the build menu | `web/build.js` |
+| `web/test/hold.test.js` | Held left button: plain click, following, rate, release, no attack on a foe passed over | `web/hold.js` |
 | `web/test/siege-view.test.js` | Drawing the siege, pieces of ground, camera, map strip | The drawing files with a fake canvas |
 | `web/test/siege.test.js` | Helpers of the siege screens: wheel, dragging, warnings, status | `web/siege.js` |
 | `web/test/stage.test.js` | Start, pause and result screens, saved results, skills panel, boss bar | `web/stage.js` |
