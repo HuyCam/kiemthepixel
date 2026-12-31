@@ -1,6 +1,6 @@
-// The pictures of the three new battle skills of Thiếu Lâm. Dev mode only. No new sheet: the bell,
-// the palm and the lion are pixel art made in code, in the gold of the discipline, with the ginkgo
-// leaf of assets/monkfx.png. Timing comes from `arcane`.
+// The pictures of the three new battle skills of Thiếu Lâm. Dev mode only. The bell and the palm are
+// pixel art made in code, in the gold of the discipline, with the ginkgo leaf of assets/monkfx.png.
+// The roar is PixelLab art in assets/monkroar.png. Timing comes from `arcane`.
 (() => {
   const {art,pen,surface,arcane}=VK;
   const tau=2*Math.PI,clamp=n=>Math.max(0,Math.min(1,n));
@@ -574,6 +574,104 @@
       oval(g,e.cx,e.cy,e.far*q*(2-q),PALE,1.5);
     }
   }
+  // The roar as it is seen now: a dome of golden crescent waves bursts out round him over cracked
+  // ground. All of it is cut from assets/monkroar.png (dev mode only); without that sheet the older
+  // rings, stars and lion are drawn. The layout of the sheet is told in
+  // ../reference/monk-roar/tools/pack.py.
+  art.sheet('monkroar',{monkroar:[0,0,1024,944]});
+  const sheeted=()=>art.has('monkroar');
+  const BURST=1.15;
+  // Rectangles of the sheet: [left, top, width, height].
+  const RING=[768,576,256,176],CRACKS=[0,768,256,176],FLASH=[256,768,64,64];
+  const ROCKS=[[320,768,32,32],[352,768,32,32]];
+  const dome=n=>[n%4*256,Math.floor(n/4)*192,256,192];
+  const cloud=n=>[384+n*64,768,64,48];
+  const crescent=n=>[256+n*40,848,40,40];
+  const noise=n=>{const s=Math.sin(n*127.1+311.7)*43758.5453;return s-Math.floor(s)};
+  const ease=q=>q*(2-q);
+  // One of them with its point (u, v) on (x, y), `sx` by `sy` world units to the pixel.
+  function cut(g,[left,top,w,h],x,y,sx=1,sy=sx,alpha=1,u=w/2,v=h/2) {
+    if(alpha<=0)return;
+    g.save();g.globalAlpha*=Math.min(1,alpha);g.translate(x,y);g.scale(sx,sy);
+    g.drawImage(art.image('monkroar'),left,top,w,h,-u,-v,w,h);g.restore();
+  }
+  // The ring on the ground, its outer tips `r` across and as far down as a circle looks there.
+  const ring=(g,x,y,r,alpha)=>cut(g,RING,x,y,r/124,r*SLANT/75,alpha);
+  // The dome: eight frames of bursting, a moment whole, seven of breaking into sparks. Its foot in
+  // a cell is at (128, 160), and its 248 pixels are as wide as the stun reaches.
+  function crown(g,e,a,alpha) {
+    const n=a<.2?Math.floor(a/.025):a<.44?7:Math.min(14,8+Math.floor((a-.44)/.07));
+    const s=e.radius/124*(1+.05*clamp((a-.2)/.24));
+    cut(g,dome(n),e.cx,e.cy,s,s*.9,alpha,128,160);
+  }
+  // Under everyone, so the hero, the raiders and their stun signs are never behind it.
+  function burstGround(view,g,t,e) {
+    const a=age(t,e),still=calm(),r=e.radius,x=e.cx,y=e.cy,left=clamp((BURST-a)/.35);
+    g.globalAlpha=left;
+    glow(g,x,y,r*(still?1:clamp(a/.18)),'#ffc84040');
+    g.globalAlpha=1;
+    const open=still?1:.45+.55*ease(clamp(a/.1));
+    cut(g,CRACKS,x,y,r*open/122,r*open/122,clamp((BURST-a)/.55)*(still?.75:1));
+    // The ring is as wide as the stun reaches within a seventh of a second, and stays so.
+    ring(g,x,y,still?r:r*(.25+.75*ease(clamp(a/.14))),clamp((.85-a)/.3)*(still?.7:1));
+    if(still) {
+      const s2=r/124;
+      cut(g,dome(7),x,y,s2,s2*.9,clamp((.8-a)/.3)*.55,128,160);
+    } else crown(g,e,a,clamp((1-a)/.2));
+    // A dark air round him, so that his yellow robe stands out of the light.
+    g.save();g.globalAlpha=clamp((.75-a)/.25)*.8;glow(g,e.x,e.y-20,30,'#5a2604b0');g.restore();
+    // The flash at his feet.
+    if(!still)cut(g,FLASH,x,y+3,1+ease(clamp(a/.16)),.6+.4*ease(clamp(a/.16)),clamp((.24-a)/.12));
+    // Where soldiers heard him, small waves go on as far as his voice carries.
+    if(e.roused.length) {
+      const q=still?1:ease(clamp(a/.55)),far=r+(e.far-r)*q;
+      // A wave and its echo, each arc bulging away from him.
+      for(const [back,strong] of [[0,.85],[20,.45]])for(let i=0;i<16;i++) {
+        const b=i*tau/16;
+        cut(g,crescent(i),x+Math.cos(b)*(far-back),y+Math.sin(b)*(far-back)*SLANT,.55,.48,
+          clamp((.8-a)/.25)*(still?.7:1)*strong*clamp(a*8));
+      }
+    }
+    // The blow of his voice shakes the picture, by the means the stage already has.
+    if(!still&&a<.08&&!view.quake)view.quake={x,y,start:e.start,duration:.3};
+  }
+  // Dust driven outward and stones flung up, among the characters, and a flash on each foe that it
+  // struck dumb. So many of each and no more, however many foes there are.
+  function burstPieces(view,g,t,e) {
+    const a=age(t,e),list=[];
+    if(a<.18)for(const f of e.stunned.slice(0,30))list.push({y:f.y+1,draw() {
+      cut(g,FLASH,f.x,f.y-20,calm()?.35:.3+a,undefined,clamp((.18-a)/.08));
+    }});
+    if(calm()||a>=.95)return list;
+    const r=e.radius;
+    // Dust rolls out past the rim, to the sides and the front; none behind the dome.
+    if(a>=.08&&a<.72)for(let i=0;i<8;i++) {
+      const b=[-.2,.3,.85,1.4,1.9,2.5,3,3.45][i]+noise(i)*.15;
+      const out=r*(.75+.38*ease(clamp((a-.08)/.5))+noise(i+20)*.1);
+      const x=e.cx+Math.cos(b)*out,y=e.cy+Math.sin(b)*out*SLANT,s=.6+.3*noise(i+40);
+      const n=Math.min(7,Math.floor((a-.08)/.08));
+      // Its tail trails back towards him.
+      list.push({y,draw() {cut(g,cloud(n),x,y-6,Math.cos(b)>0?-s:s,s,.85)}});
+    }
+    for(let i=0;i<12;i++) {
+      const long=.55+.3*noise(i+60),q=a/long;
+      if(q>=1)continue;
+      const b=i*tau/12+.55+noise(i+70)*.3,out=r*(.3+(.5+.35*noise(i+80))*ease(q));
+      const x=e.cx+Math.cos(b)*out,y=e.cy+Math.sin(b)*out*SLANT;
+      const up=4*q*(1-q)*(28+40*noise(i+90)),s=.22+.2*noise(i+100);
+      list.push({y,draw() {cut(g,ROCKS[i%2],x,y-up-4,i%4<2?s:-s,s,clamp((1-q)*4))}});
+    }
+    return list;
+  }
+  // Over everyone, faint and brief: the wave washes across a crowd that would else hide it, and
+  // its front sweeps outward. Hero, raiders and stun signs show through.
+  function wash(view,g,t,e) {
+    const a=age(t,e);
+    if(calm()||a>=.55)return;
+    crown(g,e,a,.18*clamp((.55-a)/.2));
+    if(a<.22)ring(g,e.cx,e.cy,e.radius*(.45+.55*ease(a/.22)),(1-a/.22)*.4);
+  }
+
   // A star over each foe that it struck dumb; there may be hundreds, so only so many.
   function starred(view,g,t,e) {
     const a=age(t,e);
@@ -923,8 +1021,10 @@
     ground:lands,draw:drops
   };
   VK.spellArt[91]={
-    duration:e=>e.type==='cast'?ROAR:0,
-    ground:soundGround,pieces:starred,draw:lionHead
+    duration:e=>e.type!=='cast'?0:sheeted()?BURST:ROAR,
+    ground:(...a)=>(sheeted()?burstGround:soundGround)(...a),
+    pieces:(...a)=>(sheeted()?burstPieces:starred)(...a),
+    draw:(...a)=>(sheeted()?wash:lionHead)(...a)
   };
   VK.spellArt[92]=palmArt.spell;
 

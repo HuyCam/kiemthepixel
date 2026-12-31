@@ -599,13 +599,17 @@
           const coil=costume==='palm'&&u.hp>0&&this.effects.findLast(e=>e.fist&&e.i===VK.den+1&&e.id===u.id);
           if(coil)dragon.coil(g,t,x,y,coil,false);
           const echo=!cast&&costume==='sage'&&sword.mirrored(t,u,this.effects.findLast(e=>e.sage&&e.id===u.id&&e.i===VK.sworn+5));
+          // A battle skill may hold him in a pose and lift him off the ground: {angle,way,up,shine} with `f` for
+          // the figure's own thrust or `draw` for pictures of its own; without `angle` he is only lifted.
+          const held=!monster&&VK.worn?.find(w=>w.hold&&w.on(u))?.hold(t,u),up=held?.up||0;
           // A later sect poses its own hero, and may fade one who is hidden.
-          const look=VK.sectArt[costume],stance=look?.pose(t,u,this.effects.filter(e=>e.sect===costume&&e.id===u.id));
+          const look=VK.sectArt[costume],stance=held?.angle!==undefined?held:look?.pose(t,u,this.effects.filter(e=>e.sect===costume&&e.id===u.id));
           g.globalAlpha=monster?1:looks.reduce((a,o)=>a*(o.alpha?.(u)??1),1);
           if(doll){if(u.hit>.08)g.globalAlpha=.64;art.object(g,doll,t)}
           else if(monster&&siege&&monsters[u.kind].crowd)siege.raider(this,g,costume,u,t,x,y);
           else if(monster&&VK.stageArt?.has(u.kind))VK.stageArt.figure(this,g,t,x,y,u);
-          else art.figure(g,costume,u,t,x,y,echo||stance||cast&&{angle:cast.angle,f:cast.flurry?.22+.54*((t-cast.start)/cast.flurry%1):clamp((t-cast.start)/.32,0,1)},stance?.way??this.headings.get(u.id),divine);
+          else if(held?.draw)held.draw(g,x,y-up);
+          else art.figure(g,costume,u,t,x,y-up,echo||stance||cast&&{angle:cast.angle,f:cast.flurry?.22+.54*((t-cast.start)/cast.flurry%1):clamp((t-cast.start)/.32,0,1)},stance?.way??this.headings.get(u.id),held?.shine||divine);
           g.globalAlpha=1;
           if(divine)aura.front(g,t,x,y,seed,divine);
           if(coil)dragon.coil(g,t,x,y,coil,true);
@@ -624,13 +628,13 @@
           const showBar=monster?!quiet||u.hp<VK.topOf(u):hero&&!place.peaceful(p.x,p.y);
           const elite=monster&&!!monsters[u.kind].elite;
           // Keep a close target's name clear of the player and their weapon.
-          const ny=y-h-(showBar?8:3);
+          const ny=y-h-up-(showBar?8:3);
           const crowded=!hero && !quiet && Math.abs(x-me.x)<38 && ny>me.y-62 && ny<me.y+6;
           const labelX=crowded?me.x+(x<me.x?-1:1)*(boss?48:39):x;
           if(showBar){
             const width=boss?68:elite?46:quiet?broad?28:20:30, hp=monster?VK.topOf(u):VK.stats(u).hp;
-            box(labelX-width/2-1,y-h-6,width+2,4,'#1b1627');
-            box(labelX-width/2,y-h-5,Math.ceil(width*u.hp/hp),2,monster?'#ff6854':'#55e8c2');
+            box(labelX-width/2-1,y-h-up-6,width+2,4,'#1b1627');
+            box(labelX-width/2,y-h-up-5,Math.ceil(width*u.hp/hp),2,monster?'#ff6854':'#55e8c2');
           }
           if(!quiet)this.label(labelX,ny,name,elite?'#ff9a4a':monster&&monsters[u.kind].boss?'#ffd06a':c,this.w<600?12:14);
           if(this.debug.numbers&&(monster||hero))this.label(x,y+13,Math.ceil(u.hp)+' / '+(monster?VK.topOf(u):VK.stats(u).hp),'#fff',11);
@@ -688,8 +692,8 @@
       }
       // The reach of a war general and the circle of a stomp lie under everyone.
       VK.stageArt?.floor(this,g,t,enemies);
-      // So does the reach of a coat of fire, with the flames of those it burns.
-      if(p.coat>0)VK.blaze?.floor(this,g,t,me,p,enemies);
+      // So do the runes of a coat of fire and the flames of those it burns; its bursts stand over them.
+      if(p.coat>0)VK.blaze?.floor(this,g,t,me,p,enemies,layer);
       for(const w of VK.worn||[])if(w.on(p))w.floor?.(this,g,t,me,p,enemies);
       // The sword storm goes where its foe goes.
       for(const e of this.effects)if(e.storm) {

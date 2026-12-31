@@ -129,10 +129,21 @@
     const name=kind=>types?.[kind]?.name??[kind,kind];
     return [list.map(([k,n])=>n+' '+name(k)[0]).join(', '),list.map(([k,n])=>n+' '+name(k)[1]+(n>1?'s':'')).join(', ')];
   }
+  // Said the first time each elite shows up.
+  const ELITES={
+    'war-general':['Phản Tướng: giặc quanh cờ của hắn đánh mạnh và lì hơn','War general: raiders near his banner hit harder and take less'],
+    assassin:['Sát Thủ nhảy qua cổng, tìm cung thủ và y binh trước','Assassin: leaps over a gate and hunts archers and healers'],
+    'poison-master':['Độc Sư ném bình độc vào chỗ đông người, hãy tránh khỏi vòng độc','Poison master: throws poison into crowds. Leave the circle'],
+    'dark-monk':['Tà Tăng có Kim Chung hộ thể, chờ chuông tan rồi hãy dồn đòn','Dark monk: a golden bell shields him. Strike when it fades'],
+    sorcerer:['Tà Pháp Sư gọi sét: dồn đòn khi hắn niệm chú để phá chiêu','Sorcerer: calls lightning. Strike hard during his cast to break it'],
+    'demon-healer':['Tà Y chữa thương cho giặc, nên hạ hắn trước','Demonic healer: mends the raiders. Fell him first']
+  };
   // Losses at the posts that deserve a warning; the higher the number, the worse.
   const LOSSES={gatelow:1,towerfall:1,'general-down':2,gatefall:3};
+  // The name a general goes by, from his entry in the arsenal.
+  const chief=(unit,types=VK.arsenal)=>Object.values(types??{}).find(d=>d.cls==='general'&&d.unit===unit)?.name??['Võ tướng','The general'];
   // What a warning says about the road named `name`. `back`: seconds until a general returns.
-  function lossWords({type,hp,max,near},[vi,en],back) {
+  function lossWords({type,hp,max,near,item,unit},[vi,en],back) {
     const v=vi.toLowerCase(),e=en.toLowerCase();
     switch(type) {
       case 'gatelow': {
@@ -140,10 +151,14 @@
         return ['Cổng '+v+' còn '+n+'%'+(near>0?', '+near+' giặc':''),en+' gate at '+n+'%'+(near>0?', '+near+(near===1?' raider':' raiders'):'')];
       }
       case 'gatefall':return ['Cổng '+v+' đã đổ!','The '+e+' gate has fallen!'];
-      case 'towerfall':return ['Tiễn Tháp ở '+v+' đã đổ!','An arrow tower on the '+e+' has fallen!'];
+      case 'towerfall': {
+        const [a,b]=VK.arsenal?.[item]?.name??['Tiễn Tháp','Arrow tower'];
+        return [a+' ở '+v+' đã đổ!',b+' on the '+e+' has fallen!'];
+      }
       case 'general-down': {
         const n=Math.ceil(back);
-        return ['Triệu Phong gục ngã ở '+v+(n>0?', trở lại sau '+n+' giây':'!'),'Trieu Phong is down on the '+e+(n>0?', back in '+n+' s':'!')];
+        const [a,b]=chief(unit);
+        return [a+' gục ngã ở '+v+(n>0?', trở lại sau '+n+' giây':'!'),b+' is down on the '+e+(n>0?', back in '+n+' s':'!')];
       }
     }
     return null;
@@ -168,9 +183,10 @@
     map:['Chạm để đưa khung nhìn tới đó.','Tap to look at a place.'],
     help:['Chạm đất để đi, chạm kẻ địch để đánh. Kéo chuột phải, lăn chuột hoặc kéo hai ngón để xem chiến trường; giữ Shift khi lăn để xem lên xuống. Chạm chân dung để quay lại nhân vật.',
       'Tap to move or attack. Drag with the right button, use the wheel or drag with two fingers to look around; hold Shift with the wheel to look up and down. Tap the portrait to return to the hero.'],
-    keys:['N · Bảng luyện　 V · Xây thủ　 Enter · Nghênh chiến　 P · Tạm dừng','N · Training panel　 V · Build　 Enter · Call the wave　 P · Pause']
+    keys:['N · Bảng luyện　 V · Xây thủ　 X · Tiếp tế　 Enter · Nghênh chiến　 P · Tạm dừng',
+      'N · Training panel　 V · Build　 X · Supplies　 Enter · Call the wave　 P · Pause']
   };
-  VK.siegeTools={spot,wheel,gestures,watch,roadStatus,countdown,waveStatus,page,words,frontGate,gateWords,waveWords,lossWords,warner,LOSSES};
+  VK.siegeTools={ELITES,spot,wheel,gestures,watch,roadStatus,countdown,waveStatus,page,words,frontGate,gateWords,waveWords,chief,lossWords,warner,LOSSES};
 
   const FOLLOW=new Set(['arrowup','arrowleft','arrowdown','arrowright',' ','q','w','e','r']);
   // What a fallen hero cannot do. Asking for it is no mistake worth a message.
@@ -182,9 +198,17 @@
     const t=pair=>say(...pair),down=()=>hero.down>0;
     const frame=document.querySelector('#game'),world=document.querySelector('#world');
     const alarms=watch(),losses=warner();
+    const met=new Set();
+    // One a wave: the journal shows only its last two lines.
+    const meet=kinds=>{
+      const k=Object.keys(kinds??{}).find(k=>kinds[k]>0&&ELITES[k]&&!met.has(k));
+      if(k){met.add(k);note(t(ELITES[k]),true)}
+    };
     // The build menu: only where the defenses and build.js are loaded.
     const builder=game.siege.defense?VK.buildScreen?.({game,hero,view,send,say,icon,panel,close}):null;
-    let pick=3,shown='start',due=null,last=0;
+    let pick=3,shown='start',due=null,last=0,supplies=null;
+    // Right click drops what was in hand: a supply first, then a spawn of the training panel.
+    const drop=()=>{if(!supplies?.cancel())cancel()};
 
     const add=html=>{
       const box=document.createElement('div');
@@ -211,6 +235,13 @@
     }
     // The way into the build menu, with the silver at hand.
     const buildButton=cls=>'<button data-do="siege:build" class="'+cls+'">'+icon('coin')+'<b></b><span></span> <kbd>V</kbd></button>';
+    const supplyButton=cls=>'<button data-do="siege:supply" class="'+cls+'"><span></span> <kbd>X</kbd></button>';
+    function fillSupply(el) {
+      set(el.querySelector('span'),say('Tiếp tế','Supply'));
+      el.title=say('Tiếp tế (X)','Supplies (X)');
+      el.setAttribute('aria-label',el.title);
+    }
+    if(game.siege.defense?.supplyWhy)supplies=VK.supplyScreen?.({game,hero,view,screen,send,say,toast,panel,close,cancel,add})??null;
     function fillBuild(el) {
       const silver=Math.floor(game.siege.defense.silver),label=say('Xây thủ (V), '+silver+' Bạc','Build defenses (V), '+silver+' silver');
       set(el.querySelector('b'),String(silver));set(el.querySelector('span'),say('Xây','Build'));
@@ -227,7 +258,7 @@
       staged=!!(VK.battle&&VK.stageScreen);
       bar=add('<div id="battle" class="frame" role="group"><div class="sg-main"><div class="sg-line"><strong></strong><span></span>'+
         '<button data-do="siege:launch"><span></span> <kbd>Enter</kbd></button></div>'+
-        '<div class="sg-row"><div class="sg-hall"><i></i><b></b></div>'+(builder?buildButton('sg-build'):'')+
+        '<div class="sg-row"><div class="sg-hall"><i></i><b></b></div>'+(builder?buildButton('sg-build'):'')+(supplies?supplyButton('sg-supply'):'')+
         (staged?'<button data-do="siege:st.pause" class="sg-pause"><i></i><i></i></button>':'')+'</div></div>'+roadList()+'</div>');
       // Messages and hints start below the bar, whose height depends on the screen.
       new ResizeObserver(()=>frame.style.setProperty('--battle',bar.offsetTop+bar.offsetHeight+'px')).observe(bar);
@@ -253,7 +284,7 @@
       radar.addEventListener('contextmenu',e=>e.preventDefault());
     }
     // A map without waves has no battle bar, so the button stands by itself.
-    const lone=builder&&!battle?add('<div id="build-open">'+buildButton('frame')+'</div>'):null;
+    const lone=builder&&!battle?add('<div id="build-open">'+buildButton('frame')+(supplies?supplyButton('frame sg-supply'):'')+'</div>'):null;
     const fallen=add('<div id="fallen" class="frame" role="status" hidden><strong></strong><span></span></div>');
     if(VK.battle)stage=VK.stageScreen?.({game,hero,view,screen,send,say,icon,note,panel,close,changed,add,bar})??null;
     if(staged) {
@@ -263,7 +294,7 @@
     }
 
     // Looking around, on every map with a siege.
-    const hands=gestures({pan:(x,y)=>{if(!screen())view().pan(x,y)},tap,menu:cancel});
+    const hands=gestures({pan:(x,y)=>{if(!screen())view().pan(x,y)},tap,menu:drop});
     let byRight=false;
     world.addEventListener('pointermove',hands.move);
     world.addEventListener('pointerup',hands.up);
@@ -271,7 +302,7 @@
     window.addEventListener('blur',hands.drop);
     // Some systems send this on the press, some on the release: a right button is judged by the
     // gesture, and only the others (Ctrl+click) cancel here.
-    world.addEventListener('contextmenu',e=>{e.preventDefault();if(!byRight)cancel()});
+    world.addEventListener('contextmenu',e=>{e.preventDefault();if(!byRight)drop()});
     world.addEventListener('wheel',e=>{
       e.preventDefault();
       // A pinch arrives as a wheel with Ctrl.
@@ -303,7 +334,8 @@
       const guide=shown!=='start'?'':'<p></p><small>Enter · '+say('Gọi đợt giặc kế tiếp','Call the next wave')+'<br>'+
         say('Kéo chuột phải, lăn chuột hoặc kéo hai ngón · Xem chiến trường','Right-drag, wheel or two fingers · Look around')+'<br>'+
         say('Chạm chân dung · Quay lại nhân vật','Tap the portrait · Back to the hero')+'<br>M · '+say('Toàn cảnh','Overview')+
-        (builder?'<br>V · '+say('Xây cổng, tháp và đội quân bằng Bạc','Build gates, towers and squads with silver'):'')+'</small>';
+        (builder?'<br>V · '+say('Xây cổng, tháp và đội quân bằng Bạc','Build gates, towers and squads with silver'):'')+
+        (supplies?'<br>X · '+say('Dùng địa lôi, bùa và viện binh','Mines, charms and reinforcements'):'')+'</small>';
       return [text[0],text[1]+choice()+'<div class="buttons">'+
         button('go',shown==='start'?say('Bắt đầu','Start'):say('Đánh lại','Fight again'),'primary')+(shown==='start'?'':look)+'</div>'+guide];
     }
@@ -317,6 +349,7 @@
       send('siege',{what:'restart',roads:pick});
       const v=view();
       v.effects=[];v.pos.clear();v.follow();
+      supplies?.cancel();
       due=null;changed();sync();
     }
     function launch() {
@@ -331,8 +364,10 @@
       if(what.startsWith('roads-')){pick=Number(what.slice(6));panel('siege');return}
       if(what.startsWith('bd.')){builder?.act(what.slice(3));return}
       if(what.startsWith('st.')){stage?.act(what.slice(3));return}
+      if(what.startsWith('sp.')){supplies?.act(what.slice(3));return}
       switch(what) {
         case 'build':builder?.open();break;
+        case 'supply':supplies?.open();break;
         case 'open':open();break;
         case 'close':close();break;
         case 'launch':launch();break;
@@ -353,6 +388,7 @@
         set(fallen.lastChild,say('Đứng dậy sau ','Rising in ')+Math.ceil(hero.down)+say(' giây',' s'));
       }
       if(lone)fillBuild(lone.firstChild);
+      for(const el of frame.querySelectorAll('.sg-supply'))fillSupply(el);
       stage?.sync();
       if(!bar)return;
       if(builder)fillBuild(bar.querySelector('.sg-build'));
@@ -398,6 +434,10 @@
       // The battle hero's skills panel; `deed` tells what a skill does at a rank.
       arts:stage?deed=>stage.arts(deed):null,
       build:()=>builder.content(),
+      // The supply row, and the supply in hand: a tap on the ground, and putting it away.
+      supply:()=>supplies.content(),
+      aimed:(at,shift)=>!!supplies?.aimed(at,shift),
+      unaim:()=>!!supplies?.cancel(),
       // A press on the ground: true when it is, or may become, a look around.
       press(e) {
         byRight=e.button===2;
@@ -426,6 +466,7 @@
           if(!e.repeat)builder.open();
           return true;
         }
+        if(supplies?.key(e,k))return true;
         if(k!=='enter'||!battle)return false;
         e.preventDefault();
         if(!e.repeat)launch();
@@ -437,6 +478,12 @@
           // A held key must not buy again and again.
           if((k==='enter'||k===' ')&&e.repeat)e.preventDefault();
           if(k!=='v')return false;
+          if(!e.repeat)close();
+          return true;
+        }
+        if(screen()==='supply') {
+          if((k==='enter'||k===' ')&&e.repeat)e.preventDefault();
+          if(k!=='x')return false;
           if(!e.repeat)close();
           return true;
         }
@@ -454,6 +501,8 @@
         return true;
       },
       holds:id=>down()&&HELD.has(id),
+      // A supply is in hand: the next click drops it.
+      get aiming(){return !!supplies?.aiming},
       // A place chosen on the overview.
       jump(at) {
         if(!wide)return false;
@@ -472,21 +521,29 @@
         if(down()&&SILENT.has(e.type))return true;
         if(stage?.event(e))return true;
         const {defense,roads}=game.siege;
+        // A general's events may not name a road; his man does.
+        const general=(e.type==='general-down'||e.type==='general-up')&&defense?.allies.find(a=>a.cls==='general'&&a.unit===e.unit);
         if(Object.hasOwn(LOSSES,e.type)) {
-          // The general's events may not name a road; his squad does.
-          const general=e.type==='general-down'&&defense?.allies.find(a=>a.unit==='trieu-phong');
           const road=e.road??general?.road;
-          const words=roads[road]&&lossWords(e,roads[road].name,general?.down);
+          const words=lossWords(e,roads[road]?.name??HALL,general?.down);
           // Every loss goes into the journal; only some are called out.
           if(words)note(t(words),losses(game.tick*VK.dt,road,LOSSES[e.type]));
           return true;
         }
         switch(e.type) {
-          case 'general-up':note(say('Triệu Phong đã trở lại','Trieu Phong is back'),true);return true;
+          case 'general-up': {
+            const [a,b]=chief(e.unit);
+            note(say(a+' đã trở lại',b+' is back'),true);return true;
+          }
           case 'wave': {
             const who=waveWords(e.kinds);
             note(say('Đợt ','Wave ')+e.n+'/'+e.total+' • '+(who?t(who):say(e.count+' tên giặc đang tới',e.count+' raiders are coming')),true);
-            return true;
+            meet(e.kinds);return true;
+          }
+          case 'surge': {
+            const who=waveWords(e.kinds);
+            if(who)note(t(who),true);
+            meet(e.kinds);return true;
           }
           case 'cleared':note(say('Đã dẹp xong đợt '+e.n,'Wave '+e.n+' cleared'),true);return true;
           case 'won':note(say('Đại thắng • Đại Đường vẫn đứng vững','Victory • The Clan Hall stands'),true);break;
@@ -507,6 +564,7 @@
       frame(time) {
         if(due&&due.phase!==game.siege.phase)due=null;
         if(due&&time>=due.at&&!screen())open();
+        supplies?.frame();
         if(time-last<150)return;
         last=time;
         const s=game.siege;

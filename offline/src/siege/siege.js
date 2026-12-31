@@ -86,10 +86,16 @@
       this.due=this.roads.map(()=>0);this.queue=this.roads.map(()=>[]);this.wait=0;
       this.sent=this.roads.map(()=>0);this.seats=this.roads.map(()=>Array(8).fill(0));
       this.unpaid=false;
+      // Raiders still to come outside the numbered waves, see `surge`.
+      this.extras=[];
       // `prep`: seconds left until the next wave comes by itself. `time`: seconds since the first
       // wave, `kills` by anyone, and `result` what a battle won or lost came to.
       this.prep=0;this.time=null;this.kills=0;this.result=null;
       this.routes=[];this.nextRoute=0;
+      // Clouds of poison on the field, see elites.js.
+      this.clouds=[];
+      // Soldiers a fox has charmed, see bosses/nine-tails.js.
+      this.thralls=[];
       this.defense?.reset();
       this.count();
     }
@@ -154,14 +160,24 @@
       return this.refuse(p,'Lệnh không hợp lệ','Invalid command');
     }
     // What of a wound gets through to raider `m`, and how much harder than usual it strikes.
+    // `soften(siege,m,amount)` of a raider's type has the last word. Called once for every wound.
     soften(m,amount) {
-      const share=(m.led?SHIELD:1)*(m.iron>0?monsters[m.kind].iron.take:1);
-      return share<1?Math.max(1,Math.round(amount*share)):amount;
+      const def=monsters[m.kind],share=(m.led?SHIELD:1)*(m.iron>0?def.iron.take:1);
+      if(def.soften)amount=def.soften(this,m,amount);
+      if(share<1&&amount)amount=Math.max(1,Math.round(amount*share));
+      // What gets through also wears down a cast, see casters.js.
+      if(m.casting)VK.casting.hurt(this,m,amount);
+      return amount;
     }
+    // A move that takes time and can be broken, see casters.js.
+    cast(m,spec){return VK.casting.start(this,m,spec)}
     fury(m){return m.led?FURY:1}
     // The special moves of a boss, once a step. True while it is busy with one and does nothing else.
     special(m) {
-      const {iron,stomp}=monsters[m.kind],{game}=this;
+      const {iron,stomp,act}=monsters[m.kind],{game}=this;
+      if(m.casting)return VK.casting.step(this,m);
+      // The moves of an elite, see elites.js and casters.js. True while he is busy with one.
+      if(act)return act(this,m);
       if(iron) {
         if(m.iron>0)m.iron=less(m.iron);
         // The clock starts with his first fight: iron skin on a lonely march would be for nobody.
@@ -200,15 +216,16 @@
     // A raider fell, whoever did it.
     fell(m) {
       this.kills++;
-      if(!monsters[m.kind].boss)return;
+      if(!monsters[m.kind].boss||m.double)return;
       if(this.boss===m)this.boss=null;
       this.game.event('bossfall',{id:m.id,kind:m.kind,x:m.x,y:m.y});
     }
     // A wound from a soldier or a tower: nobody is rewarded but the common purse.
-    smite(m,amount,via) {
+    // `by` is the man or the tower who dealt it, for `soften` of a raider's type to know.
+    smite(m,amount,via,by) {
       const {game}=this;
       if(!(m.hp>0))return;
-      amount=this.soften(m,amount);
+      this.striker=by;amount=this.soften(m,amount);this.striker=null;
       m.hp-=amount;m.hit=.17;
       game.event('damage',{x:m.x,y:m.y,amount,crit:false,ally:true,...(game.cheats&&{foe:m.id,via})});
       if(m.endless&&m.hp<=0)m.hp=VK.topOf(m);
@@ -218,18 +235,49 @@
       if(!this.waves)return this.refuse(p,'Nơi này không có đợt giặc','There are no waves here');
       if(this.phase==='fight')return this.refuse(p,'Đợt giặc này chưa dẹp xong','This wave is not over yet');
       if(this.phase!=='ready')return this.refuse(p,'Trận đã kết thúc, hãy bắt đầu lại','The battle is over. Start again');
-      const open=this.roads.flatMap((r,i)=>r.open?[i]:[]),kinds=this.waveList[Math.min(this.wave,this.waveList.length-1)];
-      // Each kind is dealt over the open roads in turn, and spread evenly from the front of a
-      // road's queue to its end.
-      const queue=this.roads.map(()=>[]);
-      let count=0;
-      for(const [kind,n] of Object.entries(kinds))for(let i=0;i<n;i++)queue[open[count++%open.length]].push({kind,at:turn(kind,i,n)});
-      this.queue=queue.map(q=>q.sort((a,b)=>a.at-b.at).map(o=>o.kind));
-      this.due=this.queue.map(q=>q.length);
-      this.wave++;this.left=count;this.wait=0;this.phase='fight';this.unpaid=false;
+      const kinds=this.waveList[Math.min(this.wave,this.waveList.length-1)];
+      Object.assign(this,this.deal(kinds));
+      const count=this.left;
+      this.wave++;this.wait=0;this.phase='fight';this.unpaid=false;
       this.prep=0;this.time??=0;
       this.game.event('wave',{n:this.wave,total:this.waves,count,kinds:{...kinds}});
       return true;
+    }
+    // Each kind is dealt over the open roads in turn, and spread evenly from the front of a road's
+    // queue to its end.
+    deal(kinds) {
+      const open=this.roads.flatMap((r,i)=>r.open?[i]:[]),queue=this.roads.map(()=>[]);
+      let left=0;
+      for(const [kind,n] of Object.entries(kinds))for(let i=0;i<n;i++)queue[open[left++%open.length]].push({kind,at:turn(kind,i,n)});
+      const sorted=queue.map(q=>q.sort((a,b)=>a.at-b.at).map(o=>o.kind));
+      return {queue:sorted,due:sorted.map(q=>q.length),left};
+    }
+    // Raiders who belong to no numbered wave and pay no bonus, sent like one: see the patterns in
+    // casters.js. A kind that no loaded file has is left out.
+    surge(kinds,tough=1) {
+      if(this.phase==='lost')return false;
+      const known=Object.fromEntries(Object.entries(kinds).filter(([kind])=>Object.hasOwn(monsters,kind)));
+      const more=this.deal(known);
+      if(!more.left)return false;
+      this.extras.push({...more,wait:0,tough});
+      this.game.event('surge',{count:more.left,kinds:known});
+      return true;
+    }
+    // The next rank at every entry, out of `from`: the wave itself, or raiders outside it.
+    pour(from,tough=1) {
+      if(!from.left||(from.wait-=dt)>.001)return;
+      from.wait=PAUSE;
+      const {growth,game}=this;
+      let room=CROWD-game.enemies.filter(m=>m.hp>0).length;
+      // One raider a road in turn, the longest queue first, so a full field holds up all roads alike.
+      for(let n=0;n<RANK;n++)for(const road of from.due.map((_,i)=>i).sort((a,b)=>from.due[b]-from.due[a]||a-b)) {
+        if(!from.due[road]||room<1)continue;
+        const kind=from.queue[road].shift()||'bandit';
+        // A boss is what he is in whatever wave he comes.
+        const grown=monsters[kind].boss?1:growth;
+        this.send(kind,road,{max:Math.round(monsters[kind].hp*grown*tough),...(grown>1&&{growth:grown})});
+        from.due[road]--;from.left--;room--;
+      }
     }
     // How strong the raiders of the present wave are, against 1 in the first.
     get growth(){return 1+GROWTH*Math.max(0,this.wave-1)}
@@ -244,7 +292,7 @@
     // Nobody else comes in this wave.
     callOff() {
       this.forfeit();
-      this.left=0;this.due.fill(0);this.queue=this.roads.map(()=>[]);this.count();
+      this.left=0;this.due.fill(0);this.queue=this.roads.map(()=>[]);this.extras=[];this.clouds.length=0;this.count();
     }
     mend() {
       this.hall.hp=this.hall.max;
@@ -378,6 +426,7 @@
       for(const m of game.enemies) {
         if(m.road===undefined)continue;
         m.mob=null;
+        if(m.casting&&(m.stun>0||m.held>0||m.frozen>0))VK.casting.stop(this,m);
         m.led=banners.some(g=>g!==m&&dist(g,m)<=monsters[g.kind].aura);
         const def=monsters[m.kind];
         if(m.hp>0&&m.aggro!=null&&def.crowd&&!def.heedless)after.get(m.aggro)?.push(m);
@@ -436,7 +485,8 @@
       const aim=this.around(m,next);
       if(m.way&&(game.tick+m.id)%10===0&&game.map.visible(m,next))m.way=null;
       if(m.way&&dist(m,m.way[m.leg])<.5&&++m.leg>=m.way.length)m.way=null;
-      pace*=m.gait;
+      // `haste`: a boss in a rage, see bosses/patriarch.js.
+      pace*=m.gait*(m.haste??1);
       VK.follow(game.map,m,m.way?m.way[m.leg]:aim,pace);
       // Hardly any ground covered in a second: something is in the way.
       if(++m.paces>=20) {
@@ -445,8 +495,8 @@
       }
     }
     // One blow of raider `m` against the Hall.
-    batter(m) {
-      const {hall,game}=this,{atk,raze=atk}=monsters[m.kind],amount=Math.round(raze*(m.growth??1)*this.fury(m));
+    batter(m,blow) {
+      const {hall,game}=this,{atk,raze=atk}=monsters[m.kind],amount=blow??Math.round(raze*(m.growth??1)*this.fury(m));
       hall.hp=Math.max(0,hall.hp-amount);hall.hit=.17;
       // An unbreakable Hall takes the whole blow and stands whole again, as an endless foe does.
       if(hall.endless&&hall.hp<=0)hall.hp=hall.max;
@@ -468,7 +518,7 @@
       for(const r of roads)r.alive=r.near=0;
       for(const m of this.game.enemies) {
         if(m.hp<=0)continue;
-        if(monsters[m.kind].boss)this.boss??=m;
+        if(monsters[m.kind].boss&&!m.double)this.boss??=m;
         if(m.road===undefined)continue;
         const r=roads[m.road];
         this.alive++;r.alive++;
@@ -480,21 +530,13 @@
       hall.hit=Math.max(0,hall.hit-dt);
       if(this.time!==null&&!game.frozen&&(this.phase==='ready'||this.phase==='fight'))this.time+=dt;
       if(this.prep&&this.phase==='ready'&&!game.frozen&&!(this.prep=less(this.prep)))this.launch(null);
-      if(this.phase==='fight'&&this.left&&!game.frozen&&(this.wait-=dt)<=.001) {
-        this.wait=PAUSE;
-        const {growth}=this;
-        let room=CROWD-game.enemies.filter(m=>m.hp>0).length;
-        // One raider a road in turn, the longest queue first, so a full field holds up all roads alike.
-        for(let n=0;n<RANK;n++)for(const road of this.due.map((_,i)=>i).sort((a,b)=>this.due[b]-this.due[a]||a-b)) {
-          if(!this.due[road]||room<1)continue;
-          const kind=this.queue[road].shift()||'bandit';
-          // A boss is what he is in whatever wave he comes.
-          const grown=monsters[kind].boss?1:growth;
-          this.send(kind,road,{max:Math.round(monsters[kind].hp*grown),...(grown>1&&{growth:grown})});
-          this.due[road]--;this.left--;room--;
-        }
+      if(this.phase==='fight'&&!game.frozen)this.pour(this);
+      if(this.extras.length&&this.phase!=='lost'&&!game.frozen) {
+        for(const more of this.extras)this.pour(more,more.tough);
+        this.extras=this.extras.filter(more=>more.left);
       }
       this.defense?.step();
+      for(const tick of VK.siegeTicks??[])tick(this);
       this.count();
       const {boss}=this;
       if(boss&&!boss.hailed){boss.hailed=true;game.event('boss',{id:boss.id,kind:boss.kind})}

@@ -12,10 +12,10 @@
   const grows={extra:[10,12,15,18,20],basic:[1,5,10,15,20]};
   // The places that take points, in the order `Spend for me` fills them; a set may have its own `order`.
   const order=['main1','main3','main4','inner','main2'];
-  // By school: one or more sets the player chooses from. Skills are global ids.
+  // By school: one or more sets the player chooses from. Skills are global ids. The files in kits/
+  // add those of the other disciplines.
   const kits={
     1:[{id:'spear',name:['Thương Vương','King of spears'],main:[6,4,8,10],inner:[5,7],extra:9,order:['main1','inner','main3','main4','main2']}],
-    3:[{id:'fire',name:['Liệt Hỏa','Raging fire'],main:[1,2,37,3],inner:[35,36],extra:38}],
     5:[{id:'one',name:['Nhân Kiếm','Man and sword'],main:[19,20,21,24],inner:[22],extra:39},
       {id:'rain',name:['Vạn Kiếm','Ten thousand swords'],main:[19,20,21,23],inner:[22],extra:39}]
   };
@@ -135,7 +135,7 @@
 
   // Experience for one raider, whoever felled it: every battle hero gets all of it.
   function earn(game,m) {
-    const xp=monsters[m.kind].exp;
+    const xp=m.double?0:monsters[m.kind].exp;
     if(!xp)return;
     for(const p of game.players) {
       if(!p.kit||p.level>=TOP)continue;

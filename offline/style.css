@@ -2,12 +2,19 @@
 *{box-sizing:border-box}
 body{margin:0;background:#0d2127;color:var(--cream);font:14px/1.4 Arial,"DejaVu Sans",sans-serif;overflow:hidden;user-select:none}
 button,input{font:inherit;color:inherit}
-button{cursor:pointer;border:none;background:transparent;padding:0;text-shadow:0 1px 2px #000;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{border:none;background:transparent;padding:0;text-shadow:0 1px 2px #000;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button:hover:not(:disabled){filter:brightness(1.2)}
 button:active:not(:disabled){filter:brightness(1.45)}
-button:disabled{cursor:default;opacity:.48}
+button:disabled{opacity:.48}
 button:focus-visible,input:focus-visible{outline:2px solid var(--jade);outline-offset:3px}
 img,#world,#radar,#atlas{image-rendering:pixelated}
+/* The game's own mouse pointers, the tip at (1,1). The second line of each gives sharp screens the 2x picture. */
+html{cursor:url(assets/cursor-arrow.png) 1 1,default;cursor:-webkit-image-set(url(assets/cursor-arrow.png) 1x,url(assets/cursor-arrow-2x.png) 2x) 1 1,default}
+/* Over something the hero can attack, see `aim` in web/client.js. */
+#world.strike{cursor:url(assets/cursor-sword.png) 1 1,pointer;cursor:-webkit-image-set(url(assets/cursor-sword.png) 1x,url(assets/cursor-sword-2x.png) 2x) 1 1,pointer}
+/* Browsers give these cursors of their own. */
+button,a,select,summary,label,input[type=button],input[type=submit],input[type=checkbox],input[type=radio],input[type=range]{cursor:inherit}
+input:not([type=button],[type=submit],[type=checkbox],[type=radio],[type=range]),textarea{cursor:text}
 img{display:inline-block;vertical-align:middle;pointer-events:none}
 strong,h2{font-family:Georgia,"Times New Roman",serif;font-weight:700}
 small{font-size:12px;color:#c2d5c9}
@@ -15,7 +22,7 @@ b{font-weight:700}
 [hidden]{display:none!important}
 #game,#world,#shade,#labels,#overlay,#loading{position:absolute;inset:0;width:100%;height:100%}
 #game{overflow:hidden}
-#world{touch-action:none;cursor:crosshair}
+#world{touch-action:none}
 #shade,#labels{pointer-events:none}
 #shade{background:radial-gradient(ellipse at 50% 47%,transparent 52%,#070e2855 100%)}
 #game>button,#game>nav,#toasts{position:absolute}
@@ -101,7 +108,7 @@ h2{font-size:22px;color:var(--gold);margin:0}
 #body button.primary{background:linear-gradient(#38695a,#15504c);border-color:#a9c493;color:#efffd0}
 #body .buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
 #body .stats{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:10px;background:#06162180;color:var(--jade);font-size:13px}
-#body #atlas{display:block;width:100%;height:auto;cursor:crosshair;border:1px solid var(--gold)}
+#body #atlas{display:block;width:100%;height:auto;border:1px solid var(--gold)}
 #loading{background:radial-gradient(#244049,#071821);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
 #loading strong{font-size:54px;color:var(--gold);text-shadow:0 4px 10px #0b111d}
 #loading small{letter-spacing:4px;text-transform:uppercase;color:var(--cream)}

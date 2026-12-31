@@ -2,7 +2,7 @@
 
 [Back to the index](README.md)
 
-All sheets are PNG files in `offline/assets/`. Exact cell sizes, foot positions and animation speeds are in the [main README](../README.md#pixel-configuration). There are no sound files: `effect` in `web/client.js` makes the sounds. `docs/` holds pictures for the README only.
+All sheets are PNG files in `offline/assets/`. Exact cell sizes, foot positions and animation speeds are in the [main README](../README.md#pixel-configuration). There are no sound files: `effect` in `web/client.js` makes the sounds. `docs/` holds pictures for the README only. `cursor-arrow.png` and `cursor-sword.png` (32×32, tip at (1,1), with `-2x` copies) are the mouse pointers, not sheets: `offline/style.css` names them, and `aim` in `web/client.js` puts the sword on over a foe.
 
 ## How a sheet reaches the screen
 
@@ -55,7 +55,10 @@ Each also holds the 100×100 HUD portrait below the rows. `run` in `lancers` giv
 | `dragon.png` | 1792×976 | Emerald dragons: flying, rising, diving, leaving, coiling | `dragon.js` |
 | `swordfx.png` | 1584×892 | Icons; yin-yang disc, circles, swords, waves, shield, bursts | `sword.js`, `icons.js` |
 | `qiwave.png` | 1280×768 | Battle ground wave, 4×4 cells of 320×192, pivot (12,96), last cell blank | `sword.js`, registered in `siege/storm.js` |
+| `mist.png` | 1856×1224 | Độc Vụ Trận: cells of 232, circle radius 113. Row 0: the pool, 8 frames. Rows 1–4: the rim, 32 turns of one seventh of a circle. Below: the icon, 64 px. Raw art and `pack.py` in `../reference/ngu-doc-mist/` | `siege/kits/venom-art.js` |
 | `avatar.png` | 2560×1136 | Giant spirit, crescent, lightning for Nhân Kiếm Hợp Nhất | `sword.js` |
+| `monkroar.png` | 1024×944 | Sư Tử Hống (dev mode only): 8 burst and 7 breaking-up frames of the golden dome (256×192), ground ring, cracked ground, flash, two stones, 8 dust frames, 16 small waves. Raw art and pack script in `../reference/monk-roar/` | `siege/kits/monk-art.js`, loaded by `web/sheets.js` |
+| `monkstance.png` | 600×325 | The Thiếu Lâm hero's stances when he casts a skill (dev mode only): cells of 60×65, foot (30,62), rows as `monk.png`; columns are three wind-up frames, the stance and its second frame, first for the palm stance, then for the roar. Raw art and pack script in `../reference/monk-stance/` | `sects/monk.js` (`VK.monkStance`), loaded by `web/sheets.js` |
 
 Cell positions are in the code: `parts` and `kinds` in `dragon.js`, `parts` in `sword.js`, and the `stamp` calls elsewhere.
 
@@ -70,6 +73,8 @@ Cell positions are in the code: `parts` and `kinds` in `dragon.js`, `parts` in `
 | Nga Mi | `lotus.png` | 1738×450 | `lotusfx.png` | 1872×712 | lotus, crystal bursts, falling swords, halo |
 | Ngũ Độc | `venom.png` | 1210×440 | `venomfx.png` | 1248×816 | poison wind, snakes, ghost palm and its print, straw effigy, moths |
 | Thúy Yên | `frost.png` | 1716×445 | `frostfx.png` | 1024×656 | ice crane, ice spikes, block of ice, snow, butterflies |
+
+In a siege battle (dev mode only) Ngũ Độc's R, Ngũ Độc Triều Tông, has a sheet of its own, `ngudoc.png` (2048×1285): the five creatures (cobra and its bite, scorpion, centipede, toad, gecko), their venom, vapour, splashes, dust, ground ring and shadow, and the skill's icon. `siege/kits/venom-art.js` holds the cells and only moves, scales, fades and layers them; `web/sheets.js` loads it. Its raw art and pack script are in `../reference/ngu-doc/`.
 
 ## Illustrated sheets
 
@@ -113,6 +118,7 @@ Raw frames, prompts, PixelLab job ids and the scripts that pack sheets are kept 
 | `r-warspirit`, `e-warcry`, `e-startrail` | `heaven.png` |
 | `r-march` | `guard.png` |
 | `e-army` | `army.png` |
+| `ngu-doc` | `ngudoc.png` |
 | `skill-art` (`king`, `flame`, `palm`) | `kingfx.png`, `flamefx.png`, `palmfx.png` |
 | `e-aura`, `q-fire`, `r-inferno`, `r-spear` | `aura.png`, `fire.png`, `demon.png`, `skyspear.png` |
 | `sects/<key>` (with `effects`) | `<key>.png`, `<key>fx.png` of the later sects |

@@ -26,7 +26,7 @@ function canvas(width=0,height=0) {
 globalThis.document={createElement:()=>canvas()};
 for(const file of ['world','game','paint','terrain','scenery','atlas','aura','flame','king','dragon','sword',
   'sects/registry','sects/monk','sects/duke','sects/lotus','sects/venom','sects/frost','icons','view',
-  'maps/gates','siege/units','siege/heroes','siege/defense','siege/siege','siege/catalog','siege/training'])
+  'maps/gates','siege/units','siege/heroes','siege/spells','siege/kits/flame','siege/defense','siege/siege','siege/catalog','siege/training'])
   require('../../offline/src/'+file+'.js');
 const {VK}=globalThis;
 const loaded=VK.loadArt(async id=>({width:4096,height:4096,id}));
@@ -69,7 +69,7 @@ test('the battle draws without blaze.js, as a build does',async()=>{
   assert.ok(b.p.coat>0);
 });
 
-test('the coat and both forms of the ultimate draw from real events',async()=>{
+test('the coat and Liệt Hỏa Phần Tâm draw from real events',async()=>{
   require('../../offline/src/siege/blaze.js');
   const b=await battle();
   spy(calls=>{
@@ -79,12 +79,12 @@ test('the coat and both forms of the ultimate draw from real events',async()=>{
     const worn=b.tick().length;
     assert.deepEqual([...new Set(calls)].sort(),['back','floor','front']);
     assert.ok(worn>bare);
-    // Liệt Hỏa and Ma Diễm at once, with the lotus under them.
+    // With the lance storm at once, which has no picture without flame-art.js, and the lotus under them.
     b.cast(2);for(let i=0;i<6;i++)b.tick();
     b.cast(3);for(let i=0;i<6;i++)b.tick();
     b.cast(1);
     for(let i=0;i<170;i++)b.tick();
-    assert.deepEqual(b.events.filter(e=>e.type==='cast'&&e.i===3).map(e=>e.form),[1,0]);
+    assert.deepEqual(b.events.filter(e=>e.type==='cast'&&e.i===3).map(e=>e.form),[1]);
     calls.length=0;
     b.tick();
     assert.equal(b.p.coat,0);
@@ -114,7 +114,7 @@ test('reduced motion keeps the coat still and smaller',async()=>{
 test('the new skills have icons',async()=>{
   await loaded;
   const p={school:3,form:0,kit:{}};
-  assert.deepEqual([1,2,37,3,38,35,36].map(i=>VK.skillIcon(p,i)),['f1','f2','f4','f3','mantle','f6','f5']);
+  assert.deepEqual([1,2,37,38,35,36].map(i=>VK.skillIcon(p,i)),['f1','f2','f4','mantle','f6','f5']);
   assert.equal(VK.skillIcon({school:3,form:1},3),'f4');
   assert.equal(VK.skillIcon({school:5},39),'storm');
   for(const id of ['mantle','f4'])assert.ok(VK.icon(id).width>0,id);

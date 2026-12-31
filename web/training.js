@@ -66,7 +66,10 @@
 
   const effects={burn:['Thiêu đốt','Burn'],venom:['Độc','Poison'],mark:['Hóa Cốt','Mark'],
     echo:['Hình nhân rơm','Straw effigy'],burst:['Sen nổ','Lotus burst'],
-    infantry:['Bộ Binh','Infantry'],archer:['Cung Binh','Archers'],tower:['Tiễn Tháp','Arrow tower'],'trieu-phong':['Triệu Phong','Trieu Phong']};
+    infantry:['Bộ Binh','Infantry'],archer:['Cung Binh','Archers'],tower:['Tiễn Tháp','Arrow tower'],'trieu-phong':['Triệu Phong','Trieu Phong'],
+    shield:['Thuẫn Binh','Shields'],spear:['Thương Binh','Spears'],crossbow:['Nỏ Binh','Crossbows'],cavalry:['Kỵ Binh','Cavalry'],healer:['Y Binh','Healers'],
+    'thiet-son':['Thiết Sơn','Thiet Son'],'han-tuyet':['Hàn Tuyết','Han Tuyet'],'xich-viem':['Xích Viêm','Xich Viem'],'than-tien':['Thần Tiễn','Than Tien'],
+    'bach-lien':['Bạch Liên','Bach Lien'],'loi-chan':['Lôi Chấn','Loi Chan'],fire:['Lửa','Fire'],mine:['Địa Lôi','Mine'],thunder:['Lôi Phù','Thunder charm']};
   // What the game's own screens say differently here.
   const words={
     place:['Sân Luyện','Training ground'],
@@ -129,14 +132,16 @@
       const list=VK.catalog.filter(e=>e.tab===state.tab),items=state.tab==='items';
       // What is built at a post has no shape, side or behavior to choose.
       const built=list.some(e=>e.defense)||['squads','troops','generals','structures'].includes(state.tab);
-      const foes=!items&&!built;
+      // A wave pattern goes out as soon as it is chosen.
+      const waves=state.tab==='waves',foes=!items&&!built&&!waves;
       return '<div class="tp-tabs">'+VK.catalogTabs.map(c=>button('tab',c.id,t(c.name),{on:'tab:'+c.id})).join('')+'</div>'+
         '<div class="tp-list">'+list.map(e=>button('pick',e.id,(e.icon?icon(e.icon):'')+'<span>'+escape(t(e.name))+
-          (e.ready?e.defense?'<small>'+say('vào chốt gần nhất','to the nearest post')+'</small>':'':
+          (e.ready?e.defense?'<small>'+say('vào chốt gần nhất','to the nearest post')+'</small>':
+            e.pattern?'<small>'+say('ra từ các cửa đang mở','through the open entries')+'</small>':'':
             '<small>'+(e.fixed?say('có sẵn trên bản đồ','on the map'):phase(e.phase))+'</small>')+'</span>',e.ready?{on:'pick:'+e.id}:{off:true})).join('')+
         (list.length?'':'<small>'+say('Chưa có gì','Nothing yet')+'</small>')+'</div>'+
-        group(say('Số lượng','Count'),choice('count',[1,5,10,50,100,500],v=>v))+
-        (built?'<small>'+say('Dựng miễn phí ở chốt gần chỗ bấm nhất.','Built for free at the post nearest to your click.')+'</small>':
+        (waves?group(say('Độ trâu','Toughness'),choice('tough',[1,10,50,1000],v=>'×'+v)):group(say('Số lượng','Count'),choice('count',[1,5,10,50,100,500],v=>v)))+
+        (waves?'':built?'<small>'+say('Dựng miễn phí ở chốt gần chỗ bấm nhất.','Built for free at the post nearest to your click.')+'</small>':
           group(say('Đội hình','Shape'),choice('shape',['point','line','circle','ranks'],
             v=>t({point:['Một điểm','Point'],line:['Hàng ngang','Line'],circle:['Vòng tròn','Circle'],ranks:['Hàng quân','Ranks']}[v]))))+
         (items?group(say('Bậc đồ','Gear tier'),choice('tier',[1,2,3,4,5],v=>v))+group(say('Cường hóa','Plus'),choice('plus',[0,1,2,3,4,5],v=>'+'+v)):'')+
@@ -288,6 +293,7 @@
         case 'section':state.section=arg;body.scrollTop=0;render();return;
         case 'tab':state.tab=arg;render();return;
         case 'pick':
+          if(entry(arg)?.pattern){dev('spawn',{entry:arg,x:0,y:0,tough:state.tough});return}
           state.pick=state.pick===arg?null:arg;
           // On a phone the sheet would cover the ground to be tapped.
           if(state.pick&&narrow())state.open=false;
@@ -366,6 +372,7 @@
         return true;
       },
       cancel,event,
+      get placing(){return !!state.pick},
       frame(time) {
         frames++;
         if(time-since>=1000){fps=since?frames*1000/(time-since):0;frames=0;since=time}

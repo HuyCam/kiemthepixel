@@ -2,7 +2,7 @@
 // The hooks that battle skills with a file of their own hang on, tried with a made-up skill.
 const test=require('node:test');
 const assert=require('node:assert/strict');
-for(const file of ['world','game','paint','maps/training','maps/gates','siege/units','siege/heroes','siege/spells','siege/defense','siege/siege','siege/catalog','siege/training'])
+for(const file of ['world','game','paint','maps/training','maps/gates','siege/units','siege/heroes','siege/spells','siege/kits/flame','siege/defense','siege/siege','siege/catalog','siege/training'])
   require('../src/'+file+'.js');
 const {Game,maps,training,battle,arcane,spells,save,stats}=VK;
 

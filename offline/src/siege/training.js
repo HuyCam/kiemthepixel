@@ -161,10 +161,20 @@
     if(entry.fixed)return refuse(game,p,'Công trình này là một phần của bản đồ, không đặt thêm được','This is part of the map and cannot be placed');
     if(!entry.ready)return refuse(game,p,'Chưa có, sẽ thêm ở giai đoạn '+entry.phase,'Not built yet. Arrives in phase '+entry.phase);
     const {x,y,count=1,shape='point',behavior='fight',tough=1,health=1,tier=1,plus=0}=a;
+    // A wave pattern comes in through the entries, wherever the click was.
+    if(entry.pattern) {
+      if(!game.siege)return roadless(game,p);
+      return within(tough,.01,1000)&&game.siege.surge(VK.wavePatterns[entry.pattern].kinds,tough)
+        ||refuse(game,p,'Trận đã kết thúc, hãy bắt đầu lại','The battle is over. Start again');
+    }
     if(!Number.isFinite(x)||!Number.isFinite(y)||!whole(count,1,BATCH)||!SHAPES.includes(shape)
       ||!BEHAVIORS.includes(behavior)||!within(tough,.01,1000)||!(within(health,0,1)&&health>0)
       ||!whole(tier,1,5)||!whole(plus,0,5))return bad(game,p);
     if(behavior==='march'&&!game.siege&&!entry.item)return roadless(game,p);
+    if(entry.supply) {
+      const defense=game.siege?.defense;
+      return defense?.useSupply?defense.useSupply(p,entry.supply,x,y,true):undefended(game,p);
+    }
     if(entry.silver||entry.defense) {
       const defense=game.siege?.defense;
       if(!defense)return undefended(game,p);
@@ -314,7 +324,7 @@
   // defense: a restored scene begins with nothing built and the starting silver.
   function snapshot(game) {
     return JSON.parse(JSON.stringify({v:1,frozen:game.frozen,
-      enemies:game.enemies.filter(m=>m.hp>0).map(m=>({kind:m.kind,x:m.x,y:m.y,hp:m.hp,max:topOf(m),
+      enemies:game.enemies.filter(m=>m.hp>0&&!m.double).map(m=>({kind:m.kind,x:m.x,y:m.y,hp:m.hp,max:topOf(m),
         behavior:m.behavior,endless:m.endless,once:m.once,home:{x:m.home.x,y:m.home.y},
         ...(m.road!==undefined&&{road:m.road,track:m.track,shift:m.shift,gait:m.gait}),...(m.growth&&{growth:m.growth})})),
       loot:game.loot.map(({id,...thing})=>thing)}));

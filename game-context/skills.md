@@ -109,6 +109,8 @@ Only the basic attack starts on a key. The other three keys are empty (`null`).
 | 3, form 0 | Ma Diễm Phá Không | `use`, area at the target | `crater`, `demon`, `pyre` in `view.js` |
 | 3, form 1 | Liệt Hỏa Phần Tâm | `use`, one target | `skyspear`, `scorch` in `view.js` |
 
+In a siege battle R is Thương Thiên Kiếm Vũ (id 96, `siege/kits/flame.js` and `flame-art.js`; his own frames for it in `assets/emberstorm.png`) in place of Ma Diễm Phá Không.
+
 `p.form` chooses the form of id 3. Two passives open by level alone, without ranks: `reaver` (Lệ Ma Đoạt Hồn, level 3) and `bloom` (Hỏa Liên Phần Thiên, level 12).
 
 ## Cái Bang Chưởng Pháp: `palms`
@@ -158,6 +160,8 @@ One table in `game.js`, keyed by school: `key`, `first`, `keys` (the default lay
 Foe states (`venom`, `slow`, `mark`, `held`, `frozen`) are cleared on respawn in `enemyStep`. Poison, like burn, keeps ticking after its hero goes home.
 
 Their pictures live in `offline/src/sects/`, one file each, registered with `VK.addSect`. The top of that folder's `registry.js` and any sect file show the fields.
+
+In a siege battle Ngũ Độc's R is Ngũ Độc Triều Tông (id 32, `siege/kits/venom.js` and `venom-art.js`): five blows from scorpion, centipede, toad, gecko and last a giant cobra, drawn from `assets/ngudoc.png`. All four charge one way, away from the hero; each arrives as its blow lands (`delay + every × n`).
 
 ## What a drawing file offers
 

@@ -31,8 +31,15 @@ import venomfx from '../offline/assets/venomfx.png';
 import frost from '../offline/assets/frost.png';
 import frostfx from '../offline/assets/frostfx.png';
 VK.sheets={cast,places,garden,moves,extras,general,ember,palm,sage,dragon,fire,aura,demon,skyspear,heaven,army,guard,kingfx,flamefx,palmfx,swordfx,avatar,monk,monkfx,duke,dukefx,lotus,lotusfx,venom,venomfx,frost,frostfx};
-// Only the battle of a stage casts Kiếm Khí Tung Hoành, and that is dev only: a build holds none of it.
+// Only the battle of a stage casts Kiếm Khí Tung Hoành and Thương Thiên Kiếm Vũ, and that is dev only: a build holds none of it.
 if(import.meta.env.MODE==='dev') {
+  VK.sheets.monkstance=(await import('../offline/assets/monkstance.png')).default;VK.monkStance.register();
   VK.sheets.stormfx=(await import('../offline/assets/stormfx.png')).default;
+  VK.sheets.emberstorm=(await import('../offline/assets/emberstorm.png')).default;
+  VK.sheets.scarletcoat=(await import('../offline/assets/scarletcoat.png')).default;
+  VK.sheets.longdragon=(await import('../offline/assets/longdragon.png')).default;
   VK.sheets.qiwave=(await import('../offline/assets/qiwave.png')).default;
+  VK.sheets.monkroar=(await import('../offline/assets/monkroar.png')).default;
+  VK.sheets.ngudoc=(await import('../offline/assets/ngudoc.png')).default;
+  VK.sheets.mist=(await import('../offline/assets/mist.png')).default;
 }

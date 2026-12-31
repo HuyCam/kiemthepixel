@@ -30,8 +30,10 @@ for(const file of ['world','game','paint','terrain','scenery','atlas','aura','fl
   'siege/catalog','siege/training'])
   require('../../offline/src/'+file+'.js');
 const {VK}=globalThis;
-const loaded=VK.loadArt(async id=>({width:4096,height:4096,id}));
-const art=()=>require('../../offline/src/siege/kits/venom-art.js');
+const load=()=>VK.loadArt(async id=>({width:4096,height:4096,id}));
+const loaded=load();
+// The drawing file registers a sheet of its own as it is read, so the art is loaded again after it.
+const art=async()=>{require('../../offline/src/siege/kits/venom-art.js');await load()};
 
 async function battle() {
   await loaded;
@@ -71,6 +73,8 @@ function fog(b,t=1) {
   return drawn.slice(from);
 }
 // Where things are put and how wide the circles are.
+// The cells of the mist sheet in some drawing: [left, top, x, y, wide, high].
+const cells=calls=>calls.filter(o=>o.key==='drawImage'&&o.a[0].id==='mist').map(o=>[o.a[1],o.a[2],...o.a.slice(5)]);
 const places=calls=>calls.filter(o=>['translate','ellipse','fillRect'].includes(o.key)).map(o=>[o.key,...o.a.slice(0,6)]);
 const Q=0,W=1,E=2,R=3,C=4;
 
@@ -87,7 +91,7 @@ test('the battle draws without venom-art.js, as a build does',async()=>{
 });
 
 test('the fog lies for as long as the rules have it, and goes at once when they drop it',async()=>{
-  art();
+  await art();
   const b=await battle();
   assert.equal(fog(b).length,0);
   b.cast(C);
@@ -97,9 +101,17 @@ test('the fog lies for as long as the rules have it, and goes at once when they 
   assert.deepEqual(b.spells().map(e=>[e.type,e.spell]),[['cast',31]]);
   const thrown=b.spells()[0];
   for(let after=0;after<thrown.duration;after+=.03)assert.ok(paint(b.view,thrown,after).calls.length>0);
-  // Its edge is a true circle of the radius the rules use, where the rules have it.
+  // The pool and then the rim, each square about where the rules have it: the rim's circle, 113 of
+  // the cell's 232 pixels out from its middle, is just the radius they use.
   const [act]=b.p.spells;
-  assert.ok(fog(b).some(o=>o.key==='ellipse'&&o.a[0]===act.x&&o.a[1]===act.y&&o.a[2]===85&&o.a[3]===85));
+  const [pool,rim]=cells(fog(b));
+  assert.equal(pool[1],0);
+  assert.ok(rim[1]>0);
+  for(const [,,x,y,wide,high] of [pool,rim]) {
+    assert.equal(wide,high);
+    assert.ok(Math.abs(wide/232*113-85)<1e-9);
+    assert.ok(Math.abs(x+wide/2-act.x)<1e-9&&Math.abs(y+high/2-act.y)<1e-9);
+  }
   for(let i=0;i<20*8-3;i++)b.tick();
   assert.ok(fog(b).length>0);
   for(let i=0;i<4;i++)b.tick();
@@ -114,23 +126,48 @@ test('the fog lies for as long as the rules have it, and goes at once when they 
   }
 });
 
-test('the five come one after another from five sides, a splash at each blow',async()=>{
-  art();
+// The sets of assets/ngudoc.png by the row they start on, see the cells table in venom-art.js.
+const rows={0:'cobra',250:'strike',500:'scorpion',612:'centipede',699:'toad',782:'gecko'};
+const four=['scorpion','centipede','toad','gecko'];
+// The creatures among some calls, each with where it was put and whether it was mirrored.
+function beasts(calls) {
+  const out={};
+  let at,flip;
+  for(const o of calls) {
+    if(o.key==='translate'&&(o.a[0]||o.a[1]))at=o.a;
+    if(o.key==='scale')flip=o.a[0]<0;
+    if(o.key==='drawImage'&&o.a[0]?.id==='ngudoc'&&rows[o.a[2]])out[rows[o.a[2]]]={x:at[0],y:at[1],flip};
+  }
+  return out;
+}
+
+test('the four charge in one after another, each there at its blow, and the giant strikes last',async()=>{
+  await art();
   const b=await battle();
   b.cast(R);b.tick();
   assert.deepEqual(b.spells().map(e=>[e.type,e.spell]),[['cast',32]]);
   const rite=b.spells()[0];
   assert.ok(rite.duration>.5+.25*4);
-  const out=[0,.3,.55,.8,1.05].map(after=>paint(b.view,rite,after).pieces.length);
-  assert.equal(out[0],1);
-  assert.ok(out[1]>=2);
+  const seen=after=>beasts(paint(b.view,rite,after).calls);
+  // The giant is there from the first, the four come one by one.
+  assert.deepEqual(Object.keys(seen(.02)),['cobra']);
   for(let after=0;after<rite.duration;after+=.03)paint(b.view,rite,after);
-  // Each of them in the moment of its blow, on a side of its own, well inside the circle.
-  const spots=[0,1,2,3,4].map(n=>{
-    const {calls}=paint(b.view,rite,.5+.25*n),o=calls.filter(o=>o.key==='translate'&&Math.hypot(o.a[0]-rite.tx,o.a[1]-rite.ty)<60).at(-1);
-    return Math.atan2(o.a[1]-rite.ty,o.a[0]-rite.tx);
+  four.forEach((name,n)=>{
+    const hit=.5+.25*n,there=seen(hit)[name],coming=seen(hit-.2)[name];
+    // At its blow it stands inside the circle; before that it was well behind, on the hero's side.
+    assert.ok(Math.hypot(there.x-rite.tx,there.y-rite.ty)<rite.radius,name);
+    assert.ok(coming.x<there.x-30,name);
+    assert.equal(there.flip,false);
   });
-  for(let i=0;i<5;i++)for(let j=0;j<i;j++)assert.ok(Math.abs(Math.sin((spots[i]-spots[j])/2))>.4,'sides '+i+' and '+j);
+  // It bites at the last blow, not before.
+  assert.ok(seen(1.2).cobra&&!seen(1.2).strike);
+  assert.ok(seen(1.5).strike&&!seen(1.5).cobra);
+  // Cast to the west, the whole charge is mirrored: it never runs up or down.
+  const west={...rite,angle:Math.PI};
+  four.forEach((name,n)=>{
+    const hit=.5+.25*n,o=beasts(paint(b.view,west,hit).calls)[name],east=seen(hit)[name];
+    assert.ok(Math.abs((o.x-rite.tx)+(east.x-rite.tx))<=1&&o.y===east.y&&o.flip,name);
+  });
   let blows=0;
   for(let i=0;i<35;i++) {
     b.tick();
@@ -143,7 +180,7 @@ test('the five come one after another from five sides, a splash at each blow',as
 });
 
 test('none of the five stands in front of the hero, and a fall or a new battle takes them away',async()=>{
-  art();
+  await art();
   const b=await battle();
   b.cast(R);b.tick();
   const rite=b.spells()[0];
@@ -164,17 +201,19 @@ test('none of the five stands in front of the hero, and a fall or a new battle t
 });
 
 test('reduced motion keeps the fog and the five still and calmer',async()=>{
-  art();
+  await art();
   const b=await battle();
   b.cast(C);b.tick();
   const thrown=b.spells()[0];
   b.cast(R);for(let i=0;i<12;i++)b.tick();
   const rite=b.spells().find(e=>e.spell===32&&e.type==='cast'),blow=b.spells().find(e=>e.type==='blow');
   assert.notDeepEqual(places(fog(b,1)),places(fog(b,2)));
+  assert.notDeepEqual(cells(fog(b,1)),cells(fog(b,2)));
   const lively=paint(b.view,blow,.1).calls.length;
   globalThis.matchMedia=()=>({matches:true});
   try {
     assert.deepEqual(places(fog(b,1)),places(fog(b,2)));
+    assert.deepEqual(cells(fog(b,1)),cells(fog(b,2)));
     assert.ok(paint(b.view,blow,.1).calls.length<lively);
     // Nothing runs, hops or grows: the first of them stands where it came.
     const first=after=>places(paint(b.view,rite,after).calls).filter(o=>o[0]!=='ellipse');
@@ -185,7 +224,7 @@ test('reduced motion keeps the fog and the five still and calmer',async()=>{
 });
 
 test('a raider slowed by poison is not drawn with frost, a frozen or a chilled one still is',async()=>{
-  await loaded;art();
+  await loaded;await art();
   const icy=m=>{
     const g=canvas().getContext('2d'),from=drawn.length;
     VK.sectArt.frost.foe(g,1,100,100,m,40);
@@ -197,7 +236,7 @@ test('a raider slowed by poison is not drawn with frost, a frozen or a chilled o
 });
 
 test('the two new skills have icons of their own',async()=>{
-  await loaded;art();
+  await loaded;await art();
   const p={school:9,form:0,kit:{}};
   assert.deepEqual([70,73,72,32,31].map(i=>VK.skillIcon(p,i)),['a:venom:0','a:venom:3','a:venom:2','homage','mist']);
   for(const id of ['mist','homage']) {

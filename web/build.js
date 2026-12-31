@@ -55,11 +55,43 @@
       phase==='won'||phase==='lost'?['Trận đã kết thúc','The battle is over']:
       silver<price?['Không đủ Bạc','Not enough silver']:null};
   }
-  VK.buildTools={postName,nearest,offer,repair,summary,sharpen};
+  // The three lists of the menu: [id, classes it holds, name].
+  const TABS=[['works',['gate','tower'],['Công trình','Works']],['squads',['squad'],['Đội quân','Squads']],
+    ['generals',['general'],['Võ tướng','Generals']]];
+  // What a squad's tiers are called, by their look.
+  const TIERS=[['Thường','Plain'],['Bạc Giáp','Silver'],['Kim Giáp','Gold']];
+  // The cards of one tab: a squad's tiers share one, everything else has its own. Gates come before
+  // towers, the cheaper before the dearer. `hidden` entries are never sold.
+  function families(arsenal,tab) {
+    const classes=TABS.find(o=>o[0]===tab)[1],groups=new Map();
+    for(const [item,def] of Object.entries(arsenal)) {
+      if(def.hidden||!classes.includes(def.cls))continue;
+      const family=def.cls==='squad'?def.family??item:item;
+      if(!groups.has(family))groups.set(family,[]);
+      groups.get(family).push(item);
+    }
+    const first=items=>arsenal[items[0]];
+    return [...groups].map(([family,items])=>({family,items:items.sort((a,b)=>(arsenal[a].tier??1)-(arsenal[b].tier??1))}))
+      .sort((a,b)=>classes.indexOf(first(a.items).cls)-classes.indexOf(first(b.items).cls)||first(a.items).price-first(b.items).price);
+  }
+  // Old entries keep their words here; a new one brings its own.
+  const purpose=(arsenal,items,item)=>PURPOSE[item]??arsenal[item].purpose??PURPOSE[items[0]]??arsenal[items[0]].purpose??['',''];
+  // What a general can be told, see the `order` command.
+  const ORDERS=[['hold',['Giữ chốt này','Hold this post']],['advance',['Tiến lên','Advance']],
+    ['follow',['Theo ta','Follow me']],['retreat',['Lui về Đại Đường','Fall back']]];
+  // The command for one of them. Only holding names the post chosen in the menu.
+  const command=(item,order,road,post)=>({what:'order',item,order,...(order==='hold'&&{road,post})});
+  // The generals in the field with the order each follows.
+  const chiefs=defense=>defense.squads.filter(s=>s.cls==='general')
+    .map(s=>({item:s.item,order:s.order??'hold',road:s.road,post:s.post,
+      down:defense.allies.find(a=>a.squad===s.id)?.down||0}));
+  VK.buildTools={postName,nearest,offer,repair,summary,sharpen,TABS,families,purpose,ORDERS,command,chiefs};
 
   VK.buildScreen=({game,hero,view,send,say,panel,close,icon})=>{
     const t=pair=>say(...pair);
-    let road=0,post=0;
+    let road=0,post=0,tab='works';
+    // The tier chosen on each squad's card: family -> item.
+    const chosen=new Map();
     const button=(act,label,cls='',more='')=>'<button data-do="siege:bd.'+act+'" class="'+cls+'"'+more+'>'+label+'</button>';
     const bac=n=>n+say(' Bạc',' silver');
 
@@ -90,7 +122,8 @@
       const spots=VK.postSpots,{defense}=game.siege;
       const own=general&&defense.allies.find(a=>a.squad===general.id);
       const lines=[
-        [say('Tiễn Tháp','Arrow towers'),towers.length+'/'+spots.tower],
+        [say('Tháp','Towers'),towers.length+'/'+spots.tower+(towers.length?
+          ' <small>'+towers.map(o=>t(VK.arsenal[o.item].name)).join(' · ')+'</small>':'')],
         [say('Đội quân','Squads'),squads.length+'/'+spots.squad+(squads.length?
           ' <small>'+squads.map(s=>t(VK.arsenal[s.item].name)+' '+s.left+'/'+s.men).join(' · ')+'</small>':'')],
         [say('Võ tướng','General'),!general?say('chưa có','none'):t(VK.arsenal[general.item].name)+
@@ -98,13 +131,28 @@
       ];
       return '<dl>'+lines.map(([name,value])=>'<dt>'+name+'</dt><dd>'+value+'</dd>').join('')+'</dl>';
     }
-    function card(item) {
-      const def=VK.arsenal[item],o=offer(game.siege.defense,item,road,post);
-      const verb=o.again?say('Dựng lại','Rebuild'):say('Mua','Buy');
-      return '<div class="bd-card'+(o.why?' shut':'')+'"><span><b>'+t(def.name)+'</b><small>'+t(PURPOSE[item]??['',''])+'</small>'+
+    function card({family,items}) {
+      const item=items.includes(chosen.get(family))?chosen.get(family):items[0];
+      const def=VK.arsenal[item],o=offer(game.siege.defense,item,road,post),{gate}=game.siege.defense.at(road,post);
+      const verb=o.again?say('Dựng lại','Rebuild'):def.cls==='gate'&&gate&&!o.why?say('Thay','Replace'):say('Mua','Buy');
+      const tiers=items.length<2?'':'<div class="bd-tiers" role="group" aria-label="'+say('Chọn bậc','Choose a tier')+'">'+
+        items.map((id,i)=>button('tier.'+family+'.'+id,t(TIERS[(VK.arsenal[id].tier??i+1)-1]??[String(i+1),String(i+1)]),'',
+          ' aria-pressed="'+(id===item)+'"')).join('')+'</div>';
+      return '<div class="bd-card'+(o.why?' shut':'')+'"><span><b>'+t(def.name)+'</b><small>'+t(purpose(VK.arsenal,items,item))+'</small>'+
         (o.why?'<small class="bd-why">'+t(o.why)+'</small>':'')+'</span>'+
         button('buy.'+item,verb+'<small>'+bac(o.price)+'</small>','primary',
-          (o.why?' disabled':'')+' aria-label="'+verb+' '+t(def.name)+', '+bac(o.price)+'"')+'</div>';
+          (o.why?' disabled':'')+' aria-label="'+verb+' '+t(def.name)+', '+bac(o.price)+'"')+tiers+'</div>';
+    }
+    // The orders of the generals in the field, on top of their tab.
+    function commands() {
+      const {defense,roads}=game.siege;
+      return chiefs(defense).map(c=>{
+        const name=t(VK.arsenal[c.item].name),posts=defense.posts(c.road);
+        const where=c.down>0?say('đã gục, trở lại sau '+Math.ceil(c.down)+' giây','down, back in '+Math.ceil(c.down)+' s'):
+          roads[c.road]?t(roads[c.road].name)+(Number.isInteger(c.post)?' · '+t(postName(c.post,posts.length)):''):'';
+        return '<div class="bd-chief" role="group" aria-label="'+say('Lệnh cho ','Orders for ')+name+'"><span><b>'+name+'</b><small>'+where+'</small></span><div>'+
+          ORDERS.map(([order,label])=>button('order.'+c.item+'.'+order,t(label),'',' aria-pressed="'+(c.order===order)+'"')).join('')+'</div></div>';
+      }).join('');
     }
     function content() {
       check();
@@ -120,7 +168,9 @@
         choice(say('Chọn chốt','Choose a post'),posts.map((_,i)=>tile('post.'+i,t(postName(i,posts.length)),t(summary(defense.at(road,i))),i===post)))+
         '<div class="bd-here"><div class="bd-head"><h3>'+t(roads[road].name)+' · '+t(postName(post,posts.length))+'</h3>'+
         button('see',say('Xem chốt','Look there'))+'</div>'+gateRow(here.gate)+crew(here)+'</div>'+
-        '<div class="bd-cards">'+Object.keys(VK.arsenal).map(card).join('')+'</div></div>';
+        choice(say('Chọn loại','Choose a kind'),TABS.map(([id,,name])=>button('tab.'+id,'<b>'+t(name)+'</b>','',' aria-pressed="'+(id===tab)+'"')))+
+        (tab==='generals'?commands():'')+
+        '<div class="bd-cards">'+families(VK.arsenal,tab).map(card).join('')+'</div></div>';
       return [say('Xây thủ','Build defenses'),html,true];
     }
     const find=act=>document.querySelector('#body [data-do="siege:bd.'+act+'"]:not(:disabled)');
@@ -138,10 +188,13 @@
         show('post.'+post);
       },
       act(what) {
-        const [verb,arg]=what.split('.'),{siege}=game;
+        const [verb,arg,more]=what.split('.'),{siege}=game;
         switch(verb) {
           case 'road':road=Number(arg);break;
           case 'post':post=Number(arg);break;
+          case 'tab':tab=arg;break;
+          case 'tier':chosen.set(arg,more);break;
+          case 'order':send('siege',command(arg,more,road,post));break;
           case 'buy':send('siege',{what:'build',item:arg,road,post});break;
           case 'repair':send('siege',{what:'repair',road,post});break;
           case 'edge':send('siege',{what:'edge'});break;

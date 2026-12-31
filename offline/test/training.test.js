@@ -8,6 +8,7 @@ require('../src/paint.js');
 const before=JSON.stringify([VK.props,VK.spawns,VK.npcs,VK.bounds,new VK.Game(3).enemies]);
 require('../src/maps/training.js');
 require('../src/siege/units.js');
+require('../src/siege/elites.js');
 require('../src/siege/catalog.js');
 require('../src/siege/training.js');
 
@@ -31,7 +32,7 @@ test('tabs are in order and every id is its own',()=>{
     assert.ok(catalogTabs.some(t=>t.id===e.tab),e.id);
     assert.equal(e.name.length,2);assert.ok(e.name[0]&&e.name[1]);
     assert.ok(Number.isInteger(e.phase)&&typeof e.ready==='boolean');
-    if(e.ready)assert.ok(e.item||monsters[e.kind]||e.silver||e.defense,e.id);
+    if(e.ready)assert.ok(e.item||monsters[e.kind]||e.silver||e.defense||e.supply,e.id);
   }
   for(const tab of catalogTabs)assert.ok(catalog.some(e=>e.tab===tab.id),tab.id);
 });
@@ -40,7 +41,7 @@ test('every ready entry can be spawned and removed, every other is refused',()=>
   const {game,p,dev}=ground();
   for(const e of catalog) {
     // Silver and what is built need a siege: see raiders.test.js.
-    if(e.silver||e.defense)continue;
+    if(e.silver||e.defense||e.supply)continue;
     game.events=[];
     dev('spawn',{entry:e.id,x:800,y:500,count:2,tier:3,plus:5});
     const made=game.enemies.length+game.loot.length;

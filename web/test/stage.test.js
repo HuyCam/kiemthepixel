@@ -254,3 +254,30 @@ test('the weapon row offers the next step, or says why it cannot be bought',()=>
   assert.equal(sharpen(hero(2),900,'lost',prices).why[1],'The battle is over');
   assert.deepEqual(sharpen(hero(5),9999,'ready',prices).why,['Đã tối đa','Fully improved']);
 });
+
+test('the boss bar marks the phases, shows the cast, and the end of the world warns at the edges',()=>{
+  VK.monsters['demon-emperor']={name:['Vô Thiên Ma Đế','Demon Emperor'],hp:20000,boss:true,phases:[.7,.3]};
+  const part=()=>({style:{},textContent:'',hidden:false});
+  const marks=[part(),part()],health={firstChild:part(),lastChild:part(),querySelectorAll:()=>marks};
+  const cast={hidden:true,firstChild:part(),lastChild:part()},doom=part();
+  const bar={hidden:true,children:[part(),part(),health,cast],classList:{add(){},toggle(){}}};
+  const f=field({add:code=>code.includes('st-boss')?bar:code.includes('st-doom')?doom:null}),{stage,log,game}=f;
+  const m={kind:'demon-emperor',hp:6000,max:20000};
+  game.siege.boss=m;game.enemies=[m];
+  stage.sync();
+  assert.deepEqual([marks.map(u=>u.style.left),marks.map(u=>u.hidden),cast.hidden,doom.hidden],[['70%','30%'],[false,false],true,true]);
+  m.casting={doom:true,name:['Thiên Địa Diệt Tuyệt','Heaven and Earth Annihilation'],guard:600,max:1500,left:6.2,time:8};
+  assert.equal(stage.event({type:'ma-doom',id:1,time:8}),true);
+  assert.deepEqual([cast.hidden,cast.firstChild.style.width,doom.hidden],[false,'60%',false]);
+  assert.match(cast.lastChild.textContent,/Thiên Địa Diệt Tuyệt.*60%/);
+  assert.match(doom.textContent,/7 giây/);
+  m.casting=null;stage.sync();
+  assert.deepEqual([cast.hidden,doom.hidden],[true,true]);
+  assert.equal(stage.event({type:'phase',id:1,kind:'demon-emperor',n:2}),true);
+  assert.match(log.notes.at(-1)[0],/Vô Thiên Ma Đế hiện sáu tay/);
+  stage.event({type:'phase',id:2,kind:'patriarch',n:2});
+  assert.match(log.notes.at(-1)[0],/Huyết Ma Lão Tổ/);
+  stage.event({type:'boss',id:3,kind:'nine-tails'});
+  assert.match(log.notes.at(-2)[0],/Cửu Vĩ Yêu Hồ/);
+  assert.match(log.notes.at(-1)[0],/Mê hoặc/);
+});

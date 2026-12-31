@@ -6,6 +6,9 @@
 // Cost: nothing outside the screen is smoothed or drawn, and the records that stand among the
 // characters are kept from frame to frame, so a crowd of soldiers makes no garbage.
 (() => {
+  // Pictures of the other files of the defense, see game-context/architecture.md. `units[unit]`: {paint,down?,
+  // body?}. `towers[item]`: paint. `gates[item]`: stakes. `shots[unit or item]`: paint. `events[type]`: (view,e).
+  const looks={units:{},towers:{},gates:{},shots:{},events:{},fields:[]};
   const {art,surface,pen,clamp}=VK;
   const tau=2*Math.PI,round=Math.round;
   const teal='#3fc9b4',pale='#c8fff2',deep='#12403f',gold='#f0c35a',ink='#1b1627',red='#e2412f';
@@ -164,7 +167,7 @@
     if(crack)for(let j=4;j<stake-8;j+=2)box(x+7+((j>>1)%3),y-stake+j,2,2,'#24140e');
   }
   const wall=(key,o)=>sprite(key,48,56,24,50,p=>lengthOfWall(p,o));
-  const stakes={
+  const wooden={
     wall:()=>wall('wall',{}),spiked:()=>wall('spiked',{spike:true}),
     cracked:()=>wall('cracked',{crack:true}),holed:()=>wall('holed',{walk:'holed',stake:31,crack:true}),
     snapped:()=>wall('snapped',{stake:19,top:'break'}),
@@ -330,12 +333,12 @@
   // The gatehouse turns faint while the hero or the general is under its roof.
   const paintHouse=(s,p)=>{
     const {g,view}=s,o=p.u,under=u=>u&&Math.abs(u.x-o.x)<30&&u.y<o.y+DOOR&&u.y>o.y-DOOR-44;
-    if(under(s.hero)||under(view.siege.defense.allies.find(a=>a.unit==='trieu-phong'&&a.hp>0)))g.globalAlpha=.4;
+    if(under(s.hero)||view.siege.defense.allies.some(a=>a.cls==='general'&&a.hp>0&&under(a)))g.globalAlpha=.4;
     stamp(g,p.s,p.x,p.z);
     g.globalAlpha=1;
   };
   function gate(s,o,layers,onscreen) {
-    const stage=stageOf(o),shake=o.hit>.08&&stage<3?(Math.floor(s.t*30)&1?1:-1):0;
+    const stakes=looks.gates[o.item]||wooden,stage=stageOf(o),shake=o.hit>.08&&stage<3?(Math.floor(s.t*30)&1?1:-1):0;
     if(stage<3&&onscreen(o.x,o.y,200))add(s,layers,paintFoot,o.x,o.y,-1e9).u=o;
     for(let i=0;i<layout.length;i++) {
       const [dy,part]=layout[i],y=o.y+dy*o.half/160;
@@ -388,7 +391,7 @@
     }
     if(u.hp<u.max)bar(g,p.x,y-41,18,u.hp/u.max);
     // Stunned by a stomp: the game's own mark.
-    if(u.stun>0)VK.dragon?.stunned(g,t,p.x,p.z,36);
+    if(u.stun>0&&!u.iced)VK.dragon?.stunned(g,t,p.x,p.z,36);
   };
   // His banner stands at his back and flies away from where he faces.
   function banner(g,t,x,y,face) {
@@ -468,19 +471,21 @@
       if(o.cls==='tower'&&Math.abs(o.x-a.x)<24&&Math.abs(o.y-a.y)<90)s.loosed.add(o.id);
     for(const o of defense.structures) {
       if(o.cls==='gate')gate(s,o,layers,onscreen);
-      else if(onscreen(o.x,o.y-60,140))add(s,layers,paintTower,o.x,o.y).u=o;
+      else if(onscreen(o.x,o.y-60,140))add(s,layers,looks.towers[o.item]||paintTower,o.x,o.y).u=o;
     }
     for(const u of defense.allies) {
-      const boss=u.unit==='trieu-phong';
+      const boss=u.unit==='trieu-phong',look=looks.units[u.unit];
       if(u.down>0) {
-        if(boss&&onscreen(u.post_x,u.post_y,120))add(s,layers,paintDown,u.post_x,u.post_y).u=u;
+        if(u.cls==='general'&&onscreen(u.post_x,u.post_y,120))add(s,layers,look?.down||paintDown,u.post_x,u.post_y).u=u;
         continue;
       }
       if(!(u.hp>0)||!onscreen(u.x,u.y,120))continue;
       const at=glide(s,u,f);
-      add(s,layers,boss?paintGeneral:paintMan,round(at.x),round(at.y)).u=u;
+      add(s,layers,look?.paint||(boss?paintGeneral:paintMan),round(at.x),round(at.y)).u=u;
     }
     marks(s,view,layers,onscreen);
+    // On the ground, under everyone: mines, fires, auras.
+    for(const field of looks.fields)field(s,layers,onscreen);
   }
 
   // ---- Arrows and health ----
@@ -498,6 +503,8 @@
       const high=a.unit==='tower'?70:20,arc=Math.min(30,Math.hypot(dx,dy)*.16);
       const x=a.x+dx*p,y=a.y+dy*p-high+(high-14)*p-arc*4*p*(1-p);
       if(!onscreen(x,y,60))continue;
+      const own=looks.shots[a.item]||looks.shots[a.unit];
+      if(own){own(view,g,t,a,x,y,p);continue}
       const vx=dx,vy=dy+high-14-arc*4*(1-2*p),k=(a.unit==='tower'?15:11)/(Math.hypot(vx,vy)||1);
       ends.push(x-vx*k,y-vy*k,x,y);
     }
@@ -535,6 +542,7 @@
     if(n<most)view.effects.push({guard:true,look,x:e.x,y:e.y,seed:Math.abs(round(e.x*7+e.y*13+start*60)),start,duration,...extra});
   }
   function event(view,e) {
+    if(looks.events[e.type]){looks.events[e.type](view,e);return true}
     if(!handled.has(e.type))return false;
     let at=e;
     // A fall may name only its post.
@@ -552,7 +560,7 @@
     else if(e.type==='gate')show(view,'chips',at);
     else if(e.type==='sweep')show(view,'sweep',at,{radius:e.radius||80});
     else if(e.type==='general-up')show(view,'risen',at);
-    else if(e.type==='built')show(view,'built',at,{gate:e.item==='wood-gate'});
+    else if(e.type==='built')show(view,'built',at,{gate:VK.arsenal?.[e.item]?.cls==='gate'});
     else if(e.type==='repaired')show(view,'repaired',at,{gate:true});
     else show(view,'fall',at,{tower:e.type==='towerfall',wide:2*(view.siege?.roads[e.road]?.half??160)});
     return true;
@@ -567,7 +575,8 @@
       const face=e.seed&1?1:-1;
       g.save();g.globalAlpha=.85*(1-f*f);
       g.translate(x,y+2);g.rotate(-face*Math.min(1,f*5)*Math.PI/2);
-      if(e.unit==='trieu-phong')g.drawImage(general(),0,0,GW,GH,-43*.75,-73*.75,GW*.75,GH*.75);
+      if(looks.units[e.unit]?.body)looks.units[e.unit].body(g,face,f);
+      else if(e.unit==='trieu-phong')g.drawImage(general(),0,0,GW,GH,-43*.75,-73*.75,GW*.75,GH*.75);
       else g.drawImage(troops(e.unit==='archer'?'archer':'infantry'),CW,face<0?CH:0,CW,CH,-(face<0?CW-PX:PX)/2,-PY/2,CW/2,CH/2);
       g.restore();
     } else if(look==='sweep') {
@@ -651,7 +660,7 @@
       for(const a of defense.allies)if(a.hp>0&&!(a.down>0))
         g.fillRect(round(ox+a.x*sx-d/2)-extra/2,round(oy+a.y*sy-d/2)-extra/2,d+extra,d+extra);
     }
-    for(const a of defense.allies)if(a.unit==='trieu-phong'&&a.hp>0&&!(a.down>0)) {
+    for(const a of defense.allies)if(a.cls==='general'&&a.hp>0&&!(a.down>0)) {
       const x=ox+a.x*sx,y=oy+a.y*sy,r=3*u;
       box(x-r-1,y-r-1,2*r+2,2*r+2,ink);box(x-r,y-r,2*r,2*r,pale);box(x-u,y-u,2*u,2*u,'#1f8378');
     }
@@ -676,5 +685,8 @@
     }
     g.stroke();
   }
-  VK.defenseArt={event,things,over,ground,draw,chart,debug};
+  // Shared with the files that add pictures.
+  Object.assign(looks,{tools:{CW,CH,PX,PY,GW,GH,dyes,rgb,made,troops,sprite,stamp,shadow,pennant,banner,bar,add,wall,lengthOfWall,timber,wooden,towerPart,paintTower,paintMan,bowman,hides,brushOf,ring,show,kinds,
+    teal,pale,deep,gold,ink,red}});
+  VK.defenseArt={looks,event,things,over,ground,draw,chart,debug};
 })();

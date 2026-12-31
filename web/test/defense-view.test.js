@@ -23,7 +23,7 @@ function canvas(width=0,height=0) {
 globalThis.document={createElement:()=>canvas()};
 for(const file of ['world','game','paint','terrain','scenery','atlas','aura','flame','king','dragon','sword',
   'sects/registry','sects/monk','sects/duke','sects/lotus','sects/venom','sects/frost','icons','view',
-  'siege/units','siege/defense','siege/draw','siege/draw-defense'])
+  'siege/units','siege/defense','siege/supplies','siege/draw','siege/draw-defense','siege/draw-supplies'])
   require('../../offline/src/'+file+'.js');
 const {VK}=globalThis,art=VK.defenseArt;
 const ready=VK.loadArt(async()=>({width:4096,height:4096}));
@@ -298,4 +298,14 @@ test('without the defense art, or without a defense, the same field still draws'
   view.siege.defense=null;
   assert.equal(of(frame(),'wall').length,0);
   view.map(canvas(300,94).getContext('2d'),p,game.enemies,true);
+});
+
+test('every supply has its picture, on the ground and as it goes off',async()=>{
+  const {view,p,defense,frame}=await make();
+  const before=frame().all.length;
+  defense.fields.push({kind:'mine',x:1000,y:750,road:1},{kind:'powder',x:1100,y:750,radius:55,time:5},{kind:'relief',x:900,y:750,squad:1});
+  p.haste=5;
+  for(const item of Object.keys(VK.supplies))assert.ok(art.event(view,{type:'supply',item,x:1000,y:750}),item);
+  for(const type of ['mine-burst','relief-left'])assert.ok(art.event(view,{type,x:1000,y:750}),type);
+  for(let i=0;i<30;i++)assert.ok(frame().all.length>=before);
 });

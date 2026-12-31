@@ -8,6 +8,7 @@ require('../src/maps/training.js');
 require('../src/maps/gates.js');
 require('../src/siege/units.js');
 require('../src/siege/defense.js');
+require('../src/siege/squads.js');
 require('../src/siege/siege.js');
 require('../src/siege/catalog.js');
 require('../src/siege/training.js');
@@ -275,7 +276,7 @@ test('the three raiders and the first defenses are in the catalog',()=>{
   for(const id of ['wood-gate','arrow-tower','squad-infantry','squad-archers','trieu-phong'])
     assert.ok(entry(id).ready&&arsenal[entry(id).defense],id);
   assert.ok(entry('silver').ready&&entry('silver').silver===1000);
-  for(const id of ['soldier-infantry','soldier-archers'])assert.ok(!entry(id).ready&&entry(id).phase===6);
+  for(const id of ['soldier-infantry','soldier-archers'])assert.ok(entry(id).ready&&arsenal[entry(id).defense].hidden,id);
   assert.deepEqual(training.scenes.filter(s=>s.ready).map(s=>s.id),['skills','duel','march','crowd','pileup','gate','boss-1']);
 });
 

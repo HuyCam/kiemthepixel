@@ -137,7 +137,7 @@ test('the bell drops at the cast, stands over him while it lasts and gleams when
   assert.equal(worn(b.view,b.p).length,0);
 });
 
-test('the roar draws its rings, lion and stars, and marks the soldiers while they are roused',async()=>{
+test('without its sheet the roar draws its rings, lion and stars, and marks the soldiers while they are roused',async()=>{
   art();
   const b=await battle();
   const men=b.soldiers();
@@ -262,4 +262,59 @@ test('the three new skills have icons of their own, and the two older keep their
     assert.deepEqual([icon.width,icon.height],[64,64]);
     assert.ok(drawn.slice(from).some(o=>o.c===icon),id);
   }
+});
+
+// From here on the sheet of the roar is loaded, as the dev page loads it.
+test('the roar bursts as a dome from its own sheet, its ring as wide as the stun reaches',async()=>{
+  art();
+  await VK.loadArt(async id=>({width:4096,height:4096,id}));
+  const fs=require('node:fs'),path=require('node:path');
+  const png=fs.readFileSync(path.join(__dirname,'../../offline/assets/monkroar.png'));
+  assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1024,944]);
+  assert.match(fs.readFileSync(path.join(__dirname,'../sheets.js'),'utf8'),/VK\.sheets\.monkroar=/);
+  const b=await battle();
+  const men=b.soldiers();
+  for(const a of men){a.x=b.p.x-40;a.y=b.p.y+30}
+  b.cast(4);b.tick();
+  const roar=b.spells().find(e=>e.spell===91),look=VK.spellArt[91];
+  // The stun is told with the cast, and the burst is there at once.
+  assert.equal(roar.stunned.length,2);
+  assert.ok(look.duration(roar)>=1);
+  const sheet=calls=>calls.filter(o=>o.key==='drawImage'&&o.a[0].id==='monkroar');
+  assert.ok(sheet(paint(b.view,roar,0).calls).length>0);
+  // The ring on the ground: 124 by 75 of its pixels reach the rim of the stun.
+  const ring=after=>{
+    const {calls}=paint(b.view,roar,after),at=calls.findIndex(o=>o.key==='drawImage'&&o.a[1]===768&&o.a[2]===576);
+    return calls.slice(0,at).findLast(o=>o.key==='scale').a;
+  };
+  for(const after of [.14,.3,.5]) {
+    const [sx,sy]=ring(after);
+    assert.ok(Math.abs(sx*124-roar.radius)<1e-9&&Math.abs(sy*75-roar.radius*.7)<1e-9);
+  }
+  // Every picture is cut from inside the sheet.
+  for(let after=0;after<look.duration(roar);after+=.01)for(const o of sheet(paint(b.view,roar,after).calls)) {
+    const [,x,y,w,h]=o.a;
+    assert.ok(x>=0&&y>=0&&x+w<=1024&&y+h<=944);
+  }
+  // However many foes there are, only so much is drawn.
+  const cost=n=>{
+    roar.stunned=Array.from({length:n},(_,i)=>({x:b.p.x+i%90,y:b.p.y+i%11}));
+    const {calls,pieces}=paint(b.view,roar,.1);
+    return [calls.length,pieces.length];
+  };
+  assert.deepEqual(cost(2000),cost(30));
+  // With reduced motion it stands still and calmer, and does not shake the picture.
+  b.view.quake=null;
+  paint(b.view,roar,.02);
+  assert.ok(b.view.quake);
+  const lively=paint(b.view,roar,.2).calls.length;
+  globalThis.matchMedia=()=>({matches:true});
+  try {
+    b.view.quake=null;
+    const places=after=>paint(b.view,roar,after).calls.filter(o=>['translate','scale','drawImage'].includes(o.key))
+      .map(o=>[o.key,...o.a.slice(0,5).filter(n=>typeof n==='number')]);
+    assert.deepEqual(places(.25),places(.4));
+    assert.equal(b.view.quake,null);
+    assert.ok(paint(b.view,roar,.2).calls.length<lively);
+  } finally {delete globalThis.matchMedia}
 });

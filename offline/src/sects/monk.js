@@ -1,5 +1,6 @@
 // Thiếu Lâm (school 6): staff. Sheets assets/monk.png (hero) and assets/monkfx.png (icons, effects).
 // Hero, icons and effects are PixelLab art; only the soft glows are drawn in code.
+// The stances of his skills are a sheet of their own, assets/monkstance.png (dev mode).
 // Rules and timing are in `sects` in game.js.
 (() => {
   const {addSect,sectKit,sects,gift,pen,art}=VK,{age,fade,part}=sectKit,tau=2*Math.PI;
@@ -154,6 +155,53 @@
     const flash=e.k===2?.13:.2;
     if(a<flash)for(const f of e.struck)cell(g,'spark',a/flash*4,f.x,chest(f));
   }
+  // ---- The stances of a skill ----
+  // assets/monkstance.png, loaded in dev mode only (web/sheets.js): without it he casts with the staff
+  // swing as before. Rows as in monk.png. Five columns for the palm stance, then five for the roar:
+  // three of winding up, the stance, and the stance again a breath later.
+  const STANCE={cell:[60,65],foot:[30,62],columns:10,palm:0,roar:5,step:.06};
+  // The casts that he takes a stance for: the battle skills, and the great blow. The spin turns him.
+  const skilled=e=>e.type==='cast'&&(!!e.spell||e.k===2);
+  // Seconds he holds it: long enough to be seen, and past the landing of what falls later.
+  const holds=e=>e.spell===92?VK.arcane[92].delay+.45:e.spell===91?1.05:e.spell===90?1.1:drop+.5;
+  // The part of it that neither a basic swing nor a step cuts short.
+  const LEAST=.55;
+  const calm=()=>!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  // What each hero stands in. The pictures of a skill may end before he rises, so it is kept here.
+  const taken=new WeakMap();
+  function stance(t,u,effects) {
+    const own=effects.findLast(skilled);
+    let held=taken.get(u);
+    if(own&&(!held||own.start>held.e.start))taken.set(u,held={e:own});
+    if(!held||held.left)return null;
+    const {e}=held,at=age(t,e),long=holds(e),{step}=STANCE;
+    if(at>=long)return null;
+    const later=effects.findLast(o=>o.type==='cast'&&o.start>e.start);
+    // The spin takes him at once.
+    if(later?.k===0||at>=LEAST&&(later||u.moving)) {held.left=true;return null}
+    const roar=e.spell===91;
+    // Down in three frames, held, and up again through two of them.
+    let n=at<3*step?Math.floor(at/step):at>long-2*step?(at>long-step?0:1):3;
+    // He shakes with the roar.
+    if(n===3&&roar&&!calm())n+=Math.floor(at/.07)%2;
+    return {sheet:'monkstance',column:(roar?STANCE.roar:STANCE.palm)+n,
+      angle:e.angle,way:VK.art.heading(e.angle),f:.4};
+  }
+  // His figure in that frame, placed and mirrored as `art.figure` does with monk.png.
+  function stand(g,u,frame,x,y,way) {
+    const [row,side]=VK.sectArt.monk.hero.ways[way],[w,h]=STANCE.cell,[footX,footY]=STANCE.foot;
+    g.save();
+    if(u.hit>.08)g.globalAlpha=.64;
+    art.stamp(g,'monkstance',frame.column*w,row*h,w,h,footX,footY,x,y,side<0);
+    g.restore();
+  }
+  // Called by web/sheets.js when it has the sheet, before the sheets are loaded.
+  VK.monkStance={sheet:STANCE,register() {
+    const [w,h]=STANCE.cell,{figure}=art;
+    art.sheet('monkstance',{monkstance:[0,0,STANCE.columns*w,5*h]});
+    art.figure=(g,key,u,t,x,y,thrust,way,shine)=>thrust?.sheet==='monkstance'?
+      stand(g,u,thrust,x,y,way):figure(g,key,u,t,x,y,thrust,way,shine);
+  }};
   addSect('monk',{
     hero:{size:[1628,420],cell:[74,64],foot:[37,61],run:[8,8,8,8,6],idle:8,go:8,strike:16,
       ways:[[2,1],[1,1],[0,1],[1,-1],[2,-1],[4,1],[3,1],[4,-1]],portrait:[0,320,100,420],height:45},
@@ -173,8 +221,10 @@
     // The great blow leaves its staff and broken ground behind for longer than the others.
     duration:e=>e.type==='cast'?(e.k<0?.32:[spun+.3,0,drop+.2,0][e.k]):e.type==='pull'?.45:e.k===2?1.2:.35,
     ground,pieces,draw,
-    // While the staff spins the hero turns with it.
+    // While the staff spins the hero turns with it. Another skill puts him in its stance.
     pose(t,u,effects) {
+      const held=art.has('monkstance')&&stance(t,u,effects);
+      if(held)return held;
       const e=effects.findLast(e=>e.type==='cast'),a=e&&t-e.start;
       if(e?.k===0&&a<spun)return {angle:e.angle,f:.4,way:(VK.art.heading(e.angle)+Math.floor(Math.max(0,a)*24))%8};
       return sectKit.stance(t,u,effects);

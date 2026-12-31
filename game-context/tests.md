@@ -27,9 +27,16 @@ node --test --test-name-pattern="golden army" offline/test/game.test.js
 | `offline/test/siege.test.js` | Marching, waves, closed roads, the Hall, winning, losing, the fallen hero | The rules, both siege maps and `offline/src/siege/` |
 | `offline/test/raiders.test.js` | Runner, gate breaker, the limit around a hero, gates, mixed waves, new scenes | The rules and `offline/src/siege/` |
 | `offline/test/defense.test.js` | Building, repair, soldiers, tower, the general, silver | `offline/src/siege/defense.js` |
+| `offline/test/works.test.js` | Better gates, fire, frost and watch towers | `offline/src/siege/works.js` |
+| `offline/test/squads.test.js` | Five more squads, tiers, single soldiers | `offline/src/siege/squads.js` |
+| `offline/test/generals.test.js` | Six more generals, orders | `offline/src/siege/generals.js` |
+| `offline/test/supplies.test.js` | The seven supplies | `offline/src/siege/supplies.js` |
+| `offline/test/elites.test.js` | Assassin, poison master, demonic healer | `offline/src/siege/elites.js` |
+| `offline/test/casters.test.js` | Dark monk, sorcerer, broken casts, wave patterns | `offline/src/siege/casters.js` |
+| `offline/test/<boss id>.test.js` | One boss each | `offline/src/siege/bosses/` |
 | `offline/test/heroes.test.js` | Battle heroes: sets, levels, points, battle-only skills, directional Qi hits and travel | `offline/src/siege/heroes.js` and the rules |
 | `offline/test/spells.test.js`, `beggar.test.js`, `emei.test.js`, `duan.test.js`, `venom.test.js`, `monk.test.js`, `frost.test.js` | Battle skills with files of their own, and the heroes that have them, in battle | `offline/src/siege/spells.js`, `kits/` |
-| `web/test/beggar-view.test.js`, `emei-view.test.js`, `duan-view.test.js`, `venom-view.test.js`, `monk-view.test.js`, `frost-view.test.js` | Their pictures, drawn from real casts | `offline/src/siege/kits/*-art.js` |
+| `web/test/flame-view.test.js`, `beggar-view.test.js`, `emei-view.test.js`, `duan-view.test.js`, `venom-view.test.js`, `monk-view.test.js`, `frost-view.test.js` | Their pictures, drawn from real casts | `offline/src/siege/kits/*-art.js` |
 | `offline/test/stage.test.js` | Stage 1: waves, countdown, elite, boss, weapon improvement, result | `offline/src/siege/` |
 | `web/test/defense-view.test.js` | Drawing the defense and crowds | The drawing files with a fake canvas |
 | `web/test/build.test.js` | Helpers of the build menu | `web/build.js` |

@@ -47,8 +47,8 @@ This is the easiest mistake to make.
 | Map, buildings, spawn points, villagers | `offline/src/world.js` |
 | Ground painting | `offline/src/terrain.js` |
 | The siege (dev mode): roads, waves, the Hall, winning and losing | `offline/src/siege/siege.js`; map in `offline/src/maps/gates.js`, pictures in `offline/src/siege/draw.js`, screens in `web/siege.js` |
-| Gates, towers, soldiers and silver (dev mode) | `offline/src/siege/defense.js`; pictures in `offline/src/siege/draw-defense.js`, build menu in `web/build.js` |
-| Raider types, the elite and the boss | `offline/src/siege/units.js`; pictures in `offline/src/siege/draw-stage.js` |
+| Gates, towers, soldiers and silver (dev mode) | `offline/src/siege/defense.js`, `works.js`, `squads.js`, `generals.js`, `supplies.js`; pictures in `draw-<same name>.js`, build menu in `web/build.js`, supplies in `web/supply.js` |
+| Raider types, the elite and the boss | `offline/src/siege/units.js`, `elites.js`, `casters.js`, `bosses/<id>.js`; pictures in `draw-stage.js`, `draw-elites.js`, `draw-casters.js`, `bosses/<id>-art.js` |
 | Heroes in a battle: skills, levels, points (dev mode) | `offline/src/siege/heroes.js`; a hero with files of its own: `offline/src/siege/kits/`, on the hooks of `siege/spells.js`; screens in `web/stage.js` |
 | Saves | `newHero`, `save`, `refit`, `load` in `offline/src/game.js`; storage in `web/client.js` |
 

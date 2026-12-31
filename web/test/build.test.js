@@ -85,3 +85,109 @@ test('a road warns once in eight seconds, unless things get worse',()=>{
   assert.equal(may(21,0,LOSSES.gatelow),true);
   assert.equal(may(2,0,LOSSES.gatelow),true,'a new battle');
 });
+
+// Fakes of what the other files of the defense add, in the shapes of their entries.
+const squad=(id,tier,price,family,more={})=>({cls:'squad',price,tier,family,name:[id,id],...more});
+const fakes={
+  'wood-gate':{cls:'gate',price:100,name:['Mộc Rào','Wooden gate']},
+  'arrow-tower':{cls:'tower',price:400,name:['Tiễn Tháp','Arrow tower']},
+  'watchtower':{cls:'tower',price:200,name:['Vọng Lâu','Watchtower'],purpose:['Nhìn xa.','Sees far.']},
+  'squad-infantry':{cls:'squad',price:100,name:['Bộ Binh','Infantry']},
+  'squad-shields-2':squad('squad-shields-2',2,450,'squad-shields'),
+  'iron-gate':{cls:'gate',price:300,name:['Thiết Môn','Iron gate'],purpose:['Dày hơn.','Thicker.']},
+  'squad-shields':squad('squad-shields',1,150,'squad-shields',{purpose:['Đỡ đòn.','Takes blows.']}),
+  'squad-shields-3':squad('squad-shields-3',3,1200,'squad-shields'),
+  'soldier-shields':squad('soldier-shields',1,0,undefined,{hidden:true}),
+  'trieu-phong':{cls:'general',price:1200,unit:'trieu-phong',name:['Triệu Phong','Trieu Phong']},
+  'thiet-son':{cls:'general',price:1000,unit:'thiet-son',name:['Thiết Sơn','Thiet Son'],purpose:['Chịu đòn.','Tough.']}
+};
+const {families,purpose,ORDERS,command,chiefs}=VK.buildTools;
+
+test('each tab lists its families: one card for a squad and its tiers, hidden entries left out',()=>{
+  const of=tab=>families(fakes,tab).map(f=>f.items);
+  assert.deepEqual(of('works'),[['wood-gate'],['iron-gate'],['watchtower'],['arrow-tower']]);
+  assert.deepEqual(of('squads'),[['squad-infantry'],['squad-shields','squad-shields-2','squad-shields-3']]);
+  assert.deepEqual(of('generals'),[['thiet-son'],['trieu-phong']]);
+  assert.deepEqual(families({'wood-gate':fakes['wood-gate']},'squads'),[],'a file that is not loaded');
+});
+
+test('old entries keep their words, new ones bring their own, a tier falls back to its family',()=>{
+  assert.match(purpose(fakes,['wood-gate'],'wood-gate')[1],/Bars the road/);
+  assert.equal(purpose(fakes,['iron-gate'],'iron-gate')[1],'Thicker.');
+  assert.equal(purpose(fakes,['squad-shields','squad-shields-2'],'squad-shields-2')[1],'Takes blows.');
+});
+
+test('only holding a post names the road and post, and a general follows hold until told',()=>{
+  assert.deepEqual(ORDERS.map(o=>o[0]),['hold','advance','follow','retreat']);
+  assert.deepEqual(command('thiet-son','hold',1,2),{what:'order',item:'thiet-son',order:'hold',road:1,post:2});
+  assert.deepEqual(command('thiet-son','advance',1,2),{what:'order',item:'thiet-son',order:'advance'});
+  const d={squads:[{id:1,cls:'squad'},{id:2,cls:'general',item:'thiet-son',road:1,post:null,order:'follow'},{id:3,cls:'general',item:'trieu-phong',road:0,post:1}],
+    allies:[{squad:3,down:12}]};
+  assert.deepEqual(chiefs(d),[{item:'thiet-son',order:'follow',road:1,post:null,down:0},{item:'trieu-phong',order:'hold',road:0,post:1,down:12}]);
+});
+
+test('the menu shows tabs, tiers and order buttons, and sends what was chosen',()=>{
+  const real=VK.arsenal;
+  VK.arsenal=fakes;VK.postSpots={gate:1,tower:2,squad:4,general:1};
+  globalThis.document={querySelector:()=>null};
+  const sent=[];
+  const defense={silver:5000,structures:[],squads:[{id:1,cls:'general',item:'thiet-son',road:0,post:0,left:1,men:1}],allies:[],
+    posts:()=>[1000],at:()=>({gate:{item:'wood-gate',hp:10,max:20},towers:[],squads:[],general:null}),why:()=>null,repairCost:()=>0};
+  const menu=VK.buildScreen({game:{siege:{defense,phase:'ready',roads:[{open:true,y:220,posts:[1000],name:['Đường','Road']}]}},
+    hero:{x:0,y:0},view:()=>({free:null}),send:(type,a)=>sent.push(a),say:(vi,en)=>en,icon:()=>'',panel:()=>{},close:()=>{}});
+  const html=()=>menu.content()[1];
+  assert.match(html(),/bd\.tab\.works[^>]*aria-pressed="true"/);
+  assert.match(html(),/bd\.buy\.iron-gate[^>]*aria-label="Replace Iron gate/);
+  assert.doesNotMatch(html(),/bd\.buy\.squad-/);
+  menu.act('tab.squads');
+  assert.match(html(),/bd\.buy\.squad-shields"/);assert.doesNotMatch(html(),/soldier-/);
+  menu.act('tier.squad-shields.squad-shields-3');
+  assert.match(html(),/bd\.buy\.squad-shields-3[^>]*>Buy<small>1200 silver/);
+  menu.act('tab.generals');
+  assert.equal(html().match(/bd\.order\.thiet-son\./g).length,4);
+  assert.match(html(),/bd\.order\.thiet-son\.hold" class="" aria-pressed="true"/);
+  menu.act('order.thiet-son.retreat');menu.act('order.thiet-son.hold');
+  assert.deepEqual(sent,[{what:'order',item:'thiet-son',order:'retreat'},{what:'order',item:'thiet-son',order:'hold',road:0,post:0}]);
+  VK.arsenal=real;delete globalThis.document;
+});
+
+test('a fallen or returning general is called by his own name',()=>{
+  const {chief,lossWords}=VK.siegeTools,real=VK.arsenal;
+  assert.deepEqual(chief('thiet-son',fakes),['Thiết Sơn','Thiet Son']);
+  assert.deepEqual(chief('nobody',fakes),['Võ tướng','The general']);
+  VK.arsenal=fakes;
+  assert.match(lossWords({type:'general-down',unit:'thiet-son'},['Đường trên','Upper road'],30)[0],/^Thiết Sơn gục ngã/);
+  assert.match(lossWords({type:'towerfall',item:'watchtower'},['Đường trên','Upper road'])[1],/^Watchtower on the upper road/);
+  VK.arsenal=real;
+});
+
+test('a supply in hand takes taps and keys until it is used or put away',()=>{
+  require('../supply.js');
+  const node=()=>({hidden:false,style:{},classList:{toggle(){}},firstChild:{},lastChild:{},addEventListener(){},getBoundingClientRect:()=>({left:0,top:0})});
+  globalThis.document={querySelector:node};
+  globalThis.innerWidth=800;globalThis.innerHeight=600;
+  VK.supplies={mine:{name:['Địa Lôi','Mine'],aim:'ground',radius:60},'haste-charm':{name:['Thần Tốc','Haste'],aim:'hero',radius:0}};
+  const sent=[],told=[];
+  let why=null;
+  const supplies=VK.supplyScreen({game:{siege:{defense:{over:false,supplyWhy:()=>why}}},hero:{x:100,y:200},
+    view:()=>({free:null,world:(x,y)=>({x,y}),look(){}}),screen:()=>null,send:(type,a)=>sent.push([a.item,a.x,a.y]),say:(vi,en)=>en,
+    toast:m=>told.push(m),panel(){},close(){},cancel(){},add:node});
+  const key=(k,more={})=>supplies.key({target:{},preventDefault(){},...more},k);
+  assert.equal(supplies.aimed({x:1,y:2}),false,'nothing in hand');
+  assert.equal(key('arrowleft'),false,'the arrows are the hero\'s');
+  supplies.act('mine');
+  why=['Sai chỗ','Wrong place'];
+  assert.equal(supplies.aimed({x:1,y:2}),true);
+  assert.deepEqual([sent,told],[[],['Wrong place']]);
+  why=null;
+  supplies.aimed({x:5,y:6},true);supplies.aimed({x:7,y:8});
+  assert.equal(supplies.aimed({x:9,y:9}),false,'Shift kept it for one more only');
+  // From the hero's feet, by keyboard.
+  supplies.act('mine');
+  key('arrowright');key('arrowdown',{shiftKey:true});
+  assert.equal(key('enter'),true);
+  assert.equal(supplies.cancel(),false);
+  supplies.act('haste-charm');
+  assert.deepEqual(sent,[['mine',5,6],['mine',7,8],['mine',120,280],['haste-charm',100,200]]);
+  delete globalThis.document;
+});

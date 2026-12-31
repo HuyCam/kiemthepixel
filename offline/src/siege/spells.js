@@ -3,8 +3,8 @@
 // `cast(game,p,i,skill,rank)` begins a skill; whatever goes on after that is an act in `p.spells`,
 // which `step(game,p,act)` moves on every step until it returns true. Rules only, no DOM.
 //
-// Ids: Thương Thiên Nhẫn 35-38, Võ Đang 39, Cái Bang 25-26, Nga Mi 27-28, Đoàn Thị 29-30,
-// Ngũ Độc 31-32, Thiếu Lâm 90-92, Thúy Yên 93-95; 33, 34 and 96-101 are free.
+// Ids: Thương Thiên Nhẫn 35-38 and 96, Võ Đang 39, Cái Bang 25-26, Nga Mi 27-28, Đoàn Thị 29-30,
+// Ngũ Độc 31-32, Thiếu Lâm 90-92, Thúy Yên 93-95; 33, 34 and 97-101 are free.
 (() => {
   const {gap,nearest,skillOf}=VK;
   // The foes a skill can reach, and the one it goes for: the chosen one, else the nearest. Without

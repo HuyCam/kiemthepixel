@@ -17,6 +17,36 @@
   // The five skills the player casts, in the order of their keys, and the five places that take points.
   const KEYS=['Q','W','E','R','C'],SLOTS=['main1','main2','main3','main4','extra'];
   const PLACES=['main1','main2','inner','main3','main4'];
+  // The bosses that change or have moves of their own: name, what to watch for when one comes, and
+  // what is called out as a phase `n` begins.
+  const BOSSES={
+    patriarch:{name:['Huyết Ma Lão Tổ','Blood Patriarch'],
+      tip:['Hút máu lính ta, hóa Huyết Ma khi còn 30%','Drains our soldiers, transforms at 30%'],
+      phases:{2:['hóa thân Huyết Ma!','turns into a blood demon!']}},
+    'sword-demon':{name:['Độc Cô Kiếm Ma','Sword Demon'],
+      tip:['Né các vòng kiếm rơi, cổng chặn được hắn','Leave the marked rings; a gate stops him']},
+    'nine-tails':{name:['Cửu Vĩ Yêu Hồ','Nine-Tailed Fox'],
+      tip:['Mê hoặc lính ta, phân thân sang đường khác','Charms soldiers, sends doubles elsewhere']},
+    'black-dragon':{name:['Hắc Long Vương','Black Dragon King'],
+      tip:['Phun lửa đốt đường, bay vượt qua cổng','Burns the road and flies over gates'],
+      phases:{2:['cất mình bay qua thành!','takes to the air!'],3:['lại cất mình bay lên!','takes to the air again!']}},
+    'demon-emperor':{name:['Vô Thiên Ma Đế','Demon Emperor'],
+      tip:['Dưới 30% máu: phải phá chiêu cuối của hắn!','Below 30%: break his final cast!'],
+      phases:{2:['hiện sáu tay ma thần!','unfolds six demon arms!'],3:['nhập ma cảnh tối thượng!','takes his final demon form!']}},
+    'puppet-master':{name:['Thiên Cơ Khôi Lỗi Sư','Puppet Master'],
+      tip:['Hạ khôi lỗi trước, kẻo chúng chết thay hắn','Clear the puppets; they die in his place']},
+    'bell-tyrant':{name:['Kim Chung Cuồng Tăng','Bell Tyrant'],
+      tip:['Khi chuông vàng hiện, áp sát mà đánh','Golden bell up: strike from close by']},
+    'frost-weaver':{name:['Hàn Băng Tiên Tử','Frost Weaver'],
+      tip:['Bị nhốt trong băng thì ra đòn để thoát','Trapped in ice? Strike to break out']},
+    'scorpion-queen':{name:['Độc Hạt Nữ Vương','Scorpion Queen'],
+      tip:['Độc cộng dồn, kết liễu lính yếu máu','Poison stacks; she executes weak soldiers']},
+    'moon-archer':{name:['Xạ Nhật Thần Quân','Moon Archer'],
+      tip:['Bị khóa mục tiêu thì núp sau cổng, tháp','Locked on? Hide behind a gate or tower']},
+    'ash-phoenix':{name:['Bất Tử Hỏa Phượng','Ash Phoenix'],
+      tip:['Hóa trứng khi ngã: đập vỡ trong 15 giây!','Her fall leaves an egg: break it in 15 s!'],
+      phases:{2:['tái sinh từ trứng lửa!','rises again from her egg!']}}
+  };
 
   const whole=(n,low,high)=>Number.isInteger(n)&&n>=low&&n<=high;
   // What the browser holds, with anything damaged left out.
@@ -65,7 +95,7 @@
     return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
   };
   const percent=share=>share>0?Math.max(1,Math.floor(share*100)):0;
-  VK.stageTools={KEY,read,better,record,choice,span};
+  VK.stageTools={KEY,read,better,record,choice,span,BOSSES};
 
   // `add` puts an element on the page and `bar` is the battle bar, both left out where there is none.
   VK.stageScreen=({game,hero,view,screen,send,say,icon,note,panel,close,changed,add,bar})=>{
@@ -81,7 +111,7 @@
     const over=()=>game.siege.phase==='won'||game.siege.phase==='lost';
     const skill=(school,id)=>VK.arcane?.[id]??VK.skillOf({school,form:0},id);
     const picture=(school,id)=>icon(VK.skillIcon({school,form:0},id));
-    const kind=id=>VK.monsters[id]?.name??['Đầu lĩnh','The leader'];
+    const kind=id=>VK.monsters[id]?.name??BOSSES[id]?.name??['Đầu lĩnh','The leader'];
     const top=()=>{const body=globalThis.document?.querySelector('#body');if(body)body.scrollTop=0};
 
     function show(which) {
@@ -195,7 +225,10 @@
     }
 
     // The boss bar sits in the battle bar; announcements cross the field.
-    const boss=add?.('<div class="st-boss" hidden><strong></strong><em></em><span><i></i><b></b></span></div>')??null;
+    const boss=add?.('<div class="st-boss" hidden><strong></strong><em></em><span><i></i><u hidden></u><u hidden></u><b></b></span>'+
+      '<small hidden><i></i><b></b></small></div>')??null;
+    // The end of the world is warned at every edge of the screen.
+    const doom=add?.('<div id="st-doom" role="status" hidden></div>')??null;
     if(boss&&bar)bar.append(boss);
     else boss?.classList.add('frame','lone');
     const herald=add?.('<div id="herald" role="status" hidden><span></span></div>')??null;
@@ -215,16 +248,33 @@
     }
     function sync() {
       tally();
+      // A boss ending the world comes before the one the bar would show.
+      const ending=game.siege.phase==='lost'?null:game.enemies?.find(m=>m.hp>0&&m.casting?.doom);
+      if(doom) {
+        doom.hidden=!ending;
+        if(ending)doom.textContent=say('Phá chiêu ngay! Thiên Địa Diệt Tuyệt: ','Break it now! Annihilation in ')+Math.ceil(ending.casting.left)+say(' giây','s');
+      }
       if(!boss)return;
-      const m=game.siege.boss;
+      const m=ending??game.siege.boss;
       boss.hidden=!m;
       if(!m)return;
-      const [title,iron,fill]=boss.children,max=VK.topOf(m);
+      const [title,iron,fill,cast]=boss.children,max=VK.topOf(m);
       title.textContent=t(kind(m.kind));
-      iron.textContent=m.iron>0?say('Thiết Thân','Iron body'):'';
+      iron.textContent=m.iron>0?say('Thiết Thân','Iron body'):m.egg?say('Trứng lửa · nở sau ','Egg · hatches in ')+Math.ceil(m.egg.left)+say(' giây','s'):'';
       boss.classList.toggle('iron',m.iron>0);
       fill.firstChild.style.width=Math.max(0,Math.min(1,m.hp/max))*100+'%';
       fill.lastChild.textContent=Math.ceil(Math.max(0,m.hp))+' / '+Math.round(max);
+      // Where its phases begin.
+      const marks=VK.monsters[m.kind]?.phases??[];
+      fill.querySelectorAll?.('u').forEach((el,i)=>{el.hidden=!(i<marks.length);el.style.left=(marks[i]??0)*100+'%'});
+      // The move it casts now, and how near that is to breaking.
+      if(!cast)return;
+      const move=m.casting;
+      cast.hidden=!move;
+      if(!move)return;
+      const near=Math.max(0,Math.min(1,1-move.guard/move.max));
+      cast.firstChild.style.width=near*100+'%';
+      cast.lastChild.textContent=t(move.name)+say(' · phá ',' · break ')+Math.floor(near*100)+'%';
     }
 
     return {
@@ -255,12 +305,24 @@
             note(say('Bấm Nghênh chiến (Enter) khi đã sẵn sàng','Call the first wave (Enter) when ready'),true);
             return true;
           }
+          case 'surge':
           case 'wave': {
             const elite=Object.keys(e.kinds??{}).find(k=>e.kinds[k]>0&&VK.monsters[k]?.elite);
             if(elite)cry(say(kind(elite)[0]+' xuất trận!','The '+kind(elite)[1]+' takes the field!'));
             return false;
           }
-          case 'boss':cry(say(kind(e.kind)[0]+' đã tới!','The '+kind(e.kind)[1]+' has come!'));sync();return true;
+          case 'boss': {
+            cry(say(kind(e.kind)[0]+' đã tới!','The '+kind(e.kind)[1]+' has come!'));
+            const tip=BOSSES[e.kind]?.tip;
+            if(tip)note(t(tip),true);
+            sync();return true;
+          }
+          case 'phase': {
+            const [vi,en]=BOSSES[e.kind]?.phases?.[e.n]??['biến đổi!','changes!'];
+            cry(say(kind(e.kind)[0]+' '+vi,'The '+kind(e.kind)[1]+' '+en));sync();return true;
+          }
+          case 'phoenixegg':cry(say('Hỏa Phượng hóa trứng lửa! Đập vỡ ngay!','The phoenix is an egg! Break it now!'));sync();return true;
+          case 'ma-doom':cry(say('Thiên Địa Diệt Tuyệt! Dồn đòn để phá chiêu!','Heaven and Earth Annihilation! Strike to break it!'));sync();return true;
           case 'bossfall':cry(say('Đã hạ '+kind(e.kind)[0]+'!','The '+kind(e.kind)[1]+' has fallen!'));sync();return true;
           case 'iron':note(say(kind(game.siege.boss?.kind)[0]+' vận Thiết Thân!','The '+kind(game.siege.boss?.kind)[1]+' turns to iron!'),true);sync();return true;
           case 'prep':return true;

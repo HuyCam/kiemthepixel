@@ -36,6 +36,8 @@ for(const file of ['world','game','paint','terrain','scenery','atlas','aura','fl
   'siege/catalog','siege/training'])
   require('../../offline/src/'+file+'.js');
 const {VK}=globalThis;
+// beggar-art.js is required later, so its sheet is named here to be loaded with the rest.
+VK.art.sheet('longdragon',{longdragon:[0,0,960,432]});
 const loaded=VK.loadArt(async id=>({width:4096,height:4096,id}));
 
 async function battle() {
@@ -96,7 +98,7 @@ test('the drunken steps are drawn while they last, and only then',async()=>{
   assert.equal(sheet(b.tick(),'palm'),bare);
 });
 
-test('five dragons are drawn where the rules have them',async()=>{
+test('one giant dragon and four strikes are drawn where the rules have them',async()=>{
   const b=await battle(),{p,view,cast,tick,run}=b,{pack}=VK;
   cast(3);
   const look=VK.spellArt[26];
@@ -106,17 +108,24 @@ test('five dragons are drawn where the rules have them',async()=>{
   run(8);
   const loose=view.effects.find(e=>e.spell===26&&e.type==='loose');
   assert.deepEqual([loose.x,loose.y],[p.x,p.y]);
-  // Where the noses are: east of where they were let go, each on its own lane.
+  // Cast east: the dragon first, then a strike on the lane of each head that is out.
   for(const later of [.1,.35,.6]) {
-    const t=loose.start+later,pieces=look.pieces(view,null,t,loose);
-    const out=pack.lanes.filter((_,n)=>pack.head(n,pack.wind+later)>0);
-    // Far enough out, each is sorted among the characters by where it is.
-    const far=(n,y)=>pack.head(n,pack.wind+later)<90?Math.min(y,p.y-1):y;
-    assert.deepEqual(pieces.map(o=>Math.round(o.y)),out.map((lane,n)=>Math.round(far(n,p.y+lane))),'at '+later);
+    const pieces=look.pieces(view,null,loose.start+later,loose);
+    const out=pack.lanes.slice(1).filter((_,i)=>pack.head(i+1,pack.wind+later)>0);
+    assert.deepEqual(pieces.slice(1).map(o=>Math.round(o.y)),out.map(lane=>Math.round(p.y+lane*.7)),'at '+later);
+    // Close by it passes behind him, further out it stands over the crowd.
+    assert.equal(pieces[0].y,pack.head(0,pack.wind+later)<150?p.y-1:p.y+70,'at '+later);
   }
-  let most=0;
-  for(let i=0;i<30;i++)most=Math.max(most,sheet(tick(),'dragon'));
-  assert.ok(most>=5);
+  let most=0,whole=0;
+  for(let i=0;i<30;i++) {
+    const from=drawn.length,world=tick();
+    most=Math.max(most,sheet(drawn.slice(from),'longdragon'));
+    whole+=sheet(world,'longdragon');
+  }
+  // It is put together strip by strip, head and body from the one picture, so that all of it
+  // can wave. The strips never go to the world one by one, where their edges would show.
+  assert.ok(most>10);
+  assert.equal(whole,0);
   run(20);
   assert.ok(!view.effects.some(e=>e.spell));
 });
@@ -127,11 +136,11 @@ test('every heading of the pack draws',async()=>{
     const e={type:'loose',spell:26,i:26,id:p.id,x:p.x,y:p.y,angle:k*Math.PI/4};
     view.effects=[];view.event(e);
     let dragons=0;
-    for(let i=0;i<36;i++) {
+    for(let i=0;i<44;i++) {
       clock+=50;
       const from=drawn.length;
       view.draw(clock/1000,p,[],0);
-      dragons+=sheet(drawn.slice(from),'dragon');
+      dragons+=sheet(drawn.slice(from),'longdragon');
     }
     assert.ok(dragons>20,'heading '+k);
     assert.ok(!view.effects.length);

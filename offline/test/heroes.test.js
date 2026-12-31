@@ -8,6 +8,8 @@ require('../src/maps/training.js');
 require('../src/maps/gates.js');
 require('../src/siege/units.js');
 require('../src/siege/heroes.js');
+require('../src/siege/spells.js');
+require('../src/siege/kits/flame.js');
 require('../src/siege/defense.js');
 require('../src/siege/siege.js');
 require('../src/siege/catalog.js');
@@ -372,16 +374,16 @@ function flameSpear(level=20,auto=true) {
   return b;
 }
 
-test('the flame spear has one set: opening levels, five keys and both forms of the ultimate',()=>{
+test('the flame spear has one set: opening levels and five keys',()=>{
   const {p,grow}=ground({school:3,set:'fire'});
   assert.deepEqual(battle.kits[3].map(k=>k.id),['fire']);
-  assert.deepEqual(bindsOf(p),[1,2,37,3,38]);
+  assert.deepEqual(bindsOf(p),[1,2,37,96,38]);
   assert.deepEqual([...bindsOf(p),35,36].map(i=>openLevel(p,i)),[1,4,8,12,10,6,6]);
-  assert.deepEqual(bindsOf(p).map(i=>skillOf(p,i).name[0]),['Thôi Sơn Điền Hải','Hỏa Liên Phần Hoa','Liệt Hỏa Phần Tâm','Ma Diễm Phá Không','Xích Diễm Hộ Thể']);
+  assert.deepEqual(bindsOf(p).map(i=>skillOf(p,i).name[0]),['Thôi Sơn Điền Hải','Hỏa Liên Phần Hoa','Liệt Hỏa Phần Tâm','Thương Thiên Kiếm Vũ','Xích Diễm Hộ Thể']);
   for(let level=1;level<=20;level++) {
     grow(level);
-    const open=[1,2,37,3,38,35,36].filter(i=>rankOf(p,i)>0);
-    assert.deepEqual(open,[1,2,37,3,38,35,36].filter(i=>openLevel(p,i)<=level),'level '+level);
+    const open=[1,2,37,96,38,35,36].filter(i=>rankOf(p,i)>0);
+    assert.deepEqual(open,[1,2,37,96,38,35,36].filter(i=>openLevel(p,i)<=level),'level '+level);
     assert.equal(rankOf(p,38),[0,1,3,5,8,10][[10,12,15,18,20].filter(l=>l<=level).length],'coat at '+level);
   }
 });
@@ -394,42 +396,91 @@ test('points go main1, main3, main4, inner, main2, and the five ranks are used a
   assert.deepEqual(at(8),[5,2,2,0,3]);
   assert.deepEqual(at(12),[5,2,5,2,3]);
   assert.deepEqual(at(20),[5,5,5,5,5]);
-  assert.deepEqual([1,2,37,3,35,36].map(i=>rankOf(p,i)),[5,5,5,5,5,5]);
+  assert.deepEqual([1,2,37,96,35,36].map(i=>rankOf(p,i)),[5,5,5,5,5,5]);
   assert.equal(rank('inner'),false);
   const other=ground({school:3,set:'fire'});
   other.grow(4);
   assert.ok(other.rank('main2')&&other.rank('main1'));
-  assert.deepEqual([1,2,37,3].map(i=>rankOf(other.p,i)),[2,2,0,0]);
+  assert.deepEqual([1,2,37,96].map(i=>rankOf(other.p,i)),[2,2,0,0]);
   assert.deepEqual(other.p.ranks.slice(1),[2,2,1]);
 });
 
-test('both forms of the ultimate are cast in one battle, each with its own cooldown, mana and damage',()=>{
+test('E and R are cast in one battle, each with its own cooldown, mana and damage',()=>{
   const b=flameSpear(20,false),{p,foe,of,forget,key,advance,rank}=b,{forms}=VK;
   const spear=foe(100),beside=foe(130);
   p.focus=spear.id;
   assert.ok(rank('main3')&&rank('main4')&&rank('main4')&&rank('main4'));
-  assert.deepEqual([rankOf(p,37),rankOf(p,3)],[2,4]);
-  const atk=stats(p).atk,harm=(form,rank)=>Math.round(atk*forms[form].power*(1+(rank-1)*.18));
+  assert.deepEqual([rankOf(p,37),rankOf(p,96)],[2,4]);
+  const harm=Math.round(stats(p).atk*forms[1].power*1.18);
   p.mp=190;forget();
   // E: Liệt Hỏa Phần Tâm on one foe.
   key(2);
-  assert.deepEqual([p.mp,p.cd[37],p.cd[3]],[100,14,0]);
-  assert.equal(spear.max-spear.hp,harm(1,2));
+  assert.deepEqual([p.mp,p.cd[37],p.cd[96]],[100,14,0]);
+  assert.equal(spear.max-spear.hp,harm);
   assert.equal(beside.hp,beside.max);
-  assert.deepEqual([spear.sear,spear.searBy,spear.burn,spear.burnHarm],[4,forms[1].sear,4,Math.round(atk*.3)]);
+  assert.deepEqual([spear.sear,spear.searBy,spear.burn,spear.burnHarm],[4,forms[1].sear,4,Math.round(stats(p).atk*.3)]);
   assert.deepEqual(of('cast').map(e=>[e.i,e.form,e.school,e.tx]),[[3,1,3,spear.x]]);
-  // R at once after the swing: Ma Diễm Phá Không on the whole group.
-  advance(5);spear.hp=spear.max;spear.sear=spear.burn=0;forget();
+  advance(5);forget();
   key(3);
-  assert.deepEqual([p.cd[3],Math.round(p.cd[37]*100)/100,Math.round(p.mp)],[15,13.75,1]);
-  assert.deepEqual([spear.max-spear.hp,beside.max-beside.hp],[harm(0,4),harm(0,4)]);
-  assert.equal(beside.searBy,forms[0].sear);
-  assert.deepEqual(of('cast').map(e=>[e.i,e.form]),[[3,0]]);
-  assert.equal(p.form,0);
+  assert.deepEqual([p.cd[96],Math.round(p.cd[37]*100)/100,Math.round(p.mp)],[15,13.75,1]);
+  assert.deepEqual(of('cast').map(e=>[e.i,e.spell]),[[96,96]]);
   // Too little mana for either now.
-  advance(5);p.cd[3]=p.cd[37]=0;forget();
-  key(2);key(3);
-  assert.deepEqual([of('mana').length,p.cd[3],p.cd[37]],[2,0,0]);
+  advance(5);p.cd[96]=p.cd[37]=0;forget();
+  advance(40);key(2);key(3);
+  assert.deepEqual([p.cd[96],p.cd[37]],[0,0]);
+});
+
+// Thương Thiên Kiếm Vũ, which has the place of Ma Diễm Phá Không in a battle.
+const blows=(b,m,steps=40)=>{
+  const out=[];let hp=m.hp;
+  b.advance(steps,i=>{if(m.hp<hp)out.push([i+1,hp-m.hp]);hp=m.hp});
+  return out;
+};
+test('the lance storm strikes with five ranks and a dragon lance, for what Ma Diễm Phá Không dealt',()=>{
+  const {volley}=VK,b=flameSpear(20),{p,foe,key,of}=b,skill=arcane[96],atk=stats(p).atk;
+  const m=foe(120),beside=foe(150,40),wide=foe(120,110),behind=foe(-60),far=foe(300);
+  p.focus=m.id;b.ready();key(3);
+  const seen=blows(b,m);
+  assert.equal(seen.length,volley.waves+1);
+  assert.deepEqual(seen.map(([,n])=>n),[...Array(5).fill(Math.round(atk*skill.power*1.72)),Math.round(atk*skill.last*1.72)]);
+  // Every blow falls on the step at which its lances get there.
+  for(let n=0;n<volley.waves;n++) {
+    const at=seen[n][0]*dt;
+    assert.ok(volley.front(n,at)>=119&&volley.front(n,at-dt)<120,'rank '+n);
+  }
+  assert.ok(Math.abs(seen[5][0]*dt-volley.lands)<1e-6);
+  const total=seen.reduce((n,[,h])=>n+h,0),was=atk*VK.forms[0].power*1.72;
+  assert.ok(Math.abs(total-was)<=6,total+' '+was);
+  assert.equal(m.max-m.hp-total,0);
+  assert.ok(beside.hp<beside.max&&beside.sear>0);
+  assert.deepEqual([wide,behind,far].map(o=>o.hp),[1e6,1e6,1e6]);
+  assert.deepEqual(['cast','loose','lance','blow'].map(k=>of(k).filter(e=>e.spell===96).length),[1,1,1,1]);
+  assert.deepEqual(p.spells,[]);
+});
+
+test('the dragon lance sears and burns, and goes on to another when its foe has fallen',()=>{
+  const b=flameSpear(20),{p,foe,key,of,advance}=b,first=foe(60),next=foe(190);
+  first.hp=first.max=1;first.once=false;
+  p.focus=first.id;b.ready();key(3);
+  advance(37);
+  assert.ok(!(first.hp>0));
+  const [lance]=of('lance');
+  assert.deepEqual([lance.tx,lance.ty],[next.x,next.y]);
+  assert.ok(next.sear>3.8&&next.burn>3.8&&next.burnBy===p.id);
+  assert.equal(next.searBy,arcane[96].sear);
+});
+
+test('the lance storm ends with a fall, holds other blows back and tells a crowd in one event',()=>{
+  const b=flameSpear(20),{p,game,foe,key,of,advance,forget}=b;
+  for(let i=0;i<60;i++)foe(70+i%10*12,-50+Math.floor(i/10)*20);
+  b.ready();key(3);advance(12);
+  key(0);advance(8);
+  assert.equal(of('cast').filter(e=>e.i===1).length,0);
+  assert.ok(of('pierce').length>0&&of('pierce').every(e=>e.hits.length<=15));
+  forget();game.wound(p,1e9);
+  assert.deepEqual(p.spells,[]);
+  advance(30);
+  assert.equal(of('blow').length+of('lance').length,0);
 });
 
 test('Soul reaver drinks by the rank of the inner art, not by the level',()=>{
@@ -543,8 +594,9 @@ test('by training the flame spear starts with R, C and E',()=>{
   const b=flameSpear(20),{p,game,foe,advance,of,forget}=b,m=foe(50);
   p.focus=null;p.endless=true;forget();
   game.command(p,{type:'auto'});
-  advance(14);
-  assert.deepEqual(of('cast').slice(0,3).map(e=>[e.i,e.form]),[[3,0],[38,undefined],[3,1]]);
+  // The storm holds the others back until its dragon lance is let go.
+  advance(46);
+  assert.deepEqual(of('cast').slice(0,3).map(e=>[e.i,e.form]),[[96,undefined],[38,undefined],[3,1]]);
   assert.ok(m.hp<m.max&&p.coat>0&&p.cd[37]>0);
 });
 
@@ -557,7 +609,7 @@ test('the adventure keeps its flame spear: drain at 3, the lotus at 12, a chosen
   p.level=2;assert.equal(drunk(),0);
   p.level=15;
   assert.deepEqual(bindsOf(p),[0,1,2,3]);
-  for(const i of [35,36,37,38])assert.deepEqual([skillOf(p,i),rankOf(p,i)],[undefined,0],'skill '+i);
+  for(const i of [35,36,37,38,96])assert.deepEqual([skillOf(p,i),rankOf(p,i)],[undefined,0],'skill '+i);
   assert.equal(openLevel(p,3),15);
   for(const [level,lotuses] of [[11,0],[12,1]]) {
     p.level=level;p.cd=p.cd.map(()=>0);p.attack=0;p.mp=stats(p).mp;game.lotuses=[];

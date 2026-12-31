@@ -1,6 +1,8 @@
 // What the player builds on the roads: gates, towers, squads and a general, paid with Bạc.
 // The siege makes one Defense, `siege.defense`, and calls it from its own step. No DOM and nothing
 // left to chance: the same field gives the same fight. All numbers are drafts.
+// The other files of the defense (works, squads, generals, supplies) add entries with `VK.arm` and rules
+// with the hooks named in game-context/architecture.md.
 // Snapshots of the training ground do not hold the defense; `restart` and `restore` reset it.
 (() => {
   const {clamp,dist,monsters,follow,dt}=VK;
@@ -11,8 +13,14 @@
     'arrow-tower':{cls:'tower',price:400,name:['Tiễn Tháp','Arrow tower'],hp:1200,atk:30,range:200,every:1,body:12},
     'squad-infantry':{cls:'squad',unit:'infantry',men:10,price:100,name:['Bộ Binh','Infantry'],hp:120,atk:14,range:26,every:1.2,speed:90},
     'squad-archers':{cls:'squad',unit:'archer',men:10,price:250,name:['Cung Binh','Archers'],hp:100,atk:15,range:150,every:1.6,speed:80,arrow:true},
-    'trieu-phong':{cls:'general',unit:'trieu-phong',men:1,price:1200,name:['Triệu Phong','Trieu Phong'],hp:1500,atk:45,range:60,every:1.2,speed:110}
+    'trieu-phong':{cls:'general',unit:'trieu-phong',men:1,price:1200,name:['Triệu Phong','Trieu Phong'],hp:1500,atk:45,range:60,every:1.2,speed:110,aura:{radius:150,more:1.15}}
   };
+  const arm=(id,def)=>arsenal[id]=def;
+  // `orders[what](defense,p,a)`: further commands. `ticks`: run once a step, with the raiders by road.
+  // `landings[shot.land](defense,shot,m)`: what a shot does on arrival, in place of a wound.
+  const orders={},ticks=[],landings={};
+  // At most this many generals in the field, each of them once.
+  const CHIEFS=3;
   const SPOTS={gate:1,tower:2,squad:4,general:1};
   // Men who fight by hand go this far from their station, and no more than three set on one raider
   // while others are free.
@@ -20,8 +28,8 @@
   // From the inner side of a gate a man reaches this far: all four ranks outside it.
   const THROUGH=48;
   const ARROW=420,LOW=.3,RECOVER=.1,RETURN=30,STRIKE=.35;
-  // The general: what his banner adds to the soldiers around him, his thrust and his sweep.
-  const BANNER={radius:150,more:1.15},PIERCE=4,SWEEP={every:18,radius:80,harm:150,crowd:3};
+  // Triệu Phong: his thrust and his sweep.
+  const PIERCE=4,SWEEP={every:18,radius:80,harm:150,crowd:3};
   const OVER=['Trận đã kết thúc','The battle is over'];
   // What each of the five steps of a better weapon costs, see `hone`.
   const EDGE=[200,300,400,500,600];
@@ -42,7 +50,9 @@
   class Defense {
     constructor(siege){this.siege=siege;this.game=siege.game;this.nextId=0;this.reset()}
     reset() {
-      this.silver=START;this.structures=[];this.squads=[];this.allies=[];this.shots=[];this.chief=null;
+      this.silver=START;this.structures=[];this.squads=[];this.allies=[];this.shots=[];this.chiefs=[];this.lookouts=[];
+      // What supplies leave on the ground, and which raiders burn: id -> {time,harm,next}.
+      this.fields=[];this.fires=new Map();
     }
     // Where road `r` can be fortified: x of each post, the first one nearest to the Hall.
     posts(r){return this.siege.roads[r]?.posts||[]}
@@ -66,14 +76,17 @@
       if(this.over)return OVER;
       if(!this.siege.roads[road].open)return ['Đường này đang đóng','This road is closed'];
       const {gate,towers,squads,general}=this.at(road,post);
-      if(def.cls==='gate'&&gate&&gate.hp>0)return ['Đã có cổng ở đây','A gate stands here already'];
+      // Only a gate of a higher `tier` goes up over a standing one.
+      const tier=d=>d.tier||1,under=def.cls==='gate'&&gate?.hp>0&&arsenal[gate.item];
+      if(under&&tier(def)<=tier(under))return tier(def)<tier(under)?['Ở đây đã có cổng tốt hơn','A better gate stands here']:['Đã có cổng ở đây','A gate stands here already'];
       // Nobody puts a fallen gate up again in the middle of those who broke it.
-      if(def.cls==='gate'&&gate&&this.game.enemies.some(m=>m.hp>0&&!dummy(m)&&this.roadOf(m)===road&&Math.abs(m.x-x)<=30))
+      if(def.cls==='gate'&&gate&&!(gate.hp>0)&&this.game.enemies.some(m=>m.hp>0&&!dummy(m)&&this.roadOf(m)===road&&Math.abs(m.x-x)<=30))
         return ['Giặc đang ở ngay chỗ dựng cổng','Raiders stand where the gate goes'];
       // There is only one of him.
-      if(def.cls==='general'&&!general&&this.squads.some(s=>s.item===item))return ['Triệu Phong đã ra trận','Trieu Phong is already in the field'];
+      if(def.cls==='general'&&!general&&this.squads.some(s=>s.item===item))return [def.name[0]+' đã ra trận',def.name[1]+' is already in the field'];
       if(def.cls==='tower'&&towers.length>=SPOTS.tower||def.cls==='squad'&&squads.length>=SPOTS.squad||def.cls==='general'&&general)
         return ['Chốt này đã đầy','No room left at this post'];
+      if(def.cls==='general'&&this.squads.filter(s=>s.cls==='general').length>=CHIEFS)return ['Tối đa '+CHIEFS+' võ tướng trên trận','At most '+CHIEFS+' generals in the field'];
       if(def.cls==='squad'&&this.allies.filter(a=>a.cls==='squad').length+def.men>MOST)
         return ['Tối đa '+MOST+' lính trên trận','At most '+MOST+' soldiers in the field'];
       if(!free&&this.silver<def.price)return ['Không đủ Bạc','Not enough silver'];
@@ -82,6 +95,9 @@
     place(item,road,post) {
       const def=arsenal[item],{siege}=this,x=siege.roads[road].posts[post],y=siege.roads[road].y,half=siege.roads[road].half??160,scale=half/160;
       if(def.cls==='gate'||def.cls==='tower') {
+        // A better gate takes over the standing one in place, so the raiders before it stay held.
+        const stands=def.cls==='gate'&&this.at(road,post).gate;
+        if(stands&&stands.hp>0)return Object.assign(stands,{item,hp:def.hp,max:def.hp,hit:0});
         this.structures=this.structures.filter(o=>!(def.cls==='gate'&&o.cls==='gate'&&o.road===road&&o.post===post));
         const side=this.at(road,post).towers[0]?.side===-1?1:-1,tower=def.cls==='tower';
         // Towers stand at the edges of the road and leave its middle to the soldiers.
@@ -92,12 +108,12 @@
       }
       const taken=this.at(road,post).squads.map(s=>s.spot),spot=def.cls==='general'?0:[0,1,2,3].find(n=>!taken.includes(n));
       // `x` and `y` of a squad are its station, the middle of the places its men hold.
-      const station=def.cls==='general'?{x:x-34,y}:{x:x-38-(def.arrow?40:0)-Math.floor(spot/2)*20,y:y+(spot%2?75:-75)*scale};
-      const squad={id:this.nextId++,cls:def.cls,item,road,post,spot,left:def.men,men:def.men,...station,cd:0};
+      const station=def.cls==='general'?{x:x-34,y}:{x:x-(def.stand??38)-(def.arrow?40:0)-Math.floor(spot/2)*20,y:y+(spot%2?75:-75)*scale};
+      const squad={id:this.nextId++,cls:def.cls,item,road,post,spot,left:def.men,men:def.men,...station,cd:0,...(def.cls==='general'&&{order:'hold'})};
       this.squads.push(squad);
       for(let n=0;n<def.men;n++) {
         const at=def.cls==='general'?station:{x:station.x+8-Math.floor(n/5)*16,y:station.y+(n%5-2)*26*scale};
-        this.allies.push({id:this.nextId++,squad:squad.id,unit:def.unit,cls:def.cls,road,post,x:at.x,y:at.y,post_x:at.x,post_y:at.y,
+        this.allies.push({id:this.nextId++,squad:squad.id,item,unit:def.unit,cls:def.cls,road,post,x:at.x,y:at.y,post_x:at.x,post_y:at.y,
           hp:def.hp,max:def.hp,face:1,moving:false,attack:0,hit:0,cd:0,down:0,...(def.cls==='general'&&{sweep:0})});
       }
       return squad;
@@ -123,6 +139,7 @@
         return true;
       }
       if(a.what==='edge')return this.hone(p);
+      if(Object.hasOwn(orders,a.what))return this.over?siege.refuse(p,...OVER):orders[a.what](this,p,a);
       return siege.refuse(p,'Lệnh không hợp lệ','Invalid command');
     }
     // Improves the weapon of a battle hero by one step, wherever he stands.
@@ -154,6 +171,8 @@
     // A soldier, general or tower that raider `m` turns on, within `sight`, or null.
     prey(m,sight) {
       const road=this.roadOf(m);
+      // A general who calls them out (generals.js): they turn on him.
+      for(const c of this.chiefs)if(c.iron>0&&c.hp>0&&c.road===road&&dist(c,m)<=c.lure&&!this.wall(road,m.x,c.x))return c;
       let best=null,least=sight;
       for(const list of [this.allies,this.structures])for(const o of list) {
         // Cheap tests first: hundreds ask in every step.
@@ -177,7 +196,7 @@
       o.hp=Math.max(0,o.hp-amount);o.hit=.17;
       if(o.hp>0)return;
       this.structures=this.structures.filter(s=>s!==o);
-      this.game.event('towerfall',{road:o.road,post:o.post,x:o.x,y:o.y});
+      this.game.event('towerfall',{item:o.item,road:o.road,post:o.post,x:o.x,y:o.y});
     }
     // The soldiers, the general and the towers within `radius` of raider `m`.
     around(m,radius) {
@@ -193,8 +212,12 @@
         if(o.hp>0){o.stun=stun;o.attack=0}
       }
     }
-    // A soldier or the general is hurt. The soldier is gone for good, the general comes back.
+    // A soldier or a general is hurt. The soldier is gone for good, the general comes back.
+    // `guard` of an arsenal entry, and of a general's aura, is the share of a wound that is turned away.
     wound(o,amount) {
+      if(o.iron>0)amount=Math.max(1,Math.round(amount*.3));
+      const guard=1-(1-(arsenal[o.item]?.guard||0))*(1-this.aura(o,'guard'));
+      if(guard)amount=Math.max(1,Math.round(amount*(1-guard)));
       o.hp=Math.max(0,o.hp-amount);o.hit=.17;
       if(o.hp>0)return;
       const {game}=this,{x,y,unit,road,post}=o;
@@ -213,6 +236,8 @@
     // One blow of raider `m` against a gate.
     batter(o,m,amount) {
       if(!(o.hp>0))return;
+      const {guard}=arsenal[o.item];
+      if(guard)amount=Math.max(1,Math.round(amount*(1-guard)));
       const was=o.hp,low=o.max*LOW,{game}=this,{road,post,max}=o;
       o.hp=Math.max(0,o.hp-amount);o.hit=.17;
       game.event('gate',{id:o.id,road,post,x:o.x,y:clamp(m.y,o.y-o.half,o.y+o.half),amount,hp:o.hp});
@@ -226,7 +251,7 @@
     // A raider fell, whoever did it.
     slain(m,killer) {
       this.siege.fell(m);
-      const n=monsters[m.kind].silver;
+      const n=m.double?0:monsters[m.kind].silver;
       if(!n)return;
       this.silver+=n;
       // Only the hero who landed the killing blow earns personal coins.
@@ -248,13 +273,15 @@
       const field=this.siege.roads.map(()=>[]);
       let raiding=false;
       for(const m of this.game.enemies) {
-        if(!(m.hp>0)||dummy(m))continue;
+        if(!(m.hp>0)||dummy(m)||m.air)continue;
         field[this.roadOf(m)]?.push(m);
         if(m.road!==undefined)raiding=true;
       }
-      this.fly(field);
+      this.fly(field);this.smoulder(field);
       this.rest(this.siege.phase==='ready'&&!raiding);
-      this.chief=this.allies.find(a=>a.cls==='general'&&a.hp>0)||null;
+      this.chiefs=this.allies.filter(a=>a.cls==='general'&&a.hp>0&&arsenal[a.item].aura);
+      this.lookouts=this.structures.filter(o=>arsenal[o.item].lookout);
+      for(const tick of ticks)tick(this,field);
       const crews=new Map(this.squads.map(s=>[s.id,[]]));
       for(const a of this.allies)if(a.hp>0)crews.get(a.squad).push(a);
       // Infantry: a squad chooses whom it can go for, then each man picks his own.
@@ -262,8 +289,9 @@
       const pick=(a,near)=>closest(a,near,free)||closest(a,near);
       for(const s of this.squads) {
         const def=arsenal[s.item],crew=crews.get(s.id);
+        if(def.act){def.act(this,s,def,crew,field[s.road]);continue}
         if(def.arrow){this.volley(s,def,crew,field[s.road]);continue}
-        if(def.cls==='general'){for(const a of crew)if(!a.stun)this.lead(a,s,def,field[s.road]);continue}
+        if(def.cls==='general'){for(const a of crew)if(!a.stun)def.lead?def.lead(this,a,s,def,field[a.road]):this.lead(a,s,def,field[a.road]);continue}
         const near=this.reachable(s,def,field[s.road]),byId=new Map(near.map(m=>[m.id,m]));
         for(const a of crew) {
           if(a.stun)continue;
@@ -278,7 +306,7 @@
         // Another may have felled him first.
         if(o.m&&!(o.m.hp>0)&&(o.m=pick(o.a,o.near)))claim(o.m);
         o.a.foe=o.m?.id;
-        if(this.melee(o.a,o.def,o.m))this.siege.smite(o.m,Math.round(o.def.atk*this.banner(o.a)),o.a.unit);
+        if(this.melee(o.a,o.def,o.m))o.def.hit?o.def.hit(this,o.a,o.def,o.m,field[o.a.road]):this.siege.smite(o.m,Math.round(o.def.atk*this.banner(o.a)),o.a.unit,o.a);
       }
       this.towers(field);
     }
@@ -292,6 +320,7 @@
     }
     walk(a,to,def) {
       if(dist(a,to)<=.5)return;
+      if(def.go)return def.go(this,a,to);
       follow(this.game.map,a,to,def.speed*dt);
       a.moving=true;
     }
@@ -326,11 +355,11 @@
         if(close.length>=SWEEP.crowd) {
           a.sweep=SWEEP.every;a.cd=def.every;a.attack=STRIKE;
           game.event('sweep',{x:a.x,y:a.y,radius:SWEEP.radius});
-          for(const m of close)siege.smite(m,SWEEP.harm,a.unit);
+          for(const m of close)siege.smite(m,SWEEP.harm,a.unit,a);
           return;
         }
       }
-      const near=this.reachable(s,def,list);
+      const near=def.near?def.near(this,a,s,def,list):this.reachable(s,def,list);
       const m=near.find(o=>o.id===a.foe&&o.hp>0)||closest(a,near);
       a.foe=m?.id;
       if(!this.melee(a,def,m))return;
@@ -340,15 +369,67 @@
         if(o.hp>0&&(o===m||along>=0&&along<=def.range+body&&Math.abs(x*uy-y*ux)<=12+body))line.push({o,along});
       }
       line.sort((u,v)=>u.along-v.along);
-      for(const {o} of line.slice(0,PIERCE))siege.smite(o,def.atk,a.unit);
+      for(const {o} of line.slice(0,PIERCE))siege.smite(o,def.atk,a.unit,a);
     }
-    // What the general's banner, and a hero's call for `rally` seconds, add to a soldier's blow.
-    banner(a){return (this.chief&&dist(a,this.chief)<=BANNER.radius?BANNER.more:1)*(a.rally>0?1+a.rallyBy:1)}
+    // The best `what` (more, guard, heal) among the auras of the generals around `a`, or 0.
+    aura(a,what) {
+      let best=0;
+      for(const c of this.chiefs) {
+        const {aura}=arsenal[c.item];
+        if(aura[what]>best&&c.hp>0&&dist(a,c)<=aura.radius)best=aura[what];
+      }
+      return best;
+    }
+    // What a general's banner, and a hero's call for `rally` seconds, add to a soldier's blow.
+    banner(a){return (this.aura(a,'more')||1)*(a.rally>0?1+a.rallyBy:1)}
+    // How far `o` shoots: a watchtower close by, `lookout:{radius,more}`, lets it see farther.
+    sight(o,range) {
+      let more=1;
+      for(const w of this.lookouts) {
+        const {lookout}=arsenal[w.item];
+        if(lookout.more>more&&dist(o,w)<=lookout.radius)more=lookout.more;
+      }
+      return range*more;
+    }
+
+    // ---- What towers, generals and supplies lay on a raider. None of it needs a hero. ----
+    // Fire: `harm` once a second for `time` seconds. A weaker fire never replaces a stronger one.
+    scorch(m,harm,time) {
+      const was=this.fires.get(m.id);
+      this.fires.set(m.id,{harm:Math.max(harm,was?.harm||0),time:Math.max(time,was?.time||0),next:was?.next??1});
+    }
+    // Slower by the share `by` for `time` seconds, in the game's own fields, as Thúy Yên does it.
+    chill(m,by,time) {
+      if(monsters[m.kind].immune||m.slow>0&&m.slowBy>by)return;
+      m.slow=Math.max(m.slow||0,time);m.slowBy=by;
+    }
+    // Held in ice, or stunned. Bosses are only slowed.
+    freeze(m,time){if(monsters[m.kind].immune)return;m.frozen=Math.max(m.frozen||0,time);m.charge=0}
+    daze(m,time){if(monsters[m.kind].immune)return;m.stun=Math.max(m.stun||0,time);m.charge=0}
+    // Back along the road it came by. The siege still keeps it on its side of a gate.
+    shove(m,by) {
+      const road=this.siege.roads[this.roadOf(m)];
+      if(monsters[m.kind].immune||!road)return;
+      const x=Math.min(road.entry.x,m.x+by);
+      if(this.game.map.open(x,m.y))m.x=x;
+    }
+    smoulder(field) {
+      if(!this.fires.size)return;
+      const foes=new Map();
+      for(const list of field)for(const m of list)foes.set(m.id,m);
+      for(const [id,f] of this.fires) {
+        const m=foes.get(id);
+        if(!(m?.hp>0)){this.fires.delete(id);continue}
+        f.next-=dt;f.time-=dt;
+        if(f.next<=.001){f.next+=1;this.siege.smite(m,f.harm,'fire')}
+        if(f.time<=.001)this.fires.delete(id);
+      }
+    }
     // Archers hold their places and loose together, spread over those they can reach.
     volley(s,def,crew,list) {
       s.cd=less(s.cd);
       if(s.cd)return;
-      const near=list.filter(m=>m.hp>0&&away(s,m)<=def.range+80);
+      const near=list.filter(m=>m.hp>0&&away(s,m)<=this.sight(s,def.range)+80);
       if(!near.length)return;
       const aimed=new Map();
       for(const a of crew) {
@@ -356,7 +437,7 @@
         let best=null,least=Infinity;
         for(const m of near) {
           const d=away(a,m);
-          if(d>def.range)continue;
+          if(d>this.sight(a,def.range))continue;
           // Nobody gets a second arrow before everyone in reach has one.
           const rank=(aimed.get(m.id)||0)*1000+d;
           if(rank<least){least=rank;best=m}
@@ -364,7 +445,7 @@
         if(!best){a.face=1;continue}
         aimed.set(best.id,(aimed.get(best.id)||0)+1);
         a.face=best.x<a.x?-1:1;a.attack=STRIKE;s.cd=def.every;
-        this.shoot('archer',a,best,Math.round(def.atk*this.banner(a)));
+        this.shoot(a.unit,a,best,Math.round(def.atk*this.banner(a)),def.land&&{land:def.land,item:s.item});
       }
     }
     towers(field) {
@@ -372,15 +453,18 @@
         if(o.cls!=='tower')continue;
         o.cd=less(o.cd);
         if(o.cd)continue;
-        const def=arsenal[o.item],m=closest(o,field[o.road]);
-        if(!m||away(o,m)>def.range)continue;
+        const def=arsenal[o.item];
+        // A tower without `atk` does not shoot.
+        if(!def.atk)continue;
+        const m=closest(o,field[o.road]);
+        if(!m||away(o,m)>this.sight(o,def.range))continue;
         o.cd=def.every;
-        this.shoot('tower',o,m,def.atk);
+        this.shoot('tower',o,m,def.atk,def.land&&{land:def.land,item:o.item});
       }
     }
-    shoot(unit,from,m,amount) {
+    shoot(unit,from,m,amount,more) {
       const life=Math.max(.1,dist(from,m)/ARROW);
-      this.shots.push({id:this.nextId++,unit,x:from.x,y:from.y,tx:m.x,ty:m.y,t:0,life,foe:m.id,amount});
+      this.shots.push({id:this.nextId++,unit,x:from.x,y:from.y,tx:m.x,ty:m.y,t:0,life,foe:m.id,amount,by:from,...more});
     }
     // An arrow follows its raider and wounds him when it arrives; if he fell first, it wounds nobody.
     fly(field) {
@@ -391,7 +475,8 @@
         const m=foes.get(s.foe);
         if(m?.hp>0){s.tx=m.x;s.ty=m.y}
         if((s.t+=dt)<s.life-.001)return true;
-        if(m)this.siege.smite(m,s.amount,s.unit);
+        if(s.land)landings[s.land]?.(this,s,m);
+        else if(m)this.siege.smite(m,s.amount,s.unit,s.by);
         return false;
       });
     }
@@ -407,5 +492,5 @@
       }
     }
   }
-  Object.assign(VK,{Defense,arsenal,postSpots:SPOTS,edgePrices:EDGE});
+  Object.assign(VK,{Defense,arm,defenseOrders:orders,defenseTicks:ticks,defenseLandings:landings,defenseTools:{away,closest,dummy,less},arsenal,postSpots:SPOTS,edgePrices:EDGE});
 })();

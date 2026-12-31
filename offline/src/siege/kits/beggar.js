@@ -39,10 +39,11 @@
     }
   };
 
-  // Like the golden army: every dragon that passes a foe strikes it, whichever lane it is in.
+  // Five heads run down five lanes and each that passes a foe strikes it, whichever lane it is in.
+  // They are seen as one giant dragon and its lightning.
   arcane[26]={name:['Long Chiến Ư Dã','Dragons battle in the wild'],school:4,max:10,cd:28,mp:80,reach:260,lane:80,power:1.8,
-    words:r=>['Năm con rồng nối nhau xông thẳng về phía kẻ địch. Mỗi con lướt qua đánh mọi kẻ địch trên đường một đòn '+pct(grown(arcane[26].power,r))+' công, tối đa 5 đòn.',
-      'Five dragons charge ahead one after another. Each strikes every foe in its way once for '+pct(grown(arcane[26].power,r))+' attack, up to 5 blows.'],
+    words:r=>['Một con rồng khổng lồ lao thẳng về phía kẻ địch. Rồng và sấm sét đánh mọi kẻ địch trên đường tối đa 5 đòn, mỗi đòn '+pct(grown(arcane[26].power,r))+' công.',
+      'A giant dragon charges ahead. It and its lightning strike every foe in the way up to 5 times, each blow for '+pct(grown(arcane[26].power,r))+' attack.'],
     cast(game,p,i,skill,rank) {
       const {angle}=aim(game,p,i);
       pay(game,p,i,angle,{follow:true});

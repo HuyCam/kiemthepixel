@@ -49,8 +49,8 @@
 
   arcane[32]={name:['Ngũ Độc Triều Tông','Five poisons pay homage'],school:9,max:10,cd:25,mp:80,reach:170,
     power:1.5,area:100,hits:5,delay:.5,every:.25,
-    words:r=>['Rắn, bọ cạp, rết, nhện và cóc từ năm phía lần lượt xông vào. Mỗi con đánh mọi kẻ địch trong vùng rộng một đòn '+pct(grown(arcane[32].power,r))+' công và gây độc.',
-      'Snake, scorpion, centipede, spider and toad rush in from five sides. Each strikes everyone in a wide circle for '+pct(grown(arcane[32].power,r))+' attack and poisons them.'],
+    words:r=>['Bọ cạp, rết, cóc và tắc kè lần lượt xông vào, rồi rắn hổ mang khổng lồ mổ xuống sau cùng. Mỗi con đánh mọi kẻ địch trong vùng rộng một đòn '+pct(grown(arcane[32].power,r))+' công và gây độc.',
+      'Scorpion, centipede, toad and gecko charge in one after another, then a giant cobra strikes last. Each strikes everyone in a wide circle for '+pct(grown(arcane[32].power,r))+' attack and poisons them.'],
     // The place is fixed at the cast.
     cast(game,p,i,skill,rank) {
       const {x,y,angle}=place(game,p,i);

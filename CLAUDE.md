@@ -1,0 +1,1 @@
+When ever I ask you to spawn an agent use Sonnet 5.6 Medium unless I mention High or a specific model. Check other agent work and ensure there is no conflicts. If there is, find a way to coordinate agents. Otherwise, stop and warn me if the work may conflict with other working agents.

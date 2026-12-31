@@ -13,11 +13,11 @@
 .sg-row{display:flex;align-items:center;gap:8px;margin-top:5px}
 .sg-row .sg-hall{flex:1;min-width:0}
 /* The way into the build menu. */
-.sg-build,#build-open button{display:flex;align-items:center;gap:5px;white-space:nowrap;min-height:30px;padding:3px 9px;font-size:12px;font-weight:bold}
-.sg-build{flex:none;border:1px solid #8d6a3f;border-radius:4px;background:linear-gradient(#513c29,#2a1a12)}
+.sg-build,.sg-supply,#build-open button{display:flex;align-items:center;gap:5px;white-space:nowrap;min-height:30px;padding:3px 9px;font-size:12px;font-weight:bold}
+.sg-build,.sg-supply{flex:none;border:1px solid #8d6a3f;border-radius:4px;background:linear-gradient(#513c29,#2a1a12)}
 .sg-build b,#build-open b{color:var(--gold);font-variant-numeric:tabular-nums}
 .sg-build img,#build-open img{width:16px;height:16px}
-.sg-build kbd,#build-open kbd{font:bold 10px/14px Arial;padding:0 4px;border:1px solid #9d794d;border-radius:2px}
+.sg-build kbd,.sg-supply kbd,#build-open kbd{font:bold 10px/14px Arial;padding:0 4px;border:1px solid #9d794d;border-radius:2px}
 .sg-hall{position:relative;height:16px;border-radius:3px;overflow:hidden;background:#0d0a0b;box-shadow:0 0 0 1px #73543b}
 .sg-hall i{display:block;height:100%;background:linear-gradient(#3fa58d,#1c6457);transition:width .15s}
 .sg-hall.hurt i{background:linear-gradient(#d69931,#875319)}
@@ -45,7 +45,7 @@
 /* The live map as a strip of the whole field, and the way back to the Hall. */
 #strip{position:absolute;z-index:1;right:14px;bottom:14px;display:flex;align-items:stretch;gap:8px}
 #strip>div{padding:3px}
-#strip #radar{display:block;width:var(--strip,300px);height:auto;aspect-ratio:16/5;border:0;border-radius:3px;cursor:crosshair;touch-action:none}
+#strip #radar{display:block;width:var(--strip,300px);height:auto;aspect-ratio:16/5;border:0;border-radius:3px;touch-action:none}
 #strip>button{position:relative;width:58px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 #strip>button img{width:30px;height:30px}
 #strip>button small{font-size:11px;line-height:1.15;color:var(--cream)}
@@ -57,6 +57,7 @@
 /* What stood where the bar is now moves below it. */
 /* The build button on a map without the bar, under the training panel's own. */
 #build-open{position:absolute;z-index:1;right:8px;top:calc(46% + 46px)}
+#build-open{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 #build-open button{min-height:36px}
 #game.battle #toasts{top:calc(var(--battle,100px) + 52px)}
 #game.battle #training .tp-placing{top:calc(var(--battle,100px) + 10px)}
@@ -100,12 +101,61 @@
 #body .bd-why{color:#ffab8f}
 .bd-bad{color:#ffab8f;font-weight:bold}
 #body .bd-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#body .bd-card{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #7d5b34;border-radius:5px;background:linear-gradient(100deg,#2b1811,#1a100c)}
+#body .bd-card{display:flex;flex-wrap:wrap;align-content:center;align-items:center;gap:10px;padding:8px 10px;border:1px solid #7d5b34;border-radius:5px;background:linear-gradient(100deg,#2b1811,#1a100c)}
 #body .bd-card>span{flex:1;min-width:0;overflow-wrap:anywhere}
 #body .bd-card b{color:var(--gold)}
 #body .bd-card.shut b{color:#c1a991}
 #body .bd-card button{flex:none;min-width:84px;min-height:46px}
 #body .bd-card button small,#body .bd-gate button small{color:inherit;font-weight:normal}
+/* A squad's three tiers, under its card. */
+#body .bd-tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;flex:1 0 100%}
+#body .bd-tiers button{min-height:34px;padding:3px 2px;font-size:12px;line-height:1.2}
+#body :is(.bd-tiers,.bd-chief) button[aria-pressed=true]{background:linear-gradient(#38695a,#15504c);border-color:var(--jade)}
+/* A general in the field and what he can be told. */
+#body .bd-chief{padding:7px 10px;margin-bottom:8px;border:1px solid #6f8f7d;border-radius:5px;background:#14231fb0}
+#body .bd-chief>span{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin-bottom:5px}
+#body .bd-chief b{color:var(--gold)}
+#body .bd-chief small{color:var(--jade)}
+#body .bd-chief>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#body .bd-chief button{min-height:40px;padding:4px 3px;line-height:1.2}
+
+/* The supply row: a low panel at the foot of the screen, over the paused field. */
+#overlay:has(.sp){align-items:end}
+.sp-silver{margin:0 0 8px;font-size:13px}
+.sp-silver b{color:var(--gold);font-variant-numeric:tabular-nums}
+#body .sp .sp-silver{margin-bottom:8px}
+#body .sp-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#body .sp-row button{display:flex;flex-direction:column;gap:2px;min-width:0;min-height:64px;padding:6px 5px;text-align:center;line-height:1.25}
+#body .sp-row b{color:var(--gold)}
+#body .sp-row em{font-style:normal;font-variant-numeric:tabular-nums}
+#body .sp-row small{font-weight:normal;font-size:11px}
+#body .sp-row button:disabled b{color:#c1a991}
+#body .sp-row button:disabled small{color:#ffab8f}
+/* The supply in hand: its reach under the pointer, and how to put it away. */
+#aim{position:absolute;box-sizing:border-box;border:2px dashed #c8fff2;border-radius:50%;background:#3fc9b42e;box-shadow:0 0 0 2px #06110f80;pointer-events:none}
+#aim.bad{border-color:#ff9a80;background:#e2412f30}
+#aiming{position:absolute;z-index:2;left:50%;top:calc(var(--battle,80px) + 12px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 16px);box-sizing:border-box;padding:5px 8px 5px 12px;font-size:12px}
+#aiming button{flex:none;min-height:36px;padding:3px 10px;border:1px solid #8d6a3f;border-radius:4px;background:linear-gradient(#513c29,#2a1a12);font-size:12px;font-weight:bold}
+#aim[hidden],#aiming[hidden]{display:none}
+@media(max-width:610px){
+  #body .sp-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #body .sp-row button{min-height:58px}
+  #body .bd-chief>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sg-supply kbd{display:none}
+  /* Three buttons stand beside the Hall's bar: give its numbers the room. */
+  .sg-row{gap:5px}
+  .sg-row :is(.sg-build,.sg-supply){gap:3px;padding-left:6px;padding-right:6px}
+  .sg-row .sg-build :is(span,kbd){display:none}
+  .sg-row .sg-hall b{font-size:10px}
+}
+@media(max-height:490px){
+  #body .bd-tiers button{min-height:28px}
+  #body .bd-chief{padding:4px 10px;margin-bottom:5px}
+  #body .bd-chief button{min-height:32px}
+  #body .sp-row button{min-height:44px;padding:3px 4px}
+  #body .sp-row button:not(:disabled) small{display:none}
+}
+
 @media(max-width:610px){
   #body .bd-silver{top:-12px;margin:-12px -12px 10px;padding:8px 12px}
   #body .bd-cards{grid-template-columns:minmax(0,1fr)}
@@ -147,7 +197,7 @@
   #game:has(#training.open) #battle{right:calc(min(340px,44vw) + 20px)}
   #game:has(#fallen:not([hidden])) #toasts{top:calc(var(--battle,60px) + 50px)}
   .sg-line button{min-height:24px;padding:2px 8px}
-  .sg-row{margin-top:3px}.sg-build{min-height:26px;padding:2px 8px}
+  .sg-row{margin-top:3px}.sg-build,.sg-supply{min-height:26px;padding:2px 8px}
   .sg-hall{height:14px}.sg-hall b{line-height:14px}
   .sg-gate{height:11px}.sg-gate span{line-height:11px;font-size:9px}
   #strip,#game:has(#training.open) #strip{bottom:66px;--strip:176px}
@@ -182,6 +232,20 @@
 .st-boss b{position:absolute;inset:0;text-align:center;font-size:11px;line-height:15px;white-space:nowrap;color:#fff7e1;text-shadow:0 1px 2px #000}
 .st-boss.iron span{box-shadow:0 0 0 2px #dbe7f2,0 0 9px #b9d2ea}
 .st-boss.iron i{background:linear-gradient(#a9b6c4,#546170)}
+/* Where the phases of a boss begin, and the move it casts now, with how near that is to breaking. */
+.st-boss{flex-wrap:wrap}
+.st-boss span u{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#ffd65c;box-shadow:0 0 0 1px #000a}
+.st-boss small{order:3;position:relative;flex:1 1 100%;height:13px;border-radius:3px;overflow:hidden;background:#24102c;box-shadow:0 0 0 1px #c56cff}
+.st-boss small i{background:linear-gradient(#e8f2ff,#8aa0c8)}
+.st-boss small b{font:bold 10px/13px Arial;text-shadow:0 0 2px #000,0 0 3px #000}
+.st-boss [hidden]{display:none}
+/* The end of the world: the whole edge of the screen burns. */
+#st-doom{position:absolute;inset:0;z-index:2;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;padding-bottom:22%;
+  font:bold 18px Arial;text-align:center;color:#ffe9a8;text-shadow:0 0 4px #000,0 0 9px #a0101c;
+  box-shadow:inset 0 0 0 6px #e0303f,inset 0 0 60px 26px #b0101cc0;animation:st-doom .8s ease-in-out infinite alternate}
+#st-doom[hidden]{display:none}
+@keyframes st-doom{from{box-shadow:inset 0 0 0 3px #a01822,inset 0 0 34px 12px #8a0c16a0}}
+@media(prefers-reduced-motion:reduce){#st-doom{animation:none}}
 /* A map without the battle bar. */
 .st-boss.lone{position:absolute;z-index:1;top:78px;left:50%;transform:translateX(-50%);width:min(380px,80vw);padding:6px 10px;pointer-events:none}
 /* Across the field, below the battle bar however tall it has grown. */
@@ -260,7 +324,7 @@
   .st-skills li{padding:3px 2px 2px;gap:0}
   /* The pause button takes its room from the Hall's bar: give the numbers back. */
   .sg-pause{min-width:28px;min-height:26px}
-  .sg-row .sg-build kbd{display:none}
+  .sg-row :is(.sg-build,.sg-supply) kbd{display:none}
   .sg-row .sg-hall b{font-size:10px}
   #body .st-go button{min-height:36px}
   #body .bd-edge{margin-bottom:6px;padding:4px 10px}

@@ -715,6 +715,7 @@
       if(p.coat)p.coat=0;
       if(p.sway)p.sway=0;
       if(p.aegis)p.aegis=0;
+      delete p.haste;
       if(p.spells)p.spells=[];
     }
     // Sparse shadows: one more charge stored, or one spent.
@@ -1191,6 +1192,8 @@
       if(p.sway>0)p.sway=p.sway-dt>.001?p.sway-dt:0;
       // An aegis takes `aegisBy` off every wound for so many seconds.
       if(p.aegis>0)p.aegis=p.aegis-dt>.001?p.aegis-dt:0;
+      // The haste charm of a siege; the timer is there only while it lasts.
+      if(p.haste&&!((p.haste-=dt)>.001))delete p.haste;
       if(p.spells?.length)for(const a of p.spells)if(arcane[a.i].step(this,p,a))p.spells=p.spells.filter(o=>o!==a);
       if(p.queued!==null&&p.attack<=.18&&!p.chain){const i=p.queued;p.queued=null;this.use(p,i)}
       const s=stats(p),map=this.map,{npcs}=map,heals=map.heals(p.x,p.y);
@@ -1198,7 +1201,7 @@
       if(!p.rest||heals)p.hp=Math.min(s.hp,p.hp+dt*s.hp*(heals ? .09 : .02));
       const x=p.x,y=p.y;
       // Light steps may quicken him too, by `swayPace`.
-      const speed=168*dt*(p.sway>0&&p.swayPace?1+p.swayPace:1);
+      const speed=168*dt*(p.sway>0&&p.swayPace?1+p.swayPace:1)*(p.haste?1.4:1);
       if(p.manual) {
         const v=p.manual,scale=speed/Math.hypot(v.x,v.y);
         stride(map,p,v.x*scale,v.y*scale);

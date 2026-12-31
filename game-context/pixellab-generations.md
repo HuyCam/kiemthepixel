@@ -1,0 +1,118 @@
+# PixelLab generations: what was spent, 30 December 2026
+
+Balance 1,421 at the start, 1,117 after the last task: **304 spent**. The tasks below add up to 304.
+The figures come from job receipts, except the three inpaints (24), which are the service's estimates.
+
+## By task
+
+| Task | Spent | Limit given | Spent on unused art | Status when written |
+| --- | ---: | ---: | ---: | --- |
+| Xích Diễm Hộ Thể (Thương Thiên Nhẫn, C) | 12 | none | 0 | approved |
+| Long Chiến Ư Dã (Cái Bang, R) | 50 | none | 5 | approved |
+| Ngũ Độc Triều Tông (Ngũ Độc, R) | 127 | 150 | about 9 | approved |
+| Độc Vụ Trận (Ngũ Độc, C) | 25 | 60 | 3 | waiting for review |
+| Sư Tử Hống (Thiếu Lâm, C) | 50 | 80 | 11 | waiting for review |
+| Monk's skill stances (Thiếu Lâm) | 37 | 120 | 2 | waiting for review |
+| Mouse pointer | 3 | 20 | 1 | waiting for review |
+| **Total** | **304** | | **about 31 (10%)** | |
+
+## What each one bought
+
+### Xích Diễm Hộ Thể: 12
+
+| Item | Cost |
+| --- | ---: |
+| One object pack of 16 candidates (tablet and seal taken from it) | 10 |
+| Two flicker animations | 2 |
+
+### Long Chiến Ư Dã: 50
+
+| Item | Cost |
+| --- | ---: |
+| Three Pro pictures: dragon side, down and up (15 each) | 45 |
+| Head animation (dropped later: it did not join the body) | 5 |
+
+The later fixes (cut-off tips, hard-edged entrance, head and body mismatch) cost nothing.
+
+### Ngũ Độc Triều Tông: 127
+
+| Creature | First picture | Repair | Animation | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Cobra | 10 | 9 | 2 | 21 |
+| Centipede | 10 | 9 | 1 | 20 |
+| Toad | 10 | 6 | 1 | 17 |
+| Scorpion | 10 | 0 | 1 | 11 |
+| Gecko | 10 | 0 | 1 | 11 |
+| **Creatures** | | | | **80** |
+
+| Effect | Cost |
+| --- | ---: |
+| Dust and flying stones | 14 |
+| Green vapour | 13 |
+| Icon | 11 |
+| Venom splash | 4 |
+| Ground ring | 2 |
+| Venom jet and pool | 2 |
+| Ribbon trails | 1 |
+| **Effects and icon** | **47** |
+
+### Độc Vụ Trận: 25
+
+| Item | Cost |
+| --- | ---: |
+| Violet ring (Pro) | 10 |
+| Poison pool (Pro) | 10 |
+| Pool animation | 1 |
+| Icon | 1 |
+| Three tries not used | 3 |
+
+### Sư Tử Hống: 50
+
+| Item | Cost |
+| --- | ---: |
+| Golden dome (Pro) | 10 |
+| Ground ring (Pro) | 10 |
+| Cracked ground (Pro) | 10 |
+| First dome, not used (Pro) | 10 |
+| Burst, fade and dust animations | 4 |
+| Small pictures: second ring, flash, two rocks, dust | 5 |
+| "Stones" picture that came out as tiles, not used | 1 |
+
+### Monk's skill stances: 37
+
+| Item | Cost |
+| --- | ---: |
+| Two new poses of the same character: palm and roar (10 each) | 20 |
+| Six edits to widen the palm stance (one not used) | 6 |
+| Wind-up clips, all directions, with one retry | 11 |
+
+### Mouse pointer: 3
+
+One sword and two arrows. The first arrow looked like a spearhead.
+
+## Price by tool, as seen today
+
+| Tool | Cost | Used for |
+| --- | ---: | --- |
+| Pro picture | 10 to 15 | large art that must follow a reference picture |
+| Character state | 10 | a new pose of an existing hero |
+| Object pack (16 candidates) | 10 | small objects |
+| Inpaint (Pro Flash) | 6 to 9 | repairing cut-off parts |
+| Animation | 1 to 5 | by size and length |
+| Pixen picture or edit | 1 | small effects, icons, edits |
+
+## Where to save next time
+
+1. **Leave room on the canvas.** Cut-off edges cost 24 in repairs on the ultimate. The dragon and the
+   roar had the same fault, fixed by hand or by script for free.
+2. **Try one Pro picture before ordering the set.** The first dome (10) was replaced.
+3. **Animate a creature as one whole picture.** The separate head animation (5) was thrown away.
+4. **Try Pixen (1) first where likeness does not matter.** It does not always work: the mist ring and
+   pool needed Pro after Pixen tries.
+5. **Agree a list with costs before spending.** The written rule asks for this; today only an upper
+   limit was set for most tasks.
+
+## Where the receipts are
+
+Under `../../reference/`: `ember-spear-warrior/scarlet-coat/`, `long-chien/`, `ngu-doc/`,
+`ngu-doc-mist/`, `monk-roar/`, `monk-stance/` and `cursor/`.

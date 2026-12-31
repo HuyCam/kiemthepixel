@@ -413,6 +413,7 @@
       }
       case 'siege':show(...siege.content());break;
       case 'build':show(...siege.build());break;
+      case 'supply':show(...siege.supply());break;
       case 'options':
         show('Vân Kiếm', '<p>'+say(...words?.place??['Hành trình tại Bến Hoa Đăng','A journey from Lantern Ferry'])+'</p>'+
           '<form id="rename"><input maxlength="16" required aria-label="Name" value="'+escape(me.name)+'"><button>'+say('Đổi tên','Rename')+'</button></form>'+
@@ -545,9 +546,23 @@
   function tapWorld(e) {
     if(screen)return;
     unlockAudio();release();
+    // A supply in hand takes the tap.
+    if(siege?.aimed(view.world(e.clientX,e.clientY),e.shiftKey))return;
     if(drawer?.click(view.world(e.clientX,e.clientY),e.shiftKey)||siege?.holds('walk'))return;
     const target=view.pick(e.clientX,e.clientY);
     if(target)send('target',{i:target.id});else go(view.world(e.clientX,e.clientY));
+  }
+  // The sword shows where a click would set the hero on a foe, else the arrow. It is asked once a
+  // frame, as a foe may walk under a mouse that lies still, or die there.
+  let pointer=null,striking=false;
+  function aim() {
+    let on=false;
+    // A panel, a fallen hero, a supply in hand or something being placed takes the click instead.
+    if(pointer&&!screen&&!siege?.holds('walk')&&!siege?.aiming&&!drawer?.placing) {
+      const hit=view.pick(pointer.x,pointer.y);
+      on=!!hit&&solo.foe(hit.id)?.hp>0;
+    }
+    if(on!==striking){striking=on;$('#world').classList.toggle('strike',on)}
   }
   function controls() {
     document.addEventListener('pointerover',e=>{hover=e.target.closest('[data-do]')?.id||''});
@@ -559,9 +574,11 @@
     });
     // Right click drops what was about to be placed. A siege map has more uses for that button.
     if(training&&!siege)$('#world').addEventListener('contextmenu',e=>{e.preventDefault();drawer?.cancel()});
-    $('#world').addEventListener('pointermove',e=>{
-      $('#world').style.cursor=view.pick(e.clientX,e.clientY)?'pointer':'crosshair';
-    });
+    // Where a mouse or pen rests on the field; null over the HUD, a panel or outside the window.
+    const rest=e=>{pointer=e.pointerType!=='touch'&&e.target===$('#world')?{x:e.clientX,y:e.clientY}:null};
+    document.addEventListener('pointerover',rest);
+    document.addEventListener('pointermove',rest);
+    document.addEventListener('pointerout',e=>{if(!e.relatedTarget)pointer=null});
     document.addEventListener('click',e=>{
       unlockAudio();
       if(e.target===$('#overlay')){close();return}
@@ -584,7 +601,7 @@
       if(e.ctrlKey||e.altKey||e.metaKey)return;
       const k=e.key.toLowerCase();
       if(e.target.tagName==='INPUT'&&k!=='escape')return;
-      if(k==='escape'){if(!e.repeat){if(screen)close();else if(!drawer?.cancel())panel('options')}return}
+      if(k==='escape'){if(!e.repeat){if(screen)close();else if(!siege?.unaim()&&!drawer?.cancel())panel('options')}return}
       if(screen){
         if(siege?.panelKey(e,k))return;
         if(shortcut(k)===screen&&!e.repeat)close();
@@ -652,6 +669,7 @@
     view.loot=solo.loot;
     view.siege=solo.siege;
     view.draw(time/1000,me,enemies,lang);
+    aim();
     requestAnimationFrame(frame);
   }
   async function start() {
