@@ -33,14 +33,16 @@
     {name:['Hoành Hành Vô Kỵ','Unbridled march'],level:120,max:10,cd:40,mp:60,reach:160,time:8,state:'march'},
     {name:['Thiên Binh Vạn Mã','Ten thousand heavenly troops'],level:120,max:10,cd:30,mp:80,reach:230,lane:84,power:1.2,hits:8}
   ];
-  // The golden army: four horsemen on the flanks and four foot soldiers, leaving a gap for
-  // the hero. Each starts `from` behind, runs down its own `lane` and strikes every foe
-  // it passes once. The rules and the picture share these numbers.
-  const army=[
+  // The golden army: two ranks of two horsemen on each flank and two foot soldiers a side,
+  // leaving a gap for the hero. Each starts `from` behind and runs down its own `lane`. Each
+  // of the front rank strikes every foe it passes once; the `escort` behind it adds no blow.
+  // The rules and the picture share these numbers.
+  const rank=[
     {horse:true,lane:-72,from:-60,late:0},{horse:true,lane:-48,from:-105,late:.05},
     {lane:-27,from:-30,late:0},{lane:-11,from:-75,late:.06},{lane:34,from:-45,late:.03},{lane:50,from:-85,late:.08},
     {horse:true,lane:66,from:-100,late:.04},{horse:true,lane:86,from:-55,late:0}
   ];
+  const army=[...rank,...rank.map(o=>({...o,from:o.from-85,escort:true}))];
   const ranAt=(s,age)=>s.from+280*Math.max(0,age-s.late);
   // Cái Bang Chưởng Pháp, after the palm path of Kiếm Thế. Ids follow the heavenly skills:
   // palms[0] is skill 11. `delay` and `every` time the blows of a dragon that hits later.
@@ -946,7 +948,7 @@
     hostStep(p,h) {
       const skill=heaven[6],c=Math.cos(h.angle),s=Math.sin(h.angle);
       h.age+=dt;
-      const run=army.map(o=>ranAt(o,h.age));
+      const run=army.filter(o=>!o.escort).map(o=>ranAt(o,h.age));
       for(const m of this.enemies) {
         const x=m.x-h.x,y=m.y-h.y,ahead=x*c+y*s,b=bodyOf(m);
         if(m.hp<=0||ahead<-12-b||ahead>skill.reach+b||Math.abs(y*c-x*s)>skill.lane+b||!this.map.visible(h,m))continue;

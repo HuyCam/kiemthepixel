@@ -12,7 +12,7 @@
   }
   // A star of light bursting around (x, 0): whole, hollow, then shards (frames 0 to 8).
   const flash=(g,frame,x)=>art.stamp(g,'kingfx',frame*64,580,64,64,32,32,x,0);
-  const lasts=[1.3,0,.95,0,1.25,1.6,1.5];
+  const lasts=[1.3,0,.95,0,1.25,1.6,1.8];
   // Marks on the ground, under the characters. A frame's clock can run a moment
   // behind the cast, so ages never go below zero.
   function ground(g,t,e) {

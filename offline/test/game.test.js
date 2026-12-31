@@ -366,6 +366,17 @@ test('the golden army strikes each foe ahead 8 times and spares those behind or 
   }
 });
 
+test('the golden army rides in two ranks of four horse and four foot, and only the front strikes',()=>{
+  const front=VK.army.filter(o=>!o.escort),back=VK.army.filter(o=>o.escort);
+  assert.equal(front.length,VK.heaven[6].hits);
+  assert.equal(back.length,front.length);
+  front.forEach((o,n)=>{
+    assert.equal(back[n].lane,o.lane);assert.equal(!!back[n].horse,!!o.horse);
+    assert.ok(VK.ranAt(back[n],1)<VK.ranAt(o,1)-60,'clearly behind its partner');
+  });
+  assert.equal(VK.army.filter(o=>o.horse).length,8);
+});
+
 test('dev mode can drop skill cooldowns, and armies called in a row all land',()=>{
   const {game,p,foes,send,advance}=king({10:1});
   foes.slice(1).forEach(m=>m.hp=0);foes[0].stun=99;p.manual=null;
