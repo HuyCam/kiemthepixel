@@ -109,6 +109,7 @@
   const body={w:84,h:89,x:42,y:74,ways:[[2,-1],[1,1],[0,1],[1,-1],[2,1],[4,1],[3,1],[4,-1]],
     tip:[[0,4],[29,-9],[-28,-25],[0,-48],[-26,-42]]};
   art.sheet('emberstorm',{emberstorm:[0,0,1176,445]});
+  art.sheet('skystake',{skystake:[0,0,190,225]});
   function column(s) {
     const c=s-volley.great;
     if(c>=0)return c<.05?9:c<.1?10:c<.16?11:12+Math.floor(c*8)%2;
@@ -293,6 +294,12 @@
     art.stamp(g,'skyspear',(1+Math.floor(t*14)%4)*64,0,64,224,33,219,0,0);
     g.restore();
   }
+  // After it lands: the picture already has the landing angle and level dirt.
+  function plantedLance(g,x,y,angle,alpha) {
+    g.save();g.globalAlpha*=alpha;
+    art.stamp(g,'skystake',0,0,190,225,133,220,x,y,Math.cos(angle)<0);
+    g.restore();
+  }
   // Where its point is `q` of the way: from high behind him down into the ground at the target.
   function course(e,q) {
     // High enough, and to one side when he faces up or down, to pass clear of him as he points.
@@ -380,7 +387,9 @@
     return out;
   }
 
-  const lasting={loose:lasts+.05,pierce:.36,lance:volley.fly+.03,blow:BOOM};
+  // Once it lands the dragon lance stays planted, then fades. Rules end at the blow.
+  const STAY=3,FADE=.4;
+  const lasting={loose:lasts+.05,pierce:.36,lance:volley.fly+STAY+FADE,blow:BOOM};
   VK.spellArt??={};
   VK.spellArt[ID]={
     duration:e=>e.type==='cast'?volley.wind+.35:lasting[e.type]||0,
@@ -394,7 +403,7 @@
       } else if(e.type==='loose') {
         // Light on the grass under each lance.
         for(const o of flying(t,e))shine(g,o.x-Math.cos(e.angle)*16,o.y,24,.5*o.show,9);
-      } else if(e.type==='lance') {
+      } else if(e.type==='lance'&&a<volley.fly) {
         const q=clamp(a/volley.fly);
         g.globalAlpha*=q;pen(g).glow(e.tx,e.ty,30+44*q,'#ff5a14a0');
         ring(g,e.tx,e.ty,arcane[ID].area*(1.5-.5*q),2,FIRE[4],3);
@@ -409,8 +418,10 @@
       const a=age(t,e);
       if(e.type==='pierce')e.hits.forEach(([x,y],n)=>burst(g,x,y-16,a-(n%4)*.02<0?0:a-(n%4)*.02,e.angle,Math.floor(x*3+y)+n));
       else if(e.type==='lance') {
-        const q=clamp(a/volley.fly),at=course(e,calm()?1:Math.pow(q,1.15));
-        dragonLance(g,at.x,at.y,at.angle,t,1);
+        const q=clamp(a/volley.fly),at=course(e,calm()||a>=volley.fly?1:Math.pow(q,1.15));
+        const fade=a<=volley.fly+STAY?1:clamp((volley.fly+STAY+FADE-a)/FADE);
+        if(a>=volley.fly)plantedLance(g,at.x,at.y,at.angle,fade);
+        else dragonLance(g,at.x,at.y,at.angle,t,fade);
       } else if(e.type==='blow')boom(view,g,t,e);
     }
   };

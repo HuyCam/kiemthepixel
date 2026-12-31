@@ -37,6 +37,7 @@ for(const file of ['world','game','paint','terrain','scenery','atlas','aura','fl
   require('../../offline/src/'+file+'.js');
 const {VK}=globalThis;
 VK.art.sheet('emberstorm',{emberstorm:[0,0,1176,445]});
+VK.art.sheet('skystake',{skystake:[0,0,190,225]});
 const loaded=VK.loadArt(async id=>({width:4096,height:4096,id}));
 
 async function battle() {
@@ -78,7 +79,7 @@ test('the storm draws its circle, lances, bursts, dragon lance and broken ground
   const bare=b.tick(),idle=count(bare,'ember');
   b.cast(3);
   const frames=[];
-  for(let i=0;i<75;i++)frames.push(b.tick());
+  for(let i=0;i<110;i++)frames.push(b.tick());
   // The hero is painted in every frame, from one of his two sheets and never from both.
   assert.ok(idle>0&&frames.every(f=>count(f,'ember')>=idle!==count(f,'emberstorm')>0));
   const at=(from,to)=>frames.slice(Math.round(from*20),Math.round(to*20));
@@ -86,9 +87,13 @@ test('the storm draws its circle, lances, bursts, dragon lance and broken ground
   assert.ok(at(1.3,1.5).some(f=>count(f,'flamefx')>0),'bursts');
   assert.ok(at(1.55,1.75).every(f=>count(f,'skyspear')>0),'the dragon lance');
   assert.ok(at(1.85,2.3).every(f=>count(f,'demon')>0&&count(f,'fire')>0),'broken ground and flames');
+  // Landed at 1.8 s: it stays planted for 3 s, then fades. The picture already has the angle and dirt.
+  assert.ok(at(2,4.7).every(f=>count(f,'skystake')===1),'the dragon lance stays planted');
   // All of it goes, whatever the flames on burning foes do.
   assert.ok(!b.view.effects.some(e=>e.spell===96));
-  assert.equal(count(frames.at(-1),'aura')+count(frames.at(-1),'skyspear')+count(frames.at(-1),'demon'),0);
+  assert.equal(count(frames.at(-1),'aura')+count(frames.at(-1),'skyspear')+count(frames.at(-1),'skystake')+count(frames.at(-1),'demon'),0);
+  const stake=require('node:fs').readFileSync(require('node:path').join(__dirname,'../../offline/assets/skystake.png'));
+  assert.deepEqual([stake.readUInt32BE(16),stake.readUInt32BE(20)],[190,225]);
 });
 
 // The column of his own sheet, and what was drawn from the dragon lance's, in every frame of a cast.

@@ -37,6 +37,7 @@ if(import.meta.env.MODE==='dev') {
   VK.sheets.monkrun=(await import('../offline/assets/monkrun.png')).default;VK.monkRun.register();
   VK.sheets.stormfx=(await import('../offline/assets/stormfx.png')).default;
   VK.sheets.emberstorm=(await import('../offline/assets/emberstorm.png')).default;
+  VK.sheets.skystake=(await import('../offline/assets/skystake.png')).default;
   VK.sheets.scarletcoat=(await import('../offline/assets/scarletcoat.png')).default;
   VK.sheets.longdragon=(await import('../offline/assets/longdragon.png')).default;
   VK.sheets.qiwave=(await import('../offline/assets/qiwave.png')).default;

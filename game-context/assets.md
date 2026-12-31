@@ -51,6 +51,7 @@ Each also holds the 100×100 HUD portrait below the rows. `run` in `lancers` giv
 | `fire.png` | 832×64 | One flame, 13 frames | `art.fire` |
 | `demon.png` | 1336×320 | Fire demon and crater | `view.js` |
 | `skyspear.png` | 1280×352 | Falling spear and blast | `view.js` |
+| `skystake.png` | 190×225 | Planted dragon lance at the landing angle, dirt level, pivot (133,220) (dev mode only). Raw art in `../reference/r-spear/planted/` | `siege/kits/flame-art.js`, loaded by `web/sheets.js` |
 | `palmfx.png` | 1440×532 | Icons; palm wind, bolts, circles, torn ground, shock rings | `dragon.js`, `icons.js` |
 | `dragon.png` | 1792×976 | Emerald dragons: flying, rising, diving, leaving, coiling | `dragon.js` |
 | `swordfx.png` | 1584×892 | Icons; yin-yang disc, circles, swords, waves, shield, bursts | `sword.js`, `icons.js` |

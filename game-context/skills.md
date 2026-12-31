@@ -109,7 +109,7 @@ Only the basic attack starts on a key. The other three keys are empty (`null`).
 | 3, form 0 | Ma Diễm Phá Không | `use`, area at the target | `crater`, `demon`, `pyre` in `view.js` |
 | 3, form 1 | Liệt Hỏa Phần Tâm | `use`, one target | `skyspear`, `scorch` in `view.js` |
 
-In a siege battle R is Thương Thiên Kiếm Vũ (id 96, `siege/kits/flame.js` and `flame-art.js`; his own frames for it in `assets/emberstorm.png`) in place of Ma Diễm Phá Không.
+In a siege battle R is Thương Thiên Kiếm Vũ (id 96, `siege/kits/flame.js` and `flame-art.js`; his own frames for it in `assets/emberstorm.png`) in place of Ma Diễm Phá Không. After the dragon lance lands it stays planted for 3 seconds (`assets/skystake.png`), tilted at the landing angle with a level dirt pile, then fades; the blow itself still ends with the rules.
 
 `p.form` chooses the form of id 3. Two passives open by level alone, without ranks: `reaver` (Lệ Ma Đoạt Hồn, level 3) and `bloom` (Hỏa Liên Phần Thiên, level 12).
 
