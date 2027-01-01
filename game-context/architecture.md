@@ -12,7 +12,7 @@
 | `web/siege.js`, `web/siege.css` | Dev mode only: battle bar, map strip, overview, panels, messages and camera panning of a siege |
 | `web/sheets.js` | Imports the PNG files and sets `VK.sheets` (id → URL) |
 | `web/client.js` | Start-up, main loop, input, HTML panels, translation, sound, local storage |
-| `web/sfx.js` | Dev mode only: siege skill and hit sounds. `PACKS` is by school (Thương Thiên Vương, Thương Thiên Nhẫn and Thiếu Lâm). Clips load without holding up the start; a missing file is silence |
+| `web/sfx.js` | Dev mode only: siege skill and hit sounds. `PACKS` is by school (Thương Thiên Vương, Thương Thiên Nhẫn, Thiếu Lâm and Ngũ Độc). Clips load without holding up the start; a missing file is silence |
 | `web/hold.js` | `VK.walkHold`: holding the left mouse button on the ground keeps the hero walking to the pointer (walk commands only, never an attack) |
 | `offline/style.css` | All styles |
 | `offline/src/world.js` | Map shape, roads, water, props, villagers, spawn points, walkability, `path`, `visible`. Creates the global `VK` |
@@ -20,6 +20,7 @@
 | `offline/src/maps/training.js` | Dev mode only: the map and ground of Sân Luyện |
 | `offline/src/maps/gates.js` | Dev mode only: Ba Cửa, the map with three roads. Its ground is painted in pieces |
 | `offline/src/siege/siege.js` | Dev mode only: `VK.Siege`, the rules of roads, marching, waves, the Hall, winning and losing |
+| `offline/src/siege/hall-art.js` | Dev mode only. Draws the Ba Cửa Hall and courtyard, with the original Hall as fallback if the atlas fails to load. |
 | `offline/src/siege/draw.js` | Dev mode only: `VK.siegeArt`, the stand-in art of the bandit, Hall and entries, and what a siege adds to the maps |
 | `offline/src/siege/heroes.js` | Dev mode only: `VK.battle`, the heroes of a battle: sets of skills, levels 1 to 20, points |
 | `offline/src/siege/spells.js`, `kits/` | Dev mode only: what battle skills with files of their own share, with the list of reserved ids; for each such hero (Thương Thiên Nhẫn `flame`, Cái Bang `beggar`, Nga Mi `emei`, Đoàn Thị `duan`, Ngũ Độc `venom`, Thiếu Lâm `monk`, Thúy Yên `frost`) the set and new skills, and `-art` for their pictures and icons |
@@ -142,6 +143,7 @@ The playable area is x −416 to 1120, y −352 to 352. y grows downwards. `zone
 
 Dev mode only so far. A map with a `siege` entry (`hall`, `roads`, `waves`) makes `Game` create `game.siege`, a `VK.Siege`. Without one, no rule of the siege runs, and the ferry plays exactly as before.
 
+- **Clan Hall and courtyard.** Ba Cửa defines its scenery in `maps/gates.js` under `courtyard`. The emblem draws on the ground, and the Hall and standing props share the usual depth sorting. The courtyard list contains no units. The Hall renderer plays PixelLab sprite sheets for the guard variants, banners and roof pennant. World coordinates stagger the loops. Guards, stone lanterns and banner poles have base footprints in the separate `heroWalk` map. Keyboard and click-to-walk use it, while raiders and line of sight use the main map. The Hall meter sits above the roof. The camera leaves space below the HUD when following the hero near the Hall or focusing it.
 - **Roads.** Each has an `entry` and eight tracks, `track(0…7)`: points from the entry to the edge of the Hall. `half` is half its width (80), and gates, towers and squads scale with it. Towers stand at the two edges and are drawn faint while one of ours is behind them. The siege decides which are `open`: one road is the middle one, two are the upper and lower, three are all. `alive` and `near` count its raiders.
 - **Marching.** An enemy type with `behavior: 'march'` follows its track, turns on a hero who is close, returns to its road afterwards, and strikes the Hall when it arrives. The flag `crowd` means no name, and a health bar only when hurt.
 - **Phases.** `ready` → `fight` → `ready` … → `won` or `lost`. Who comes in each wave is `waveList` in `siege.js`, a draft.
@@ -159,7 +161,7 @@ Dev mode only so far. A map with a `siege` entry (`hall`, `roads`, `waves`) make
 - **Countdown.** `siege.prep` seconds after a wave the next one starts by itself; `launch` calls it early. `siege.result` tells the end. `web/stage.js` keeps the best in `localStorage['vankiem.siege.v1']`.
 - **A fallen hero** has `down` > 0 for 5 seconds, then rises at the start with `guard` > 0 for 2. Neither is saved. Level and gear stay.
 - **Commands:** `{type: 'siege', what: 'launch'}` and `{type: 'siege', what: 'restart', roads}`, `{…, what: 'build', item, road, post}` and `{…, what: 'repair', road, post}`; of the battle hero `begin`, `rank`, `autorank` and `edge` (weapon improvement). **Events:** `begun`, `prep`, `boss`, `bossfall`, `iron`, `stomping`, `stomp`, `crush`, `edged`, `wave`, `cleared`, `hall` (a blow on it), `risen`, `won`, `lost`; of the defense `built`, `repaired`, `gate` (a blow), `gatelow`, `gatefall`, `towerfall`, `squadfall`, `allyfall`, `general-down`, `general-up`, `sweep`, `silver`.
-- **Large maps.** A map may give `pieces` and `atlas()` instead of `ground()`: `Ground` in `view.js` then paints only what is near the camera. `wide` turns the round mini-map into a strip.
+- **Large maps.** A map may give `pieces` and `atlas()` instead of `ground()`: `Ground` in `view.js` then paints only what is near the camera. The middle road in Ba Cửa adds its curb sprites at twice the terrain resolution. When the dev-only sheet arrives, the ground cache drops the older tiles. `wide` turns the round mini-map into a strip.
 - **Camera.** `view.pan`, `view.look` and `view.follow`. `view.free` is set while the camera is away from the hero. The rules know nothing of it.
 - **Stand-in art.** `art.skin(key, from, make)` draws a key from another sheet until it has its own.
 

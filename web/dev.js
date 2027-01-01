@@ -1,6 +1,12 @@
 // The training ground and the three roads, `npm run dev` only: main.js imports this file in dev mode alone,
 // so nothing here reaches a production build.
 import '../offline/src/maps/training.js';
+import '../offline/src/siege/hall-art.js';
+import clanHall from '../offline/assets/clan-hall.png';
+import clanHallIdle from '../offline/assets/clan-hall-idle.png';
+import clanHallWind from '../offline/assets/clan-hall-wind.png';
+import roadCurbs from '../offline/assets/road-curbs.png';
+import '../offline/src/maps/road-curbs.js';
 import '../offline/src/maps/gates.js';
 import '../offline/src/siege/units.js';
 import '../offline/src/siege/elites.js';
@@ -72,9 +78,13 @@ import './supply.js';
 import './stage.js';
 import './siege.css';
 import './sfx.js';
+VK.hallArt.load(clanHall,clanHallIdle,clanHallWind);
+VK.roadCurbs.load(roadCurbs);
 const heavenClips=import.meta.glob('../offline/assets/sfx/heaven/*.wav',{eager:true,query:'?url',import:'default'});
 VK.bootHeavenSfx(Object.fromEntries(VK.heavenSfx.names.map(n=>[n,heavenClips['../offline/assets/sfx/heaven/'+n+'.wav']])));
 const nhanClips=import.meta.glob('../offline/assets/sfx/nhan/*.wav',{eager:true,query:'?url',import:'default'});
 VK.bootNhanSfx(Object.fromEntries(VK.nhanSfx.names.map(n=>[n,nhanClips['../offline/assets/sfx/nhan/'+n+'.wav']])));
 const monkClips=import.meta.glob('../offline/assets/sfx/monk/*.wav',{eager:true,query:'?url',import:'default'});
 VK.bootMonkSfx(Object.fromEntries(VK.monkSfx.names.map(n=>[n,monkClips['../offline/assets/sfx/monk/'+n+'.wav']])));
+const venomClips=import.meta.glob('../offline/assets/sfx/venom/*.wav',{eager:true,query:'?url',import:'default'});
+VK.bootVenomSfx(Object.fromEntries(VK.venomSfx.names.map(n=>[n,venomClips['../offline/assets/sfx/venom/'+n+'.wav']])));

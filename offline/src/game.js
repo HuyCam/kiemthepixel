@@ -232,7 +232,7 @@
     fox:{name:['Hồ Ly','Mist fox'],hp:80,atk:8,speed:41,xp:26,coins:9,level:1,body:0,sight:66,stand:21,blow:32,respawn:12,drop:1},
     rogue:{name:['Hắc Y','Brigand'],hp:170,atk:16,speed:49,xp:43,coins:15,level:3,body:0,sight:66,stand:21,blow:32,respawn:12,drop:2},
     boss:{name:['Quỷ Vương','Oni King'],hp:1050,atk:27,speed:36,xp:220,coins:84,level:6,body:0,sight:120,stand:32,blow:44,burst:74,respawn:30,drop:4,sure:true,immune:true,large:true},
-    bandit:{name:['Sơn Tặc','Bandit'],hp:100,atk:16,raze:12,speed:75,xp:0,coins:0,level:1,body:0,sight:66,stand:21,blow:32,respawn:12,crowd:true,behavior:'march'},
+    bandit:{name:['Sơn Tặc','Bandit'],hp:300,atk:16,raze:12,speed:75,xp:0,coins:0,level:1,body:0,sight:66,stand:21,blow:32,respawn:12,crowd:true,behavior:'march'},
     dummy:{name:['Hình Nhân','Training dummy'],hp:1000,atk:0,speed:0,xp:0,coins:0,level:1,body:0,respawn:12,behavior:'dummy'}
   };
   const typeOf=m=>monsters[m.kind];
@@ -342,7 +342,7 @@
       schools[s]&&Array.isArray(b)&&b.length===4&&
       b.every((i,k)=>i===null?s==='1'||!!sects[s]:b.indexOf(i)===k&&castable(Number(s),i)&&(layout(Number(s)).includes(i)||rankOf({...rest,school:Number(s)},i)>0))));
     Object.assign(p,save(rest));
-    if(!map.open(p.x,p.y)){p.x=map.start.x;p.y=map.start.y}
+    if(!(map.heroWalk??map).open(p.x,p.y)){p.x=map.start.x;p.y=map.start.y}
     p.name=clean(p.name,16)||'Lăng Vân';
     return p;
   }
@@ -1050,7 +1050,7 @@
       if(p.kit&&['school','form','bind','rank'].includes(a.type))return this.event('refused',{why:['Không đổi được khi đang ở trong trận','Not in a battle']},p.id);
       const i=a.i,map=this.map,{npcs,bounds,start}=map;
       const near=id=>{const n=npcs.find(n=>n.id===id);return !!n&&dist(p,n)<=35};
-      const routeTo=t=>{p.route=map.path(p,t);p.focus=t.id??null;p.repath=.6};
+      const routeTo=t=>{p.route=(map.heroWalk??map).path(p,t);p.focus=t.id??null;p.repath=.6};
       switch(a.type) {
         case 'walk':
           if(!Number.isFinite(a.x)||!Number.isFinite(a.y))break;
@@ -1201,12 +1201,12 @@
       const s=stats(p),map=this.map,{npcs}=map,heals=map.heals(p.x,p.y);
       p.mp=p.endless?s.mp:Math.min(s.mp,p.mp+dt*5);
       if(!p.rest||heals)p.hp=Math.min(s.hp,p.hp+dt*s.hp*(heals ? .09 : .02));
-      const x=p.x,y=p.y;
+      const x=p.x,y=p.y,walk=map.heroWalk??map;
       // Light steps may quicken him too, by `swayPace`.
       const speed=168*dt*(p.sway>0&&p.swayPace?1+p.swayPace:1)*(p.haste?1.4:1);
       if(p.manual) {
         const v=p.manual,scale=speed/Math.hypot(v.x,v.y);
-        stride(map,p,v.x*scale,v.y*scale);
+        stride(walk,p,v.x*scale,v.y*scale);
       } else {
         let t=npcs.find(n=>n.id===p.focus)||this.foe(p.focus);
         // Dead, or gone from the list.
@@ -1237,10 +1237,10 @@
           for(const i of sequence)if(this.use(p,i))break;
         } else {
           if(t && p.repath<=0){
-            p.route=map.path(p,t);p.repath=.6;
+            p.route=walk.path(p,t);p.repath=.6;
           }
           if(p.route.length){
-            follow(map,p,p.route[0],speed);
+            follow(walk,p,p.route[0],speed);
             if(dist(p,p.route[0])<.3)p.route.shift();
           }
         }

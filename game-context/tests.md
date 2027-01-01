@@ -23,7 +23,8 @@ node --test --test-name-pattern="golden army" offline/test/game.test.js
 | `offline/test/sects.test.js` | Rules of the five later sects and their saves | `offline/src/world.js`, `game.js` |
 | `offline/test/maps.test.js` | Any map, enemies that come and go, bodies, loot | `offline/src/world.js`, `game.js` |
 | `offline/test/training.test.js` | Catalog, spawning, scenes, the training hero | The same, and the three training files |
-| `offline/test/gates.test.js` | The three-road map: tracks, walkable ground, routes, painted pieces | `offline/src/world.js`, `maps/gates.js` |
+| `offline/test/gates.test.js` | The three-road map: tracks, walkable ground, hero routes around prop bases, painted pieces | `offline/src/world.js`, `maps/gates.js` |
+| `web/test/hall-art.test.js` | Clan Hall damage art, fallback, guard and flag playback, and southeast tree gusts | Dev-only Hall renderer |
 | `offline/test/siege.test.js` | Marching, waves, closed roads, the Hall, winning, losing, the fallen hero | The rules, both siege maps and `offline/src/siege/` |
 | `web/test/runner-run.test.js` | Bandit and runner strides, attack and death frames, costumes, mirroring and fallback | `siege/draw-raiders.js` |
 | `offline/test/raiders.test.js` | Runner, gate breaker, shield guard, archer, drummer, the limit around a hero, gates, mixed waves, new scenes | The rules and `offline/src/siege/` |
@@ -31,6 +32,7 @@ node --test --test-name-pattern="golden army" offline/test/game.test.js
 | `web/test/sfx.test.js` | Siege skill sounds for Thương Thiên Vương: casts, misses, crowds, the Sound setting, broken files, and that a fight is unchanged | `web/sfx.js` |
 | `web/test/sfx-nhan.test.js` | Siege skill sounds for Thương Thiên Nhẫn: casts, lotus, lance, coat loop, delayed hits, crowds, and that a fight is unchanged | `web/sfx.js` |
 | `web/test/sfx-monk.test.js` | Siege skill sounds for Thiếu Lâm: casts, E and R landings, delayed basic hits, crowds, recast without stacking, and that a fight is unchanged | `web/sfx.js` |
+| `web/test/sfx-venom.test.js` | Siege skill sounds for Ngũ Độc: casts, E landing, five R blows, delayed basic hits, silent poison, crowds, and that a fight is unchanged | `web/sfx.js` |
 | `offline/test/defense.test.js` | Building, repair, soldiers, tower, the general, silver | `offline/src/siege/defense.js` |
 | `offline/test/works.test.js` | Better gates, fire, frost and watch towers | `offline/src/siege/works.js` |
 | `offline/test/squads.test.js` | Five more squads, tiers, single soldiers | `offline/src/siege/squads.js` |

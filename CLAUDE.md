@@ -7,6 +7,7 @@ These apply to this project only. Current status: `../user-instruction-n-referen
 ## Building and testing
 
 - Build in a scratch copy: edits in the real folder reload the user's game on port 8081. Run `npm test` and `npm run build` before and after copying finished files in.
+- Optional when the user says they will test it themselves: then skip the tests, build, golden check and checks by hand, also where a task file asks for them. Say in the report what was not run, and list what the user should try.
 - Also run the golden check from this folder. Silence means hero rules are unchanged:
   `G=../reference/siege-tools; node $G/golden.js "$PWD" | cmp - $G/golden-base.json`
 - Testing means the game tests pass. No simulated battles or stat tuning until the user says animations and logic are finished. Level design comes later.

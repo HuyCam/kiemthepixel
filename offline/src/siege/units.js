@@ -6,17 +6,17 @@
   const less=t=>t-dt>.001?t-dt:0;
   Object.assign(monsters.bandit,{silver:5,exp:10});
   // Runs for the Hall and minds nobody; only a gate stops it.
-  monsters.runner={name:['Phi Tặc','Runner'],hp:60,atk:10,raze:10,speed:150,xp:0,coins:0,level:1,body:0,sight:0,stand:21,blow:32,
+  monsters.runner={name:['Phi Tặc','Runner'],hp:120,atk:10,raze:10,speed:150,xp:0,coins:0,level:1,body:0,sight:0,stand:21,blow:32,
     respawn:12,crowd:true,behavior:'march',heedless:true,silver:8,exp:8};
   // Slow and heavy, five times a bandit's blow against anything built. `stubborn`: it turns only on
   // one within its sight, and goes back to its work as soon as he is out of it.
-  monsters.breaker={name:['Phá Thành Binh','Gate breaker'],hp:600,atk:24,raze:60,speed:38,xp:0,coins:0,level:1,body:4,sight:40,stand:24,blow:34,
+  monsters.breaker={name:['Phá Thành Binh','Gate breaker'],hp:6000,atk:24,raze:60,speed:38,xp:0,coins:0,level:1,body:4,sight:40,stand:24,blow:34,
     respawn:12,crowd:true,behavior:'march',stubborn:true,silver:30,exp:60};
   // Bashes like any bandit, slower and far harder to fell. Arrows do it `ARROWS` of their harm: those
   // of the arrow towers and the archer soldiers. Spells, blows and crossbow bolts are not reduced.
   const ARROWS=.4;
   const arrow=by=>by?.unit==='archer'||by?.item==='arrow-tower';
-  monsters['shield-guard']={name:['Thuẫn Tặc','Shield guard'],hp:350,atk:18,raze:14,speed:55,xp:0,coins:0,level:1,body:0,sight:66,stand:21,blow:32,
+  monsters['shield-guard']={name:['Thuẫn Tặc','Shield guard'],hp:1050,atk:18,raze:14,speed:55,xp:0,coins:0,level:1,body:0,sight:66,stand:21,blow:32,
     respawn:12,crowd:true,behavior:'march',silver:12,exp:18,
     soften:(siege,m,amount)=>arrow(siege.striker)&&amount?Math.max(1,Math.round(amount*ARROWS)):amount};
   // ---- Cung Tặc ----
@@ -118,11 +118,11 @@
   monsters.drummer={name:['Chiến Cổ Binh','Drummer'],hp:200,atk:0,raze:0,speed:65,xp:0,coins:0,level:1,body:0,sight:0,stand:21,blow:32,
     respawn:12,crowd:true,behavior:'march',heedless:true,harmless:true,silver:10,exp:12,act:drummer,drum:{every:2,radius:120,time:2.5,more:.2}};
   // The first elite. `aura`: how far from him raiders strike harder and take less, see siege.js.
-  monsters['war-general']={name:['Phản Tướng','War general'],hp:1500,atk:30,raze:40,speed:60,xp:0,coins:0,level:1,body:6,sight:90,stand:30,blow:44,
+  monsters['war-general']={name:['Phản Tướng','War general'],hp:75000,atk:30,raze:40,speed:60,xp:0,coins:0,level:1,body:6,sight:90,stand:30,blow:44,
     respawn:12,elite:true,aura:150,crowd:false,behavior:'march',silver:100,exp:150};
   // The first boss. `iron` and `stomp` are his special moves, in seconds, played by `Siege.special`.
   // `take`: the share of a wound that gets through his iron body.
-  monsters.overlord={name:['Thiết Giáp Bá Vương','Ironclad Overlord'],hp:12000,atk:45,raze:150,speed:34,xp:0,coins:0,level:1,body:14,sight:120,stand:40,blow:56,
+  monsters.overlord={name:['Thiết Giáp Bá Vương','Ironclad Overlord'],hp:960000,atk:45,raze:150,speed:34,xp:0,coins:0,level:1,body:14,sight:120,stand:40,blow:56,
     respawn:12,boss:true,large:true,immune:true,crowd:false,behavior:'march',silver:300,exp:500,
     iron:{first:10,every:25,time:7,take:.3},stomp:{every:12,wind:1.1,radius:110,harm:60,stun:2}};
 })();

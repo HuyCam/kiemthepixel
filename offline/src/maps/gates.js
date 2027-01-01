@@ -96,11 +96,23 @@
   for(const [x,y] of [[-20,420],[10,1180],[-30,250]])add('bloom',x,y);
   props.sort((a,b)=>a.y-b.y);
 
+  // Courtyard art is separate from the combat props and unit lists.
+  const courtyard=[
+    {type:'emblem',x:548,y:793.5},
+    {type:'caped-guard',x:262,y:803},{type:'caped-guard',x:448,y:803},
+    {type:'drum',x:141,y:869},{type:'weapon-rack',x:201,y:882},{type:'crates',x:254,y:871},
+    {type:'twisted-pine',x:50,y:685},{type:'red-maple',x:52,y:845},{type:'red-maple',x:49,y:997}
+  ];
+  for(const y of [655,904])[
+    ['banner',431],['guard',457],['guard',505],['lantern',531],
+    ['guard',580],['banner',607]
+  ].forEach(([type,x])=>courtyard.push({type,x,y}));
+
   // The ground is painted in pieces, only where the camera comes. Everything goes straight into
   // the pixels, and whatever crosses an edge is painted by both pieces.
   const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
   const ink=Object.fromEntries(Object.entries({line:'#241f1a',stone:'#746c5c',stone2:'#665f52',light:'#a49a85',face:'#474034',
-    moss:'#555d34',moss2:'#3e4825',brick:'#756a58',brick2:'#5a5147',edge:'#978772',tile:'#60564f',shine:'#918981',cap:'#1e1a19',wall:'#271d1a',
+    maple:'#ad5c39',moss:'#555d34',moss2:'#3e4825',brick:'#81777e',brick2:'#6c646e',edge:'#a69899',tile:'#36565c',shine:'#668984',cap:'#242b3c',wall:'#3b2f3c',
     blade:'#30361f',blade2:'#444829',tip:'#818557',tip2:'#969562',grit:'#332a21',sand:'#ead7a4',leaf:'#8a6a3a',petal:'#d9cf9c',bloom:'#b9808c',
     seam:'#3a3c25',slab:'#c4c2aa',bronze:'#c29a5a',grey:'#a9a891',red:'#8a3a2c',chalk:'#e9e0bd',shade:'#201620'}).map(([k,c])=>[k,rgb(c)]));
 
@@ -123,7 +135,15 @@
           -Math.max(0,old-.2+fine*.03)*260*(x<720?clamp(d/200-1,0,1):0)
           +grain*9-(pick(tx,ty)-.5)*(x<720?30:14);
       }
-      if(pave>0) {
+      if(pave>0&&x<720) {
+        const r=Math.floor(y/24),offset=r%2?12:0;
+        const c=Math.floor((x+offset)/24),u=x+offset-c*24,v=y-r*24;
+        const seam=u===0||v===0,fit=pick(c,r,42);
+        const tone=f*.6+(fit-.5)*22;
+        red=(seam?138:174)+tone;green=(seam?112:145)+tone;blue=(seam?103:128)+tone;
+        if(seam&&pick(c,r,43)>.8&&rnd>.48){red-=23;green-=12;blue-=26}
+        if((v===1||u===1)&&!seam){red+=9;green+=7;blue+=6}
+      } else if(pave>0) {
         const u=(((x+960)%13)+13)%13;
         // Paler slabs: the terrace under the Hall and the ways that lead to it.
         const terrace=x>=212&&x<498&&y>=648&&y<816||Math.abs(x-354.5)<26&&y>120&&y<1380||x>498&&x<592&&y>=720&&y<780;
@@ -169,6 +189,7 @@
 
   function paint(c,r) {
     const {w,h}=size,x0=left+c*w,y0=top+r*h;
+    const curbs=VK.roadCurbs?.revision&&VK.roadCurbs;
     const g=VK.surface(w,h),base=g.createImageData(w,h),px=base.data;
     const winds=[1,2,3].map(k=>Float32Array.from({length:w},(_,i)=>Math.sin((i+x0)/(71+k*9)+k)*5+Math.sin((i+x0)/(29+k*3))*1.6));
     for(let j=0;j<h;j++)row(px,j*w*4,x0,y0+j,w,winds);
@@ -208,12 +229,15 @@
     }
 
     for(let j=0;j<16;j++)box(243+j,768+j,224-j*2,1,ink.shade,.5-j*.03);
-    // The terrace's trim and the ring of inlaid stones within which the Hall heals.
-    for(let x=212;x<498;x+=13)for(const y of [645,814]){box(x,y,13,5,ink.seam);box(x+1,y+1,11,3,ink.slab,.85);box(x+1,y+1,11,1,ink.chalk)}
-    for(let y=650;y<814;y+=12)for(const x of [209,496]){box(x,y,5,12,ink.seam);box(x+1,y+1,3,10,ink.slab,.85)}
+    // Inlaid stones mark the healing area without competing with the Hall.
     for(let k=0;k<120;k++) {
       const a=k*Math.PI/60,x=Math.round(hall.x+Math.cos(a)*222),y=Math.round(hall.y+Math.sin(a)*222);
-      box(x-3,y-2,6,5,ink.seam);box(x-2,y-1,4,3,k%2?ink.bronze:ink.grey,.9);
+      box(x-3,y-2,6,4,ink.seam,.25);box(x-2,y-1,4,2,ink.slab,.65);
+    }
+    // Leaves drift in from the maples. World-coordinate seeds make the pieces agree.
+    for(let j=0;j<28;j++){
+      const x=104+Math.floor(pick(j,9,68)*110),y=770+Math.floor(pick(j,9,69)*235);
+      box(x,y,2,1,ink.maple,.75);box(x+1,y-1,1,3,ink.maple,.63);
     }
     // Where raiders come in: a chalk line and faded red marks, then a sill at the end of the ground.
     if(x0+w>4500&&x0<4800)for(const cy of [250,750,1250]) {
@@ -227,6 +251,7 @@
     const joint=i=>i*12+Math.floor(pick(i,77)*5);
     const from=Math.floor((x0-20)/12),to=Math.ceil((x0+w)/12);
     for(const cy of [250,750,1250])for(const [y,front] of [[cy-half-10,true],[cy+half,false]]) {
+      if(curbs&&cy===roads[1].y)continue;
       if(y>y0+h||y+14<y0)continue;
       for(let i=from;i<=to;i++) {
         const x=joint(i),u=joint(i+1)-x-1,k=pick(i,y);
@@ -241,13 +266,14 @@
     }
     // The courtyard's wall, drawn as the wall prop is: one length of 17 with its front edge at y.
     const wall=(x,y)=>{
-      if(x+9<x0||x-9>x0+w||y+3<y0||y-15>y0+h)return;
+      if(x+9<x0||x-9>x0+w||y+3<y0||y-18>y0+h)return;
       box(x-9,y-13,17,14,ink.wall);
       for(let j=-3;j<=0;j++)for(let i=0;i<3;i++) {
         const u=x-9+i*6;
         box(u,y+j*3-2,5,2,pick(u,y+j)>.5?ink.brick:ink.brick2);box(u,y+j*3-2,4,1,ink.edge);
       }
       box(x-9,y-14,17,4,ink.cap);
+      box(x-6,y-18,6,4,ink.brick);box(x-6,y-18,6,1,ink.edge);
       for(let i=-9;i<8;i+=3){box(x+i,y-14,2,3,ink.tile);box(x+i,y-14,2,1,ink.shine)}
       for(let j=0;j<8;j++)box(x-9+Math.floor(pick(x,y,20+j)*16),y-Math.floor(pick(x,y,30+j)*7),2,1,j%2?ink.moss:ink.moss2);
     };
@@ -270,7 +296,7 @@
     for(const y of [593,1093])wall(630,y);
     for(let x=95;x<=628;x+=17)wall(x,1426);
     g.putImageData(base,0,0);
-    return g.canvas;
+    return curbs?curbs.paint(g.canvas,x0,y0,roads[1],props,634,end):g.canvas;
   }
 
   // A small picture of the whole of `bounds`, for the mini-map and the overview: flat and clear,
@@ -281,7 +307,7 @@
     let n=0;
     for(let j=0;j<h;j++)for(let i=0;i<w;i++) {
       const x=i*4+2,y=j*4+2,e=inside(x,y),f=(pick(i,j)-.5)*6+soft(i/9,j/9)*10;
-      const stone=x<600&&e>0,c=Math.abs(e)<4?[52,46,34]:stone?[134,134,122]:e>0?x>4720?[122,100,68]:[172,139,91]:[62,72,42];
+      const stone=x<600&&e>0,c=Math.abs(e)<4?[52,46,34]:stone?[158,132,118]:e>0?x>4720?[122,100,68]:[172,139,91]:[62,72,42];
       px[n++]=c[0]+f;px[n++]=c[1]+f;px[n++]=c[2]+f;px[n++]=255;
     }
     for(const {type,x,y} of props) {
@@ -298,7 +324,16 @@
     return g.canvas;
   }
 
-  VK.maps.gates=makeMap({id:'gates',bounds,start:{x:540,y:780},props,zones,zone,land,
-    free:true,quests:false,wide:true,heals:nearHall,left,top,pieces:{...size,paint},atlas,
+  // The hero walks around these bases. Raiders, line of sight and building still use the main map.
+  const baseSize={'guard':[2,5,6],'caped-guard':[2,5,6],lantern:[0,5,5],banner:[1,1,3]};
+  const heroBases=courtyard.flatMap(({type,x,y})=>{
+    const size=baseSize[type];
+    if(!size)return [];
+    const [offset,w,h]=size;
+    return [{x:x+offset,y,w,h}];
+  });
+  const heroWalk=makeMap({bounds,land,props:[...props.filter(p=>p.w),...heroBases]});
+  VK.maps.gates=makeMap({id:'gates',bounds,start:{x:540,y:780},props,courtyard,heroWalk,zones,zone,land,
+    free:true,quests:false,wide:true,heals:nearHall,left,top,pieces:{...size,paint,get revision(){return VK.roadCurbs?.revision}},atlas,
     siege:{hall,roads,waves:10}});
 })();

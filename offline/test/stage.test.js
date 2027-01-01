@@ -43,7 +43,7 @@ test('elites grow with the waves, the boss does not; each raider has its battle 
   const {game,siege,advance}=battle({hero:null});
   siege.waveList=[{'war-general':1,overlord:1}];siege.wave=4;
   siege.launch(null);advance(1);
-  assert.deepEqual(game.enemies.map(m=>[m.kind,m.max,m.growth]).sort(),[['overlord',12000,undefined],['war-general',2100,1.4]]);
+  assert.deepEqual(game.enemies.map(m=>[m.kind,m.max,m.growth]).sort(),[['overlord',960000,undefined],['war-general',105000,1.4]]);
   assert.deepEqual(['bandit','runner','breaker','war-general','overlord'].map(k=>monsters[k].exp),[10,8,60,150,500]);
   for(const [id,kind] of [['war-general','war-general'],['overlord','overlord']])
     assert.ok(catalog.find(e=>e.id===id).ready&&catalog.find(e=>e.id===id).kind===kind);

@@ -316,11 +316,21 @@
       g.restore();
     }
   }
+  function hallMarker(view) {
+    const at=placesOf(view).hall;
+    if(at&&VK.hallArt?.on(view.place))return {x:at.x,y:at.y-VK.hallArt.height('hall-intact')-17};
+  }
+
   // Above everything: the Hall's health.
   function over(view,g,t,lang,onscreen) {
     const {hall}=view.siege,at=placesOf(view).hall,x=at?at.x:hall.x,base=at?at.y:hall.y;
-    const h=at?art.size(at)[0]:60,w=at?round(art.size(at)[1]*.56/10)*10:80,y=base-h-(h>110?34:26),left=clamp(hall.hp/hall.max,0,1);
+    const marker=hallMarker(view),h=at?art.size(at)[0]:60;
+    const width=marker?VK.hallArt.width('hall-intact'):at?art.size(at)[1]:140;
+    const w=round(width*.56/10)*10,y=marker?.y??base-h-(h>110?34:26);
+    const left=clamp(hall.hp/hall.max,0,1);
     if(!onscreen(x,y,150))return;
+    // While manually panning, suppress the world meter if the roof is behind the HUD.
+    if(marker&&(y-view.camera.y)*view.scale<view.hallMarkerClearance()-2)return;
     const {box}=pen(g),a=x-w/2;
     box(a-3,y-3,w+6,11,ink);box(a-2,y-2,w+4,9,'#8a662f');box(a-2,y-2,w+4,1,gold);box(a-1,y-1,w+2,7,ink);
     box(a,y,w,5,deep);
@@ -373,5 +383,5 @@
     g.strokeStyle=ink;g.lineWidth=3;g.strokeRect(x,y,x1-x,y1-y);
     g.strokeStyle=view.free?gold:'#fff4d6';g.lineWidth=1;g.strokeRect(x,y,x1-x,y1-y);
   }
-  VK.siegeArt={marks,event,prop,things,raider,fallen,guarded,ground,draw,over,chart,frame};
+  VK.siegeArt={marks,event,prop,flag,hallMarker,things,raider,fallen,guarded,ground,draw,over,chart,frame};
 })();

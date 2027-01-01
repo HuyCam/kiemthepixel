@@ -261,7 +261,8 @@
         '<div class="sg-row"><div class="sg-hall"><i></i><b></b></div>'+(builder?buildButton('sg-build'):'')+(supplies?supplyButton('sg-supply'):'')+
         (staged?'<button data-do="siege:st.pause" class="sg-pause"><i></i><i></i></button>':'')+'</div></div>'+roadList()+'</div>');
       // Messages and hints start below the bar, whose height depends on the screen.
-      new ResizeObserver(()=>frame.style.setProperty('--battle',bar.offsetTop+bar.offsetHeight+'px')).observe(bar);
+      const observer=new ResizeObserver(layoutHallHud);
+      for(const el of [bar,...frame.querySelectorAll('#hero, #commands')])observer.observe(el);
     }
     if(wide) {
       frame.classList.add('widemap');
@@ -419,8 +420,22 @@
       }
       sync();
     }
+    function layoutHallHud() {
+      if(!bar)return;
+      const bottom=bar.offsetTop+bar.offsetHeight;
+      frame.style.setProperty('--battle',bottom+'px');
+      const field=view();
+      if(!field||place.id!=='gates')return;
+      field.hallHudBottom=bottom;
+      for(const el of frame.querySelectorAll('#hero, #commands')) {
+        // On phones the commands are below the play area.
+        if(el.offsetTop<field.h*.25)
+          field.hallHudBottom=Math.max(field.hallHudBottom,el.offsetTop+el.offsetHeight);
+      }
+    }
     // One canvas dot per dot of the page, or thin marks would vanish on a small strip.
     function resize() {
+      layoutHallHud();
       if(!radar)return;
       const {clientWidth:w,clientHeight:h}=radar;
       if(w&&h&&(radar.width!==w||radar.height!==h)){radar.width=w;radar.height=h}

@@ -1,0 +1,25 @@
+Finished clips for Ngũ Độc in a siege. Mono WAV, 44.1 kHz.
+
+basic-1/2/3  short gas puff, three pitches, 0.25 s
+q            two gusts of eerie wind with thin gas, peaks at 0.25 s and 0.60 s, 1.30 s
+w            spider taps, cupboard thump low-passed, sinking wind, faint macumba, 1.20 s
+e            low wind and rising hiss, cut before the blow, 0.40 s
+eland        splat pitched down, low thump, gas sizzle, 0.90 s
+r            growing spider taps, dark macumba, hiss from 1.05 s to 1.45 s, 1.50 s
+r1           dry tap and small wet prick, 0.30 s
+r2           fast ripple of taps, 0.35 s
+r3           croak pitched down with a soft thud, 0.45 s
+r4           croak pitched up and cut short, light slap, 0.30 s
+r5           hiss burst, deep thump, heavy splat, drip, fading hiss, 1.50 s
+c            gas swelling, slowed wind, three low bubbles, 3.00 s
+hit-1/2/3    short splat and tiny sizzle, 0.20 s
+
+Sources (Pixabay; originals stay out of git):
+  Ngu-Doc/dragon-studio-eerie-wind-478386.mp3
+  Ngu-Doc/spinopel-gas-flow-411772.mp3
+  Ngu-Doc/freesound_community-snake-hiss-95241.mp3
+  Ngu-Doc/freesound_community-croak-sound-effect-41408.mp3
+  Ngu-Doc/dragon-studio-giant-spider-walking-504034.mp3
+  Ngu-Doc/universfield-cartoon-wet-splat-352447.mp3
+  Ngu-Doc/freesound_community-reverb-banging-slamming-metal-cupboard-63226.mp3
+  Ngu-Doc/soundreality-evil-macumba-221340.mp3

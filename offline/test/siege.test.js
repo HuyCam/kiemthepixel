@@ -130,8 +130,8 @@ test('nobody defends: the Hall falls once, and everything stops',()=>{
 test('a strong hero wins the whole battle on one road, the same way twice',()=>{
   const run=()=>{
     const b=battle({roads:1}),{siege,p,tell,order,until}=b;
-    b.dev('school',{i:1});b.dev('endless');
-    Object.assign(p,{x:900,y:750});
+    b.dev('school',{i:1});b.dev('endless');b.dev('stout');
+    Object.assign(p,{x:500,y:750});
     while(siege.phase!=='won') {
       order('launch');
       if(!p.auto)tell('auto');
@@ -254,7 +254,7 @@ test('close to the hero raiders fight, and march on when out of the leash',()=>{
   for(let i=0;i<200;i++){p.x+=3;p.attack=99;advance(1);far=Math.max(far,m.x-left.x);assert.ok(dist(m.home,left)<1||m.x<left.x)}
   assert.ok(far>60&&far<=177,'led '+far);
   assert.equal(m.aggro,null);
-  p.attack=99;until(()=>m.x<left.x-100);assert.equal(m.hp,100);
+  p.attack=99;until(()=>m.x<left.x-100);assert.equal(m.hp,300);
   // Wounds stay as they are.
   m.hp=40;p.x=4000;advance(200);assert.equal(m.hp,40);
 });
@@ -342,7 +342,7 @@ test('a raider placed by hand goes to the nearest open road',()=>{
 test('dev commands for the Hall, the entries and the waves',()=>{
   const b=battle({roads:2}),{game,siege,hall,p,dev,order,advance,until,seen}=b;
   dev('send',{entry:'bandit',road:0,count:50,tough:2});
-  assert.equal(siege.roads[0].alive,50);assert.ok(game.enemies.every(m=>m.max===200&&m.hp===200&&gates.open(m.x,m.y)));
+  assert.equal(siege.roads[0].alive,50);assert.ok(game.enemies.every(m=>m.max===600&&m.hp===600&&gates.open(m.x,m.y)));
   assert.equal(refusals(b,()=>{
     dev('send',{entry:'bandit',road:1});
     for(const more of [{entry:'nobody'},{entry:'dummy'},{entry:'return-charm'},{road:3},{road:'0'},{count:0},{count:501},{tough:0}])dev('send',{entry:'bandit',road:0,...more});
@@ -453,7 +453,7 @@ test('at most 500 foes stand on the field; the rest of the wave comes as they fa
 });
 
 test('raiders grow by a tenth of the first wave with every wave, and scenes keep that',()=>{
-  for(const [n,hp,blow] of [[1,100,12],[2,110,13],[10,190,23]]) {
+  for(const [n,hp,blow] of [[1,300,12],[2,330,13],[10,570,23]]) {
     const {game,siege,order,dev,advance,until,hall}=battle({roads:1});
     // Bandits only, so that every blow on the Hall is theirs.
     siege.waveList=[{bandit:10}];

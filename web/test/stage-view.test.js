@@ -31,8 +31,8 @@ for(const file of ['world','game','paint','terrain','scenery','atlas','aura','fl
   require('../../offline/src/'+file+'.js');
 const {VK}=globalThis,stage=VK.stageArt,storm=VK.storm;
 // The rules of these two are another file's work; only what the pictures read is needed here.
-VK.monsters['war-general']??={name:['Phản Tướng','War general'],hp:1500,elite:true,crowd:false};
-VK.monsters.overlord??={name:['Thiết Giáp Bá Vương','Ironclad Overlord'],hp:12000,boss:true,large:true,crowd:false};
+VK.monsters['war-general']??={name:['Phản Tướng','War general'],hp:75000,elite:true,crowd:false};
+VK.monsters.overlord??={name:['Thiết Giáp Bá Vương','Ironclad Overlord'],hp:960000,boss:true,large:true,crowd:false};
 const loaded=[];
 const ready=VK.loadArt(async id=>{loaded.push(id);return {width:4096,height:4096,id}});
 

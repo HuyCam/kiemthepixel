@@ -350,7 +350,7 @@ test('the training ground sets a battle hero by the battle rules',()=>{
 
 test('the boss scene puts the hero before the overlord and twelve bandits',()=>{
   // Until units.js and the catalog have him.
-  monsters.overlord??={name:['Thiết Giáp Bá Vương','Ironclad Overlord'],hp:12000,atk:45,speed:34,level:1,body:14,sight:120,stand:40,blow:56,
+  monsters.overlord??={name:['Thiết Giáp Bá Vương','Ironclad Overlord'],hp:960000,atk:45,speed:34,level:1,body:14,sight:120,stand:40,blow:56,
     large:true,immune:true,behavior:'march'};
   Object.assign(catalog.find(e=>e.id==='overlord'),{ready:true,kind:'overlord'});
   assert.ok(training.scenes.find(s=>s.id==='boss-1').ready);

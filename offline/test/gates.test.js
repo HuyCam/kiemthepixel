@@ -169,3 +169,50 @@ test('the training ground has one road to a small Hall with room to heal beside 
 test('loading the maps leaves the ferry alone',()=>{
   assert.equal(JSON.stringify([VK.props,VK.spawns,VK.npcs,VK.bounds,new Game(3).enemies]),before);
 });
+
+test('courtyard art stands clear of each raider track and adds no collision props',()=>{
+  require('../src/siege/hall-art.js');
+  const {width,height}=VK.hallArt;
+  assert.ok(!training.courtyard);
+  assert.ok(gates.courtyard.every(p=>!gates.props.includes(p)));
+  const scenery=gates.courtyard.filter(p=>p.type!=='emblem');
+  for(const y of [655,904])assert.deepEqual(scenery.filter(p=>p.type==='guard'&&p.y===y).map(p=>p.x),[457,505,580]);
+  for(const p of scenery){
+    const half=width(p.type)/2+(p.type==='banner'?2:0),top=p.y-height(p.type);
+    for(const road of gates.siege.roads) {
+      assert.ok(p.x+half<=620||p.y<=road.y-80||top>=road.y+80,p.type);
+      for(const k of eight)for(const [[ax,ay],[bx,by]] of pairs(road.track(k))){
+        const steps=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)));
+        for(let i=0;i<=steps;i++){
+          const x=ax+(bx-ax)*i/steps,y=ay+(by-ay)*i/steps;
+          if(Math.abs(x-p.x)<half+6&&y>top-6&&y<p.y+6)assert.fail(p.type+' overlaps '+road.id+' track '+k);
+        }
+      }
+    }
+  }
+});
+
+test('the hero cannot walk through guards, stone lanterns or banner poles and can route around them',()=>{
+  const {heroWalk}=gates,game=new Game(1,gates),hero=game.add('test');
+  for(const prop of gates.courtyard) {
+    const {x,y,type}=prop;
+    if(!['guard','caped-guard','lantern','banner'].includes(type))continue;
+    assert.ok(gates.open(x,y),type+' stays out of the combat map');
+    assert.ok(!heroWalk.open(x,y),type+' blocks at its feet');
+    assert.ok(heroWalk.open(x,y-16),type+' can be passed behind');
+
+    Object.assign(hero,{x,y:y+18});
+    game.command(hero,{type:'keys',x:0,y:-1});
+    for(let i=0;i<8;i++)game.playerStep(hero);
+    assert.ok(hero.y>=y+4&&hero.y<y+18,type+' stops keyboard movement');
+
+    game.command(hero,{type:'walk',x,y:y-16});
+    assert.ok(hero.route.length>1,type+' detours on click');
+    for(let i=0;i<32&&hero.route.length;i++) {
+      game.playerStep(hero);
+      assert.ok(heroWalk.open(hero.x,hero.y),type+' stays outside the base during the detour');
+    }
+    assert.ok(VK.dist(hero,{x,y:y-16})<.3,type+' reaches the far side');
+  }
+  assert.equal(training.heroWalk,undefined);
+});

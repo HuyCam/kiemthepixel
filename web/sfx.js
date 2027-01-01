@@ -1,5 +1,5 @@
 // Skill and hit sounds for a siege. Dev mode loads this; a production build does not.
-// A missing or broken clip is silence. Other heroes can be added beside schools 1, 3 and 6.
+// A missing or broken clip is silence. Other heroes can be added beside schools 1, 3, 6 and 9.
 (() => {
   const VK=globalThis.VK??={};
   const PACKS={
@@ -23,12 +23,20 @@
       blows:new Set([0,40]),
       wait:{0:()=>.11},
       lands:{42:'monk-eland',92:'monk-land'}
+    },
+    9:{
+      cast:{0:['venom-basic-1','venom-basic-2','venom-basic-3'],70:['venom-q'],73:['venom-w'],72:['venom-e'],32:['venom-r'],31:['venom-c']},
+      hit:['venom-hit-1','venom-hit-2','venom-hit-3'],
+      blows:new Set([0,70]),
+      wait:{0:()=>.12},
+      lands:{72:'venom-eland',32:e=>['venom-r1','venom-r2','venom-r3','venom-r4','venom-r5'][e.n]}
     }
   };
   const MOST=3,SAME=.04;
   VK.heavenSfx={names:['basic-1','basic-2','basic-3','q','w','e','r','c','hit-1','hit-2','hit-3']};
   VK.nhanSfx={names:['basic-1','basic-2','basic-3','q','w','lotus','e','r','land','c','coat','hit-1','hit-2','hit-3']};
   VK.monkSfx={names:['basic-1','basic-2','basic-3','q','w','e','eland','r','land','c','hit-1','hit-2','hit-3']};
+  VK.venomSfx={names:['basic-1','basic-2','basic-3','q','w','e','eland','r','r1','r2','r3','r4','r5','c','hit-1','hit-2','hit-3']};
 
   VK.makeSfx=io=>{
     const buffers={};
@@ -55,7 +63,7 @@
       const buf=buffers[name];
       if(!buf)return null;
       // Inner arts can recast while a long monk clip still rings; replace it so it cannot stack.
-      if(!hit&&name.startsWith('monk-')) {
+      if(!hit&&(name.startsWith('monk-')||name.startsWith('venom-'))) {
         for(let i=live.length-1;i>=0;i--)if(live[i].name===name) {
           try{live[i].stop()}catch{}
           live.splice(i,1);
@@ -122,7 +130,8 @@
           return false;
         }
         if(pack.lands&&e.type==='blow'&&pack.lands[e.i]) {
-          if(ready(state)&&!(state.down>0))speak(pack.lands[e.i],false);
+          const clip=typeof pack.lands[e.i]==='function'?pack.lands[e.i](e):pack.lands[e.i];
+          if(clip&&ready(state)&&!(state.down>0))speak(clip,false);
           return false;
         }
         hearHit(e,state,pack);
@@ -217,6 +226,31 @@
   };
   VK.bootMonkSfx=urls=>{
     const mapped=Object.fromEntries(Object.entries(urls).map(([n,u])=>['monk-'+n,u]));
+    if(!VK.sfx)VK.bootHeavenSfx({});
+    const sfx=VK.sfx,raw={};let ctx=null;const decoded=new Set();
+    const decode=async()=>{
+      const audio=VK.sfxAudio;if(!audio)return;
+      ctx=audio;
+      for(const name of Object.keys(mapped)) {
+        if(!raw[name]||decoded.has(name))continue;
+        decoded.add(name);
+        try{sfx.put(name,await ctx.decodeAudioData(raw[name].slice(0)))}
+        catch{sfx.put(name,null)}
+      }
+    };
+    const unlock=sfx.unlock,load=sfx.load;
+    sfx.unlock=async audio=>{await unlock?.(audio);await decode()};
+    sfx.load=async()=>{
+      await load?.();
+      await Promise.all(Object.entries(mapped).map(async([name,url])=>{
+        try{const res=await fetch(url);if(res.ok)raw[name]=await res.arrayBuffer()}catch{}
+      }));
+      await decode();
+    };
+    sfx.load();
+  };
+  VK.bootVenomSfx=urls=>{
+    const mapped=Object.fromEntries(Object.entries(urls).map(([n,u])=>['venom-'+n,u]));
     if(!VK.sfx)VK.bootHeavenSfx({});
     const sfx=VK.sfx,raw={};let ctx=null;const decoded=new Set();
     const decode=async()=>{

@@ -121,6 +121,7 @@
     constructor({pieces,left,top,bounds},atlas) {
       Object.assign(this,{pieces,left,top,bounds,atlas});
       this.kept=new Map();this.limit=24;this.x=this.y=0;
+      this.revision=pieces.revision;
     }
     piece(key) {
       let c=this.kept.get(key);
@@ -140,7 +141,9 @@
       return out.sort((a,b)=>a.far-b.far);
     }
     draw(g,x,y,W,H) {
-      const {w,h}=this.pieces,mx=x+W/2,my=y+H/2,began=performance.now(),first=!this.kept.size;
+      const {w,h,revision}=this.pieces;
+      if(revision!==this.revision){this.kept.clear();this.revision=revision}
+      const mx=x+W/2,my=y+H/2,began=performance.now(),first=!this.kept.size;
       const seen=this.around(x,y,x+W-1,y+H-1,mx,my);
       let painted=0;
       for(const o of seen) {
@@ -148,7 +151,9 @@
         // After a jump the pieces come over a few frames; the small picture of the map fills in.
         if(!ready&&painted&&!first&&performance.now()-began>10){this.rough(g,o);continue}
         if(!ready)painted++;
-        g.drawImage(this.piece(o.key),o.x,o.y);
+        const piece=this.piece(o.key);
+        if(piece.width===w&&piece.height===h)g.drawImage(piece,o.x,o.y);
+        else g.drawImage(piece,o.x,o.y,w,h);
       }
       // One piece beyond the screen, first those the camera is heading for.
       const near=this.around(x-w,y-h,x+W+w,y+H+h,mx+clamp((x-this.x)*60,-W,W),my+clamp((y-this.y)*60,-H,H));
@@ -243,6 +248,10 @@
       this.look(from.x+dx/this.scale,from.y+dy/this.scale);
     }
     follow(){this.free=null}
+    hallMarkerClearance() {
+      // Screen space for the name's glyphs, its baseline above the bar, and a little padding.
+      return (this.hallHudBottom??0)+6*this.scale+23;
+    }
     world(x,y) {
       return {x:x/this.scale+this.camera.x,y:y/this.scale+this.camera.y};
     }
@@ -504,10 +513,22 @@
       const me=track('me',p);
       const at=this.free;
       let cx=at?round(at.x)-Math.floor(W/2):me.x-Math.floor(W*.5),cy=at?round(at.y)-Math.floor(H/2):me.y-Math.floor(H*.53);
+      const siege=this.siege&&VK.siegeArt,guard=this.siege?.defense&&VK.defenseArt;
+      const hall=this.siege?.hall,marker=siege?.hallMarker?.(this);
+      const lookingAtHall=at&&hall&&at.x===hall.x&&at.y===hall.y;
+      if(marker&&(!at||lookingAtHall)) {
+        const ideal=Math.floor(marker.y-this.hallMarkerClearance()/this.scale);
+        if(lookingAtHall)cy=Math.min(cy,ideal);
+        else {
+          const horizontal=W/2-Math.abs(marker.x-(cx+W/2));
+          const near=clamp(horizontal/48,0,1);
+          const limit=Math.floor(me.y-H*.76);
+          cy-=Math.round(Math.max(0,cy-Math.max(ideal,limit))*near);
+        }
+      }
       // A heavy blow on the ground shakes the picture for a moment.
       const jolt=this.quake&&VK.stageArt?.shake(this,t);
       if(jolt){cx+=jolt[0];cy+=jolt[1]}
-      const siege=this.siege&&VK.siegeArt,guard=this.siege?.defense&&VK.defenseArt;
       this.camera={x:cx,y:cy};this.now=t;
       const onscreen=(x,y,r=80)=>x>cx-r&&x<cx+W+r&&y>cy-15&&y<cy+H+r+55;
       this.ui.clearRect(0,0,this.w,this.h);
@@ -531,21 +552,36 @@
       }
       const layers=[],lamps=[];
       const layer=(y,draw)=>layers.push({y,draw});
+      const hallArt=siege&&VK.hallArt?.on(place)?VK.hallArt:null;
+      if(hallArt)for(const p of place.courtyard||[]) {
+        if(!onscreen(p.x,p.y,90))continue;
+        if(p.type==='emblem'){hallArt.whole(g,p.type,p.x,p.y);continue}
+        layer(p.y,()=>{
+          if(me.y<p.y&&me.y>p.y-hallArt.height(p.type)-8&&Math.abs(me.x-p.x)<hallArt.width(p.type)/2+4)g.globalAlpha=.32;
+          hallArt.scenery(g,t,p);
+          g.globalAlpha=1;
+        });
+      }
       for(const prop of place.props) {
         const {type,x,y}=prop;
+        const newHall=hallArt&&type==='hall';
+        if(hallArt&&x<88&&x>-15&&y>560&&y<1070&&['bloom','cedar','pine','willow','bamboo'].includes(type))continue;
         if(!onscreen(x,y,100*(prop.scale||1)))continue;
         if(type==='light'||type==='fire')lamps.push([x,y-(type==='fire'?8:19)]);
         if(type==='lamp')lamps.push([x+(prop.seed%2?-14:14),y-30]);
-        if(type==='hall'){const k=prop.scale||1;for(const s of [-1,1])lamps.push([x+s*43*k,y-37*k])}
+        if(type==='hall'&&!newHall){const k=prop.scale||1;for(const s of [-1,1])lamps.push([x+s*43*k,y-37*k])}
         if(type==='forge')lamps.push([x-15,y-21]);
         layer(y,()=>{
-          const [h,w]=art.size(prop);
+          const [h,w]=newHall?[hallArt.height('hall-intact'),hallArt.width('hall-intact')]:art.size(prop);
           const fade=me.y<y && me.y>y-h-12 && Math.abs(me.x-x)<w*.48+6 &&
             !['lotus','bush','sign'].includes(type);
           if(fade)g.globalAlpha=.28;
-          if(art.has(type))art.object(g,prop,t);
-          else propSprite(g,prop,t);
-          if(siege)siege.prop(this,g,t,prop);
+          if(newHall)hallArt.hall(this,g,t,prop,siege.flag);
+          else {
+            if(art.has(type))art.object(g,prop,t);
+            else propSprite(g,prop,t);
+            if(siege)siege.prop(this,g,t,prop);
+          }
           g.globalAlpha=1;
         });
       }
