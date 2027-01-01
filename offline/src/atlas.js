@@ -47,7 +47,8 @@
     flamefx:{flamefx:[0,0,1760,404]},
     palmfx:{palmfx:[0,0,1440,532]},
     swordfx:{swordfx:[0,0,1584,892]},
-    avatar:{avatar:[0,0,2560,1136]}
+    avatar:{avatar:[0,0,2560,1136]},
+    cedarWind:{cedarWind:[0,0,1120,432]}
   };
   const cache=new Map(),assets=new Map();
   // Keys that borrow another key's picture until they have a sheet of their own. A stand-in may
@@ -236,9 +237,21 @@
       .84+.075*(prop.seed%5):1);
     return [Math.round(height*scale),Math.round(width*scale)];
   }
+  function cedar(g,p,t,h,w,img) {
+    const period=7.5,gust=1.85,frames=25,cellW=112,cellH=144;
+    // Each gust reaches the southeast trees first. Keep its direction across the map.
+    const phase=((t+(p.x+p.y)*.007)%period+period)%period;
+    const frame=phase<gust?Math.floor(phase/gust*frames):0;
+    const sourceX=frame%10*cellW,sourceY=Math.floor(frame/10)*cellH;
+    const sx=w/76,sy=h/118,anchorX=59,anchorY=134;
+    g.drawImage(img,sourceX,sourceY,cellW,cellH,Math.round(p.x*2)/2-anchorX*sx,
+      Math.round((p.y+1)*2)/2-anchorY*sy,cellW*sx,cellH*sy);
+  }
   function object(g,p,t) {
     const [h,w]=size(p);
     const flip=!['hall','stall','forge','well','dummy','light','gate','sign'].includes(p.type)&&!!(p.seed%2);
+    const wind=p.type==='cedar'&&assets.get('cedarWind');
+    if(wind)return cedar(g,p,t,h,w,wind.img);
     let y=p.y;
     if(p.type==='lotus')y+=.5*Math.sin(p.x+t*1.7);
     paint(g,p.type,p.x,y+1,h,w,flip);
