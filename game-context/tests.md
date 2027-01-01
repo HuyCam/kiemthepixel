@@ -25,6 +25,7 @@ node --test --test-name-pattern="golden army" offline/test/game.test.js
 | `offline/test/training.test.js` | Catalog, spawning, scenes, the training hero | The same, and the three training files |
 | `offline/test/gates.test.js` | The three-road map: tracks, walkable ground, hero routes around prop bases, painted pieces | `offline/src/world.js`, `maps/gates.js` |
 | `web/test/hall-art.test.js` | Clan Hall damage art, fallback, guard and flag playback, and southeast tree gusts | Dev-only Hall renderer |
+| `web/test/road-curbs.test.js` | Middle-road curb grass: still paint without the wind sheet, live wind frames, southeast gust order, no mirroring | Dev-only curb renderer |
 | `offline/test/siege.test.js` | Marching, waves, closed roads, the Hall, winning, losing, the fallen hero | The rules, both siege maps and `offline/src/siege/` |
 | `web/test/runner-run.test.js` | Bandit and runner strides, attack and death frames, costumes, mirroring and fallback | `siege/draw-raiders.js` |
 | `offline/test/raiders.test.js` | Runner, gate breaker, shield guard, archer, drummer, the limit around a hero, gates, mixed waves, new scenes | The rules and `offline/src/siege/` |

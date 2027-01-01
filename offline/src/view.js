@@ -537,6 +537,7 @@
       g.save();g.scale(2,2);g.translate(-cx,-cy);
       if(this.ground)this.ground.draw(g,cx,cy,W,H);
       else g.drawImage(this.land,place.left,place.top);
+      VK.roadCurbs?.draw?.(g,place,cx,cy,W,H,t);
       // Water glints, ripples and drifting koi.
       if(place.river)for(let i=0;i<66;i++){
         const y=((i*93+t*5)%900)-450,x=river(y)+Math.sin(i*32)*33;

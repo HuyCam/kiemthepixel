@@ -9,13 +9,16 @@
     flowers:[[11,12],[15,11],[12,13]],
     leaves:[[5,3],[7,4],[9,5]]
   };
+  // Padded 64×64 wind cells: extra room on the left so the blades can lean with the trees.
+  const pad=[[24,28],[16,28],[22,34],[26,24],[12,32]],windCell=64,windFrames=8;
   let slot=0;
   for(const pieces of Object.values(art))for(const piece of pieces) {
     piece.push(slot%columns*cellW,Math.floor(slot/columns)*cellH);
     slot++;
   }
   const layouts=new WeakMap();
-  let sheet,revision=0;
+  let sheet,wind,revision=0;
+  const calm=()=>!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   function load(url) {
     const image=new Image();
     image.onload=()=>{
@@ -25,6 +28,22 @@
     };
     image.src=url;
   }
+  function loadWind(url) {
+    const image=new Image();
+    image.onload=()=>{
+      if(image.naturalWidth!==windCell*windFrames||image.naturalHeight!==windCell*pad.length)return;
+      wind=image;
+      revision++;
+    };
+    image.src=url;
+  }
+  function windFrame(p,t) {
+    if(calm())return 0;
+    const period=7.5,gust=1.85;
+    const phase=((t+(p.left+p.top)*.007)%period+period)%period;
+    if(phase<gust)return Math.min(windFrames-1,Math.floor(phase/gust*windFrames));
+    return Math.min(windFrames-1,Math.floor(((phase-gust)%2)/2*windFrames));
+  }
 
   function edgePieces(edge,upper,lamps,start,end) {
     const random=rng(upper?33617:53321),placed=[],last=new Map();
@@ -32,7 +51,7 @@
     function place(group,x,dy) {
       const pieces=art[group],first=Math.floor(random()*pieces.length);
       for(let i=0;i<pieces.length;i++) {
-        const piece=pieces[(first+i)%pieces.length], [w,h,sx,sy]=piece;
+        const kind=(first+i)%pieces.length,piece=pieces[kind], [w,h,sx,sy]=piece;
         const left=Math.round(x-w/2),right=left+w;
         if(x-(last.get(piece)??-Infinity)<80||left<start||right>end)continue;
         const stone=group==='long'||group==='round'||group==='small';
@@ -40,7 +59,8 @@
         const height=upper?h:Math.max(3,Math.round(h*.78));
         const top=upper?edge+Math.min(0,dy)-height:edge+Math.max(group==='grass'?-2:0,dy);
         last.set(piece,x);
-        placed.push({left,top,w,h,height,sx,sy,stone,flip:random()<.5,flowers:group==='flowers'});
+        placed.push({left,top,w,h,height,sx,sy,stone,flip:random()<.5,flowers:group==='flowers',
+          grass:group==='grass',kind:group==='grass'?kind:-1});
         return w;
       }
       return 0;
@@ -87,7 +107,8 @@
         tile.fillStyle='#251b1755';
         for(const p of visible)if(p.stone)tile.fillRect(p.left+1,p.top+p.height-1,p.w-2,3);
       }
-      for(const {left,top,w,h,height,sx,sy,flip,flowers} of visible) {
+      for(const {left,top,w,h,height,sx,sy,flip,flowers,grass} of visible) {
+        if(wind&&grass)continue;
         tile.save();
         if(!flowers)tile.filter='brightness(.88) saturate(.86)';
         if(flip){tile.translate(2*left+w,0);tile.scale(-1,1)}
@@ -100,5 +121,22 @@
     return tile.canvas;
   }
 
-  VK.roadCurbs={load,paint,get revision(){return revision}};
+  // Ground pieces are cached, so the tufts are drawn live or they would freeze.
+  function draw(g,place,cx,cy,W,H,t) {
+    if(!wind||!sheet)return;
+    const road=place.siege?.roads?.[1];
+    if(!road||!layouts.has(road))return;
+    const [upper,lower]=layouts.get(road);
+    g.save();
+    g.filter='brightness(.88) saturate(.86)';
+    for(const pieces of [upper,lower])for(const p of pieces) {
+      if(!p.grass||p.left>cx+W+20||p.left+p.w<cx-20||p.top>cy+H+20||p.top+p.height<cy-20)continue;
+      const sy=p.height/p.h,[ox,oy]=pad[p.kind];
+      g.drawImage(wind,windFrame(p,t)*windCell,p.kind*windCell,windCell,windCell,
+        p.left-ox/2,p.top-oy/2*sy,windCell/2,windCell/2*sy);
+    }
+    g.restore();
+  }
+
+  VK.roadCurbs={load,loadWind,paint,draw,get revision(){return revision}};
 })();
