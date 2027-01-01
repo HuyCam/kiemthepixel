@@ -285,8 +285,10 @@
       // Every event of a later sect goes to that sect's own file, as an effect of its own.
       if(e.sect) {
         const duration=VK.sectArt[e.sect].duration(e);
-        if(e.type==='cast')this.headings.set(e.id,art.heading(e.angle));
-        if(duration>0)this.effects.push({...e,start:performance.now()/1000,duration});
+        const staffSpin=e.type==='cast'&&e.sect==='monk'&&e.k===0&&art.has('monkspin');
+        const startWay=staffSpin?this.headings.get(e.id):undefined;
+        if(e.type==='cast'&&startWay===undefined)this.headings.set(e.id,art.heading(e.angle));
+        if(duration>0)this.effects.push({...e,start:performance.now()/1000,duration,...(staffSpin&&{startWay})});
         return;
       }
       // Who a slash of the giant spirit struck: its picture is already on the way.

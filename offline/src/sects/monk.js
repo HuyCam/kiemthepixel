@@ -40,8 +40,19 @@
   }
   const chest=f=>f.y-(f.boss?30:15);
 
-  // PixelLab body poses for the staff turn.
-  const SPIN={frames:20,body:[112,84],foot:[56,79]};
+  // South-facing flourish, then west and east sequences with pivots on both ends.
+  const SPIN={frames:20,pivots:4,turn:.14,body:[112,84],foot:[56,79]};
+  function spinFrame(a,way) {
+    const {frames,pivots,turn}=SPIN;
+    if(way===2)return a<spun?Math.floor(a/spun*frames):undefined;
+    if(way>4||a>=spun+turn)return;
+    const west=way>=3,diagonal=way===1||way===3;
+    const start=west?frames:2*frames+2*pivots;
+    const skipped=diagonal?2:0,steps=pivots-skipped;
+    if(a<turn)return start+skipped+Math.floor(a/turn*steps);
+    if(a<spun)return start+pivots+Math.floor((a-turn)/(spun-turn)*frames);
+    return start+pivots+frames+Math.min(steps-1,Math.floor((a-spun)/turn*steps));
+  }
   // Half of the whirlwind of staff light at his waist: `half` -1 the far one, 1 the near one.
   function whirl(g,a,e,half) {
     const open=clamp(.4+a*6),out=clamp((spun+.2-a)/.2);
@@ -224,7 +235,7 @@
   }};
   VK.monkSpin={register() {
     const [w,h]=SPIN.body,[u,v]=SPIN.foot,{figure}=art;
-    art.sheet('monkspin',{monkspin:[0,0,w*10,h*2]});
+    art.sheet('monkspin',{monkspin:[0,0,w*10,h*8]});
     art.figure=(g,key,hero,t,x,y,pose,way,shine)=>{
       if(pose?.sheet!=='monkspin')return figure(g,key,hero,t,x,y,pose,way,shine);
       const n=pose.column;
@@ -253,14 +264,16 @@
     // The great blow leaves its staff and broken ground behind for longer than the others.
     duration:e=>e.type==='cast'?(e.k<0?.32:[spun+.3,0,drop+.2,0][e.k]):e.type==='pull'?.45:e.k===2?1.2:.35,
     ground,pieces,draw,
-    // While the staff spins the hero turns with it. Another skill puts him in its stance.
+    // North-facing casts keep the original directional spin until there is rear-view art.
     pose(t,u,effects) {
       const held=art.has('monkstance')&&stance(t,u,effects);
       if(held)return held;
-      const e=effects.findLast(e=>e.type==='cast'),a=e&&t-e.start;
-      if(e?.k===0&&a<spun) {
-        if(art.has('monkspin'))return {sheet:'monkspin',column:Math.floor(Math.max(0,a)/spun*SPIN.frames),angle:e.angle,f:.4};
-        return {angle:e.angle,f:.4,way:(VK.art.heading(e.angle)+Math.floor(Math.max(0,a)*24))%8};
+      const e=effects.findLast(e=>e.type==='cast'),a=e&&Math.max(0,t-e.start);
+      if(e?.k===0) {
+        const way=e.startWay??VK.art.heading(e.angle);
+        const column=art.has('monkspin')?spinFrame(a,way):undefined;
+        if(column!==undefined)return {sheet:'monkspin',column,angle:e.angle,f:.4};
+        if(a<spun)return {angle:e.angle,f:.4,way:(way+Math.floor(a*24))%8};
       }
       return sectKit.stance(t,u,effects);
     }
