@@ -6,6 +6,7 @@ require('../src/game.js');
 require('../src/paint.js');
 require('../src/maps/training.js');
 require('../src/maps/gates.js');
+require('./three-roads.js');
 require('../src/siege/units.js');
 require('../src/siege/bosses/patriarch.js');
 require('../src/siege/bosses/ash-phoenix.js');
@@ -23,9 +24,9 @@ function battle() {
   const collect=()=>{seen.push(...game.events);game.events.length=0};
   const advance=seconds=>{for(let i=Math.round(seconds*20);i>0;i--){game.step();collect()}};
   const of=type=>{collect();return seen.filter(e=>e.type===type)};
-  const bird=(x,more={})=>siege.send('ash-phoenix',1,{max:10000,along:EAST-x,shift:0,gait:1,...more});
+  const bird=(x,more={})=>siege.send('ash-phoenix',0,{max:10000,along:EAST-x,shift:0,gait:1,...more});
   const cast=(m,kind)=>{m.clock={burn:99,fall:99,...(kind&&{[kind]:0})};m.phase=1;m.posted=true};
-  Object.assign(p,{x:200,y:200,immortal:true});
+  Object.assign(p,{x:200,y:540,immortal:true});
   const stand=(x,y)=>Object.assign(p,{x,y,immortal:false,hp:stats(p).hp});
   // What the hero has lost, blow by blow.
   const lost=()=>of('damage').filter(e=>e.player).map(e=>e.amount);
@@ -39,7 +40,7 @@ test('she is ready in the training panel, with her numbers',()=>{
 });
 
 test('burning road is warned, burns 18 a second for 6 s and a gate takes one blow',()=>{
-  const b=battle(),gate=b.d.place('wood-gate',1,1),m=b.bird(gate.x+120,{max:1e6});
+  const b=battle(),gate=b.d.place('wood-gate',0,1),m=b.bird(gate.x+120,{max:1e6});
   b.stand(gate.x+60,Y);
   b.cast(m,'burn');m.cd=99;
   const hp=gate.hp;
@@ -54,7 +55,7 @@ test('burning road is warned, burns 18 a second for 6 s and a gate takes one blo
 });
 
 test('falling fire warns 6 spots and takes half raze from a tower',()=>{
-  const b=battle(),tower=b.d.place('arrow-tower',1,1),m=b.bird(tower.x+200,{max:1e6});
+  const b=battle(),tower=b.d.place('arrow-tower',0,1),m=b.bird(tower.x+200,{max:1e6});
   tower.cd=999;
   b.cast(m,'fall');m.cd=99;
   b.advance(.1);
@@ -94,7 +95,7 @@ test('a broken egg is the end of her; the wave waits for the egg',()=>{
 
 test('two of them run, and nothing is left when the battle restarts',()=>{
   const b=battle(),m=b.bird(3000),n=b.bird(3150);
-  b.d.place('squad-infantry',1,2);b.stand(2500,Y);b.p.immortal=true;
+  b.d.place('squad-infantry',0,2);b.stand(2500,Y);b.p.immortal=true;
   b.advance(25);
   assert.ok(m.clock&&n.clock);
   b.siege.smite(m,1e6,'t');

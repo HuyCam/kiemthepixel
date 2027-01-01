@@ -6,6 +6,7 @@ require('../src/game.js');
 require('../src/paint.js');
 require('../src/maps/training.js');
 require('../src/maps/gates.js');
+require('./three-roads.js');
 require('../src/siege/units.js');
 require('../src/siege/siege.js');
 require('../src/siege/catalog.js');
@@ -51,7 +52,7 @@ test('every track is open ground from its entry to the Hall, and so is every pla
 
 test('one, two or three entries, and only those ever send anybody',()=>{
   for(const [roads,open] of [[1,[1]],[2,[0,2]],[3,[0,1,2]]]) {
-    const {siege,game,until,count,seen}=battle({roads,hero:null});
+    const {siege,game,until,count,seen}=battle({map:maps.three,roads,hero:null});
     assert.equal(siege.entries,roads);assert.deepEqual(siege.roads.flatMap((r,i)=>r.open?[i]:[]),open);
     for(let i=0;i<3;i++)if(!open.includes(i))assert.equal(siege.send('bandit',i),null);
     assert.equal(game.enemies.length,0);
@@ -75,12 +76,15 @@ test('one, two or three entries, and only those ever send anybody',()=>{
     assert.deepEqual(seen.filter(e=>e.type==='wave').map(e=>e.count),[20,35,45,60,61,72,60,67,145,65]);
     assert.equal(count('cleared'),10);assert.equal(count('won'),1);assert.equal(count('lost'),0);
   }
-  assert.equal(new Game(1,gates).siege.entries,3);
-  assert.equal(new Game(1,gates,{roads:9}).siege.entries,3);
+  assert.equal(new Game(1,maps.three).siege.entries,3);
+  assert.equal(new Game(1,maps.three,{roads:9}).siege.entries,3);
+  assert.equal(new Game(1,gates).siege.entries,1);
+  assert.equal(new Game(1,gates,{roads:2}).siege.entries,1);
+  assert.equal(new Game(1,gates,{roads:3}).siege.entries,1);
 });
 
 test('a wave comes in ranks, shared over the open roads',()=>{
-  const {siege,game,advance,order}=battle();
+  const {siege,game,advance,order}=battle({map:maps.three});
   siege.waveList=[{bandit:10}];
   order('launch');assert.equal(siege.left,10);assert.equal(game.enemies.length,0);
   advance(1);assert.equal(game.enemies.length,9);assert.deepEqual([siege.left,siege.alive],[1,9]);
@@ -160,7 +164,7 @@ test('no second wave during a fight, and none where there are no waves',()=>{
 });
 
 test('a battle starts again from every phase, with other roads if asked',()=>{
-  const b=battle(),{siege,hall,game,p,order,advance}=b;
+  const b=battle({map:maps.three}),{siege,hall,game,p,order,advance}=b;
   const phases={
     ready(){},
     fight(){order('launch');advance(60)},
@@ -174,7 +178,7 @@ test('a battle starts again from every phase, with other roads if asked',()=>{
     order('restart',roads&&{roads});
     assert.deepEqual([siege.phase,siege.wave,siege.left,siege.alive,hall.hp,game.enemies.length,game.loot.length,siege.entries],
       ['ready',0,0,0,hall.max,0,0,roads??before],name+roads);
-    assert.deepEqual([p.x,p.y,p.hp,p.mp,p.level,JSON.stringify(p.gear)],[gates.start.x,gates.start.y,stats(p).hp,stats(p).mp,level,gear]);
+    assert.deepEqual([p.x,p.y,p.hp,p.mp,p.level,JSON.stringify(p.gear)],[maps.three.start.x,maps.three.start.y,stats(p).hp,stats(p).mp,level,gear]);
     assert.ok(!p.down&&!p.guard&&!p.cd[1]);
     order('launch');advance(5);assert.equal(siege.phase,'fight');assert.ok(siege.alive>0);
     order('restart');
@@ -182,7 +186,7 @@ test('a battle starts again from every phase, with other roads if asked',()=>{
 });
 
 test('raiders moved anywhere, stunned or pulled all arrive',()=>{
-  for(const map of [gates,yard])for(const roads of map===gates?[1,2,3]:[1]) {
+  for(const map of [gates,maps.three,yard])for(const roads of map===maps.three?[1,2,3]:[1]) {
     const {siege,hall,game,advance,until}=battle({map,roads,hero:null}),random=rng(roads+40),{left,right,top,bottom}=map.bounds;
     hall.endless=true;
     const anywhere=()=>{
@@ -228,13 +232,13 @@ test('raiders moved anywhere, stunned or pulled all arrive',()=>{
     }
     advance(1);until(()=>game.enemies.every(m=>m.sieging),400);
     // Everybody at once in a corner of the field, behind whatever stands there.
-    for(const m of game.enemies)Object.assign(m,{x:map===yard?m.id%2?140:905:610,y:map===yard?20:1300});
+    for(const m of game.enemies)Object.assign(m,{x:map===yard?m.id%2?140:905:610,y:map===yard?20:map===gates?1000:1300});
     advance(1);until(()=>game.enemies.every(m=>m.sieging),1200);
   }
 });
 
 test('a raider pushed off its track walks back to it and goes on',()=>{
-  const {siege,game,advance}=battle({hero:null}),m=siege.send('bandit',1,{track:4,shift:0,gait:1});
+  const {siege,game,advance}=battle({hero:null}),m=siege.send('bandit',0,{track:4,shift:0,gait:1});
   advance(200);
   assert.ok(Math.abs(m.y-760)<1);const x=m.x;
   m.y=680;advance(60);assert.ok(Math.abs(m.y-760)<5,'y '+m.y);assert.ok(m.x<x);
@@ -244,7 +248,7 @@ test('a raider pushed off its track walks back to it and goes on',()=>{
 test('close to the hero raiders fight, and march on when out of the leash',()=>{
   const {siege,game,p,advance,until,count}=battle({roads:1});
   p.immortal=true;p.attack=99;
-  const m=siege.send('bandit',1,{track:3,gait:1});
+  const m=siege.send('bandit',0,{track:3,gait:1});
   Object.assign(p,{x:3000,y:750});
   until(()=>dist(m,p)<=21);advance(40);
   assert.ok(count('strike')>0);assert.equal(m.aggro,p.id);
@@ -262,7 +266,7 @@ test('close to the hero raiders fight, and march on when out of the leash',()=>{
 test('raiders at the Hall turn on a hero who comes near',()=>{
   const {siege,game,p,advance,until}=battle({roads:1});
   Object.assign(p,{x:4000,y:750,immortal:true});
-  const m=siege.send('bandit',1,{along:4000});
+  const m=siege.send('bandit',0,{along:4000});
   until(()=>m.sieging);
   Object.assign(p,{x:m.x+40,y:m.y});p.attack=99;advance(10);
   assert.ok(!m.sieging);assert.equal(m.aggro,p.id);
@@ -309,13 +313,13 @@ test('the fallen are neither healed by friends nor fought by raiders',()=>{
   game.wound(p,1e6);
   game.use(friend,2);assert.equal(p.hp,0);assert.ok(friend.hp>0);
   friend.x=4600;
-  const m=siege.send('bandit',1,{along:2600});
+  const m=siege.send('bandit',0,{along:2600});
   advance(60);assert.equal(m.aggro,null);assert.ok(m.x<1900);
 });
 
 test('a frozen field holds marching, blows and sending',()=>{
   const {game,siege,hall,advance,until}=battle({roads:1,hero:null});
-  const at=siege.send('bandit',1,{along:4100});until(()=>at.sieging);
+  const at=siege.send('bandit',0,{along:4100});until(()=>at.sieging);
   siege.launch(null);advance(1);
   const [left,hp]=[siege.left,hall.hp],where=JSON.stringify(game.enemies.map(m=>[m.x,m.y]));
   game.frozen=true;advance(200);
@@ -324,7 +328,7 @@ test('a frozen field holds marching, blows and sending',()=>{
 });
 
 test('a raider placed by hand goes to the nearest open road',()=>{
-  const b=battle({roads:2}),{game,siege,dev,until,hall}=b;
+  const b=battle({map:maps.three,roads:2}),{game,siege,dev,until,hall}=b;
   hall.endless=true;b.p.veil=1e9;
   dev('spawn',{entry:'bandit',x:2000,y:300,behavior:'march',count:5});
   dev('spawn',{entry:'fox',x:2000,y:1200,behavior:'march'});
@@ -340,9 +344,9 @@ test('a raider placed by hand goes to the nearest open road',()=>{
 });
 
 test('dev commands for the Hall, the entries and the waves',()=>{
-  const b=battle({roads:2}),{game,siege,hall,p,dev,order,advance,until,seen}=b;
+  const b=battle({map:maps.three,roads:2}),{game,siege,hall,p,dev,order,advance,until,seen}=b;
   dev('send',{entry:'bandit',road:0,count:50,tough:2});
-  assert.equal(siege.roads[0].alive,50);assert.ok(game.enemies.every(m=>m.max===600&&m.hp===600&&gates.open(m.x,m.y)));
+  assert.equal(siege.roads[0].alive,50);assert.ok(game.enemies.every(m=>m.max===600&&m.hp===600&&maps.three.open(m.x,m.y)));
   assert.equal(refusals(b,()=>{
     dev('send',{entry:'bandit',road:1});
     for(const more of [{entry:'nobody'},{entry:'dummy'},{entry:'return-charm'},{road:3},{road:'0'},{count:0},{count:501},{tough:0}])dev('send',{entry:'bandit',road:0,...more});
@@ -393,7 +397,7 @@ test('the march scene plays the same twice, and only on the training ground',()=
 });
 
 test('a saved scene keeps its raiders marching',()=>{
-  const b=battle({roads:2}),{game,siege,dev,order,advance,until,hall}=b;
+  const b=battle({map:maps.three,roads:2}),{game,siege,dev,order,advance,until,hall}=b;
   b.p.veil=1e9;
   order('launch');advance(400);
   const saved=training.snapshot(game),text=JSON.stringify(saved),raider=saved.enemies[0];
@@ -407,9 +411,12 @@ test('a saved scene keeps its raiders marching',()=>{
     for(const more of [{road:-1},{track:8},{shift:7},{gait:2},{shift:'1'},{behavior:'hold'}])dev('restore',{data:{...saved,enemies:[{...raider,...more}]}});
   }),6);
   // Saved with other roads open: it takes the nearest one there is.
-  const other=battle({roads:1});
+  const other=battle({map:maps.three,roads:1});
   other.dev('restore',{data:JSON.parse(text)});
   assert.ok(other.game.enemies.every(m=>m.road===1));
+  const one=battle({roads:1});
+  one.dev('restore',{data:JSON.parse(text)});
+  assert.ok(one.game.enemies.every(m=>m.road===0));
 });
 
 test('the training hero stands at the start of either map',()=>{
@@ -433,7 +440,7 @@ test('the ferry has no siege, and death there is as it was',()=>{
 });
 
 test('at most 500 foes stand on the field; the rest of the wave comes as they fall, on every road alike',()=>{
-  const {game,siege,order,advance,dev}=battle();
+  const {game,siege,order,advance,dev}=battle({map:maps.three});
   siege.hall.endless=true;siege.waveList=[{bandit:82}];
   for(const m of [0,1,2])dev('send',{entry:'bandit',road:m,count:160});
   dev('send',{entry:'bandit',road:0,count:10});

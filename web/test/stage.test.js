@@ -71,7 +71,7 @@ test('a further wave, a standing Hall and a quicker win make the better result',
 test('the first choice is the first discipline on one road, else the last one made',()=>{
   const {kits}=VK.battle;
   assert.deepEqual(choice(kits),{school:1,set:'spear',roads:1});
-  assert.deepEqual(choice(kits,{school:5,set:'rain',roads:3}),{school:5,set:'rain',roads:3});
+  assert.deepEqual(choice(kits,{school:5,set:'rain',roads:3}),{school:5,set:'rain',roads:1});
   assert.deepEqual(choice(kits,{school:9,set:'gone',roads:0}),{school:1,set:'spear',roads:1});
 });
 
@@ -92,20 +92,22 @@ test('the start screen shows the set with keys and levels, and Start sends the c
   assert.deepEqual(cards.map(c=>!!c[1]),[false,false,false,true,false],'R is stressed');
   stage.act('set.rain');
   assert.match(html(stage),/class="st-ult"[^]*?Vạn Kiếm Quy Tông/);
-  assert.match(acts(html(stage),'roads.1')[0],/aria-pressed="true"/);
-  stage.act('roads.2');stage.act('go');
-  assert.deepEqual(log.sent,[{type:'siege',what:'begin',school:5,set:'rain',roads:2}]);
+  assert.equal(acts(html(stage),'roads.1').length,0);
+  assert.doesNotMatch(html(stage),/How many roads|mấy đường/);
+  stage.act('go');
+  assert.deepEqual(log.sent,[{type:'siege',what:'begin',school:5,set:'rain',roads:1}]);
   // Refused, or with no rules to answer: the screen stays.
   assert.equal(f.open,'siege');
-  f.hero.kit=kitOf(5,'rain');f.game.siege.entries=2;
+  f.hero.kit=kitOf(5,'rain');f.game.siege.entries=1;
   assert.equal(stage.event({type:'begun',school:5,set:'rain'}),true);
   assert.equal(f.open,'');
   assert.deepEqual([log.view.effects,log.view.pos.size,log.view.followed],[[],0,1]);
-  assert.deepEqual(stored(),{won:false,last:{school:5,set:'rain',roads:2}});
+  assert.deepEqual(stored(),{won:false,last:{school:5,set:'rain',roads:1}});
   assert.equal(kept.get('vankiem.solo.v1'),'the adventure');
-  // The next visit starts from that choice.
+  // An old record of two roads still opens, and the next visit uses the one road.
+  kept.set('vankiem.siege.v1',JSON.stringify({v:1,stages:{1:{won:false,last:{school:5,set:'rain',roads:2}}}}));
   const again=field();again.stage.show();again.stage.act('go');
-  assert.deepEqual(again.log.sent,[{type:'siege',what:'begin',school:5,set:'rain',roads:2}]);
+  assert.deepEqual(again.log.sent,[{type:'siege',what:'begin',school:5,set:'rain',roads:1}]);
 });
 
 test('looking away stops a wave or the count toward one, and nothing else',()=>{
@@ -126,7 +128,7 @@ test('the pause goes on, begins again or changes the hero',()=>{
   assert.equal(stage.key({repeat:false,target:{}},'p'),true);
   assert.equal(f.open,'');
   stage.show();stage.act('again');
-  assert.deepEqual(log.sent,[{type:'siege',what:'begin',school:5,set:'one',roads:3}]);
+  assert.deepEqual(log.sent,[{type:'siege',what:'begin',school:5,set:'one',roads:1}]);
   stage.act('choose');
   assert.equal(stage.content()[0],'Màn 1 · Sơn Trại');
   assert.equal(acts(html(stage),'resume').length,1,'the battle under way can still be gone back to');

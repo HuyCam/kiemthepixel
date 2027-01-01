@@ -6,6 +6,7 @@ require('../src/game.js');
 require('../src/paint.js');
 require('../src/maps/training.js');
 require('../src/maps/gates.js');
+require('./three-roads.js');
 require('../src/siege/units.js');
 require('../src/siege/bosses/patriarch.js');
 require('../src/siege/bosses/moon-archer.js');
@@ -23,10 +24,10 @@ function battle() {
   const collect=()=>{seen.push(...game.events);game.events.length=0};
   const advance=seconds=>{for(let i=Math.round(seconds*20);i>0;i--){game.step();collect()}};
   const of=type=>{collect();return seen.filter(e=>e.type===type)};
-  const archer=(x,more={})=>siege.send('moon-archer',1,{max:9000,along:EAST-x,shift:0,gait:1,...more});
+  const archer=(x,more={})=>siege.send('moon-archer',0,{max:9000,along:EAST-x,shift:0,gait:1,...more});
   // His clocks set by hand: only the named move comes.
   const cast=(m,kind)=>{m.clock={lock:99,pierce:99,rain:99,...(kind&&{[kind]:0})};m.phase=1;m.posted=true};
-  Object.assign(p,{x:200,y:200,immortal:true});
+  Object.assign(p,{x:200,y:540,immortal:true});
   const stand=(x,y)=>Object.assign(p,{x,y,immortal:false,hp:stats(p).hp});
   // What the hero has lost, blow by blow.
   const lost=()=>of('damage').filter(e=>e.player).map(e=>e.amount);
@@ -48,7 +49,7 @@ test('he stops 500 before the Hall and shoots it when nothing of ours stands',()
 });
 
 test('he stands 420 before a gate, shoots it down and moves on',()=>{
-  const b=battle(),gate=b.d.place('wood-gate',1,1),m=b.archer(gate.x+470,{max:1e6});
+  const b=battle(),gate=b.d.place('wood-gate',0,1),m=b.archer(gate.x+470,{max:1e6});
   b.cast(m);
   b.advance(4);
   assert.ok(Math.abs(m.x-gate.x-420)<3,'at '+m.x);
@@ -60,7 +61,7 @@ test('he stands 420 before a gate, shoots it down and moves on',()=>{
 });
 
 test('a hero who comes near is shot, one behind a gate is not',()=>{
-  const b=battle(),gate=b.d.place('wood-gate',1,1),m=b.archer(gate.x+420,{max:1e6});
+  const b=battle(),gate=b.d.place('wood-gate',0,1),m=b.archer(gate.x+420,{max:1e6});
   b.cast(m);
   b.stand(gate.x+200,Y);
   b.advance(2.5);
@@ -81,8 +82,8 @@ test('piercing arrow is warned, goes through everyone on the line and a gate sto
   assert.deepEqual(b.lost(),[Math.max(2,55-stats(b.p).def)]);
   assert.equal(b.of('moonpierce').length,1);
 
-  const g=battle(),gate=g.d.place('wood-gate',1,1),a=g.archer(gate.x+300,{max:1e6});
-  const squad=g.d.place('squad-infantry',1,1),behind=g.d.allies.filter(o=>o.squad===squad.id);
+  const g=battle(),gate=g.d.place('wood-gate',0,1),a=g.archer(gate.x+300,{max:1e6});
+  const squad=g.d.place('squad-infantry',0,1),behind=g.d.allies.filter(o=>o.squad===squad.id);
   g.stand(gate.x+100,Y);
   g.cast(a,'pierce');a.cd=99;
   const hp=gate.hp;
@@ -117,9 +118,9 @@ test('lock on: a hero who stays is hit; moving late or cover saves him',()=>{
   assert.equal(hit.shot.hit,true);assert.equal(hit.lost,Math.max(2,120-stats(hit.b.p).def));
   assert.deepEqual([run(70).lost,run(70).shot.hit],[0,false]);
   assert.ok(run(40).lost>0);
-  const soldier=run(0,b=>{b.d.place('squad-infantry',1,1);b.d.allies[0].x=2850;b.d.allies[0].y=(b.siege.game.enemies[0].y+Y)/2;b.d.allies[0].stun=99});
+  const soldier=run(0,b=>{b.d.place('squad-infantry',0,1);b.d.allies[0].x=2850;b.d.allies[0].y=(b.siege.game.enemies[0].y+Y)/2;b.d.allies[0].stun=99});
   assert.deepEqual([soldier.lost,soldier.shot.blocked],[0,true]);
-  const gate=run(0,b=>{const g=b.d.place('wood-gate',1,1);g.x=2850});
+  const gate=run(0,b=>{const g=b.d.place('wood-gate',0,1);g.x=2850});
   assert.deepEqual([gate.lost,gate.shot.blocked],[0,true]);
 });
 

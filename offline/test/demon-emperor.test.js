@@ -6,6 +6,7 @@ require('../src/game.js');
 require('../src/paint.js');
 require('../src/maps/training.js');
 require('../src/maps/gates.js');
+require('./three-roads.js');
 require('../src/siege/units.js');
 require('../src/siege/casters.js');
 require('../src/siege/bosses/demon-emperor.js');
@@ -22,14 +23,15 @@ const DRAGON={name:['Hắc Long Vương','Black Dragon King'],hp:14000,atk:50,sp
   respawn:12,boss:true,large:true,immune:true,crowd:false,behavior:'march',silver:300,exp:500};
 const def=monsters['demon-emperor'];
 const Y=750,EAST=4650;
-function battle() {
-  const game=new Game(5,maps.gates,{roads:3}),p=game.add('solo',training.hero()),{siege}=game,seen=[];
+function battle(map=maps.gates) {
+  const game=new Game(5,map,{roads:3}),p=game.add('solo',training.hero()),{siege}=game,seen=[];
+  const road=map===maps.gates?0:1;
   const dev=(what,more={})=>{game.cheats=true;game.command(p,{type:'dev',what,...more});game.cheats=false};
   const drain=()=>{seen.push(...game.events);game.events.length=0};
   const advance=seconds=>{for(let i=Math.round(seconds*20);i>0;i--){game.step();drain()}};
   const of=type=>{drain();return seen.filter(e=>e.type===type)};
-  const raider=(kind,x,more={})=>siege.send(kind,1,{along:EAST-x,shift:0,gait:1,...more});
-  Object.assign(p,{x:4600,y:250});
+  const raider=(kind,x,more={})=>siege.send(kind,road,{along:EAST-x,shift:0,gait:1,...more});
+  Object.assign(p,{x:map===maps.gates?200:4600,y:map===maps.gates?540:250});
   dev('silver',{entry:'silver',n:1e6});
   return {game,p,siege,defense:siege.defense,dev,advance,of,raider};
 }
@@ -44,9 +46,10 @@ function alone(b,m){for(const f of b.game.enemies)if(f!==m)f.hp=0;b.advance(.05)
 const count=(b,kind)=>b.game.enemies.filter(m=>m.kind===kind&&m.hp>0).length;
 // A man of ours who neither moves on nor dies.
 function soldier(b,x,y=Y,hp=1e5) {
-  const a={id:9000+b.defense.allies.length,cls:'squad',item:'squad-infantry',unit:'infantry',squad:-1,road:1,x,y,hp,max:hp,body:0,
+  const road=b.siege.roads.length===1?0:1;
+  const a={id:9000+b.defense.allies.length,cls:'squad',item:'squad-infantry',unit:'infantry',squad:-1,road,x,y,hp,max:hp,body:0,
     home:{x,y},cd:1e9,hit:0,attack:0,face:1,stun:1e9};
-  if(!b.defense.squads.length)b.defense.squads.push({id:-1,item:'squad-infantry',cls:'squad',road:1,post:0,left:99,men:99,x,y});
+  if(!b.defense.squads.length)b.defense.squads.push({id:-1,item:'squad-infantry',cls:'squad',road,post:0,left:99,men:99,x,y});
   b.defense.allies.push(a);
   return a;
 }
@@ -110,7 +113,7 @@ test('a change takes 1.5 s in which he takes half; phases are told once and neve
 
 test('spectral weapons strike four warned spots of each road where ours stand, towers half',()=>{
   const run=()=>{
-    const b=battle(),m=emperor(b,3000,.6);
+    const b=battle(maps.three),m=emperor(b,3000,.6);
     b.advance(2);
     const man=soldier(b,1500),t=tower(b,0,1700);
     m.clock.weapons=0;m.clock.portals=99;b.advance(.05);
@@ -129,7 +132,7 @@ test('spectral weapons strike four warned spots of each road where ours stand, t
 });
 
 test('portals open behind standing gates, two at once, let out four bandits each with the right fence',()=>{
-  const b=battle(),m=emperor(b,3000,.6);
+  const b=battle(maps.three),m=emperor(b,3000,.6);
   b.advance(2);
   const near=gate(b,0,1700),next=gate(b,0,1000),other=gate(b,1,2400);
   m.clock.portals=0;m.clock.weapons=99;b.advance(.05);
@@ -150,7 +153,7 @@ test('portals open behind standing gates, two at once, let out four bandits each
 });
 
 test('portals close when he falls, and a restart leaves nothing of him',()=>{
-  const b=battle(),m=emperor(b,3000,.6);
+  const b=battle(maps.three),m=emperor(b,3000,.6);
   b.advance(2);
   gate(b,1,2400);
   m.clock.portals=0;m.clock.weapons=99;b.advance(1.2);
@@ -220,7 +223,7 @@ test('the training panel spawns him as a marching raider, and clearing the field
   const b=battle();
   b.dev('spawn',{entry:'demon-emperor',x:3000,y:Y,behavior:'march'});
   const m=b.game.enemies.find(f=>f.kind==='demon-emperor');
-  assert.deepEqual([m.behavior,m.road],['march',1]);
+  assert.deepEqual([m.behavior,m.road],['march',0]);
   m.hp--;b.advance(2);
   assert.ok(b.game.enemies.length>1);
   b.siege.restart();b.advance(1);

@@ -8,7 +8,7 @@
 | --- | --- |
 | `web/index.html` | The page: canvases `world`, `labels`, `trim`, `radar`, and HUD buttons |
 | `web/main.js` | Imports everything in the required order; in dev mode also `web/dev.js` |
-| `web/dev.js`, `web/training.js`, `web/training.css` | Dev mode only: loads the training ground and the three roads, and the training panel |
+| `web/dev.js`, `web/training.js`, `web/training.css` | Dev mode only: loads the training ground and Ba Cửa, and the training panel |
 | `web/siege.js`, `web/siege.css` | Dev mode only: battle bar, map strip, overview, panels, messages and camera panning of a siege |
 | `web/sheets.js` | Imports the PNG files and sets `VK.sheets` (id → URL) |
 | `web/client.js` | Start-up, main loop, input, HTML panels, translation, sound, local storage |
@@ -18,7 +18,7 @@
 | `offline/src/world.js` | Map shape, roads, water, props, villagers, spawn points, walkability, `path`, `visible`. Creates the global `VK` |
 | `offline/src/game.js` | All rules and numbers: skills, combat, enemies, quests, gear, saves. No DOM |
 | `offline/src/maps/training.js` | Dev mode only: the map and ground of Sân Luyện |
-| `offline/src/maps/gates.js` | Dev mode only: Ba Cửa, the map with three roads. Its ground is painted in pieces. Pines and willows are the grand wind trees; other scenery stays put |
+| `offline/src/maps/gates.js` | Dev mode only: Ba Cửa, the map with one road. Its ground is painted in pieces. Pines and willows are the grand wind trees; other scenery stays put |
 | `offline/src/siege/siege.js` | Dev mode only: `VK.Siege`, the rules of roads, marching, waves, the Hall, winning and losing |
 | `offline/src/siege/hall-art.js` | Dev mode only. Draws the Ba Cửa Hall and courtyard, with the original Hall as fallback if the atlas fails to load. |
 | `offline/src/siege/draw.js` | Dev mode only: `VK.siegeArt`, the stand-in art of the bandit, Hall and entries, and what a siege adds to the maps |
@@ -144,7 +144,7 @@ The playable area is x −416 to 1120, y −352 to 352. y grows downwards. `zone
 Dev mode only so far. A map with a `siege` entry (`hall`, `roads`, `waves`) makes `Game` create `game.siege`, a `VK.Siege`. Without one, no rule of the siege runs, and the ferry plays exactly as before.
 
 - **Clan Hall and courtyard.** Ba Cửa defines its scenery in `maps/gates.js` under `courtyard`. The emblem draws on the ground, and the Hall and standing props share the usual depth sorting. The courtyard list contains no units. The Hall renderer plays PixelLab sprite sheets for the guard variants, banners and roof pennant. World coordinates stagger the loops. Guards, stone lanterns and banner poles have base footprints in the separate `heroWalk` map. Keyboard and click-to-walk use it, while raiders and line of sight use the main map. The Hall meter sits above the roof. The camera leaves space below the HUD when following the hero near the Hall or focusing it.
-- **Roads.** Each has an `entry` and eight tracks, `track(0…7)`: points from the entry to the edge of the Hall. `half` is half its width (80), and gates, towers and squads scale with it. Towers stand at the two edges and are drawn faint while one of ours is behind them. The siege decides which are `open`: one road is the middle one, two are the upper and lower, three are all. `alive` and `near` count its raiders.
+- **Roads.** Each has an `entry` and eight tracks, `track(0…7)`: points from the entry to the edge of the Hall. `half` is half its width (80), and gates, towers and squads scale with it. Towers stand at the two edges and are drawn faint while one of ours is behind them. The siege decides which are `open`: on a three-road map, one road is the middle one, two are the upper and lower, three are all. Ba Cửa has only the middle road. `alive` and `near` count its raiders.
 - **Marching.** An enemy type with `behavior: 'march'` follows its track, turns on a hero who is close, returns to its road afterwards, and strikes the Hall when it arrives. The flag `crowd` means no name, and a health bar only when hurt.
 - **Phases.** `ready` → `fight` → `ready` … → `won` or `lost`. Who comes in each wave is `waveList` in `siege.js`, a draft.
 - **Crowd limit.** At most `CROWD` (500) foes stand on the field, all roads together. The rest of a wave waits and comes in as others fall.
@@ -167,4 +167,4 @@ Dev mode only so far. A map with a `siege` entry (`hall`, `roads`, `waves`) make
 
 ## Dev mode
 
-`npm run dev` sets `game.cheats` and opens the training ground, which neither reads nor writes `vankiem.solo.v1`; saved scenes are in `vankiem.dev.scenes`. Dev commands that `game.js` does not know go to `VK.training.command`. **A new unit appears in the panel by being added to `catalog.js`.** `?map=gates&roads=1…3` opens the three roads. With `?map=ferry` the present game opens, and the Oni King has 52,500 health there. The skills panel (**K**) gains buttons for points, levels, a reset and no cooldowns. `npm start` and builds refuse these commands.
+`npm run dev` sets `game.cheats` and opens the training ground, which neither reads nor writes `vankiem.solo.v1`; saved scenes are in `vankiem.dev.scenes`. Dev commands that `game.js` does not know go to `VK.training.command`. **A new unit appears in the panel by being added to `catalog.js`.** `?map=gates` opens Ba Cửa. `&roads=2` or `3` still open the one road. With `?map=ferry` the present game opens, and the Oni King has 52,500 health there. The skills panel (**K**) gains buttons for points, levels, a reset and no cooldowns. `npm start` and builds refuse these commands.

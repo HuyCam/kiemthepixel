@@ -6,6 +6,7 @@ require('../src/game.js');
 require('../src/paint.js');
 require('../src/maps/training.js');
 require('../src/maps/gates.js');
+require('./three-roads.js');
 require('../src/siege/units.js');
 require('../src/siege/casters.js');
 require('../src/siege/bosses/patriarch.js');
@@ -23,11 +24,11 @@ function field({hero=false}={}) {
   const game=new Game(5,maps.gates,{roads:3}),p=game.add('solo',training.hero()),{siege}=game,{defense}=siege,seen=[];
   const advance=n=>{for(let i=0;i<n;i++){game.step();seen.push(...game.events);game.events.length=0}};
   const of=type=>seen.filter(e=>e.type===type);
-  const x=defense.posts(1)[0],squad=defense.place('squad-infantry',1,0);
+  const x=defense.posts(0)[0],squad=defense.place('squad-infantry',0,0);
   const crew=defense.allies.filter(a=>a.squad===squad.id);
   for(const a of crew)Object.assign(a,{hp:1000,max:1000,x:x-60,y:Y,post_x:x-60,post_y:Y});
-  const boss=()=>siege.send('frost-weaver',1,{along:EAST-x,shift:0,gait:1,max:1e6,hp:1e6-1,cd:1e9});
-  Object.assign(p,hero?{x:x-20,y:Y+40,immortal:false,hp:stats(p).hp,cd:p.cd.map(()=>1e9),auto:false}:{x:4600,y:250});
+  const boss=()=>siege.send('frost-weaver',0,{along:EAST-x,shift:0,gait:1,max:1e6,hp:1e6-1,cd:1e9});
+  Object.assign(p,hero?{x:x-20,y:Y+40,immortal:false,hp:stats(p).hp,cd:p.cd.map(()=>1e9),auto:false}:{x:200,y:540});
   // Sets her clocks so that only move `name` comes, in the next step.
   const only=(m,name)=>{m.clock={prison:1e9,road:1e9,flowers:1e9,[name]:0};m.phase??=1};
   return {game,p,siege,defense,crew,boss,advance,of,only,x};
@@ -47,8 +48,8 @@ test('she is in the panel, and her clocks start with her first fight',()=>{
 test('the frozen road holds soldiers past a gate for 3 s, slows towers, and one blow of 40 frees a man',()=>{
   const b=field(),m=b.boss();
   b.defense.silver=1e6;
-  b.defense.place('wood-gate',1,0);
-  const tower=b.defense.place('arrow-tower',1,0);
+  b.defense.place('wood-gate',0,0);
+  const tower=b.defense.place('arrow-tower',0,0);
   b.only(m,'road');b.advance(20);
   assert.equal(b.of('frostroad').length,0,'announced first');
   b.advance(4);m.clock.road=1e9;

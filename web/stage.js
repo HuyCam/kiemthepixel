@@ -88,7 +88,7 @@
   function choice(kits,last) {
     const school=kits[last?.school]?last.school:Number(Object.keys(kits)[0]);
     const set=(kits[school].find(k=>k.id===last?.set)??kits[school][0]).id;
-    return {school,set,roads:whole(last?.roads,1,3)?last.roads:1};
+    return {school,set,roads:1};
   }
   const span=seconds=>{
     const n=Math.max(0,Math.floor(seconds));
@@ -126,7 +126,7 @@
     }
 
     function start() {
-      const {school,set,roads}=pick,kits=battle.kits,kit=kits[school].find(k=>k.id===set);
+      const {school,set}=pick,kits=battle.kits,kit=kits[school].find(k=>k.id===set);
       const chosen=on=>' aria-pressed="'+on+'"';
       const schools='<div class="st-schools">'+Object.keys(kits).map(Number).map(s=>
         button('school.'+s,icon('portrait'+s)+'<span><b>'+t(VK.schools[s].name)+'</b><small>'+t(kits[s][0].line??LINES[s]??VK.schools[s].description)+'</small></span>','',chosen(s===school))).join('')+'</div>';
@@ -136,14 +136,11 @@
         '<b>'+t(skill(school,id)?.name??['?','?'])+'</b><small>'+say('Cấp ','Lv. ')+battle.opens[SLOTS[i]]+'</small></li>').join('')+'</ol>';
       const rest='<small>'+say('Đánh thường tự ra đòn: ','The basic attack goes by itself: ')+t(VK.schools[school].attack)+
         '. '+say('Tâm pháp (cấp ','Inner art (Lv. ')+battle.opens.inner+'): '+kit.inner.map(id=>t(skill(school,id)?.name??['?','?'])).join(', ')+'.</small>';
-      const names=[['Đường giữa','Middle'],['Trên và dưới','Upper and lower'],['Cả ba đường','All three']];
-      const ways='<h3>'+say('Giặc đến từ mấy đường?','How many roads do raiders take?')+'</h3><div class="sg-pick">'+names.map((name,i)=>
-        button('roads.'+(i+1),'<b>'+(i+1)+'</b><small>'+t(name)+'</small>','',chosen(roads===i+1))).join('')+'</div>';
       const {best,won}=stored().stages[STAGE]??{};
       const past='<p class="st-best">'+say('Kỷ lục: ','Best: ')+(best?(won?say('đã thắng · ','won · '):'')+say('đợt ','wave ')+best.wave+
         ' · '+span(best.time)+' · '+say('Đại Đường còn ','Clan Hall ')+percent(best.hall)+'%':say('chưa có','none yet'))+'</p>';
       const back=hero.kit&&!over()?button('resume',say('Tiếp tục trận này','Back to the battle')):'';
-      return [t(TITLE),'<div class="st-start">'+schools+sets+cast+rest+ways+past+
+      return [t(TITLE),'<div class="st-start">'+schools+sets+cast+rest+past+
         '<div class="buttons st-go">'+button('go',say('Bắt đầu','Start'),'primary')+back+'</div></div>',true];
     }
     function pause() {
@@ -178,11 +175,10 @@
     function act(what) {
       const [verb,arg]=what.split('.'),{kit}=hero;
       switch(verb) {
-        case 'school':pick=choice(battle.kits,{school:Number(arg),roads:pick.roads});redraw(what);break;
+        case 'school':pick=choice(battle.kits,{school:Number(arg)});redraw(what);break;
         case 'set':pick.set=arg;redraw(what);break;
-        case 'roads':pick.roads=Number(arg);redraw(what);break;
-        case 'go':begin(pick);break;
-        case 'again':begin(kit?{school:kit.school,set:kit.set,roads:game.siege.entries}:pick);break;
+        case 'go':begin({...pick,roads:1});break;
+        case 'again':begin(kit?{school:kit.school,set:kit.set,roads:1}: {...pick,roads:1});break;
         case 'choose':show('start');break;
         case 'resume':close();break;
         case 'pause':show();break;

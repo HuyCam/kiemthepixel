@@ -35,16 +35,17 @@ function painted(run) {
 }
 const piece=(c,r)=>painted(()=>gates.pieces.paint(c,r));
 
-test('three roads, 160 wide, lie inside the bounds and meet only in the courtyard',()=>{
-  assert.deepEqual(gates.bounds,{left:0,right:4800,top:0,bottom:1500});
-  assert.deepEqual(gates.siege.roads.map(r=>[r.id,r.y,r.entry.x,r.entry.y]),[['upper',250,4650,250],['middle',750,4650,750],['lower',1250,4650,1250]]);
+test('one road, 160 wide, lies inside the smaller bounds and meets the courtyard',()=>{
+  assert.deepEqual(gates.bounds,{left:0,right:4800,top:450,bottom:1050});
+  assert.deepEqual(gates.siege.roads.map(r=>[r.id,r.y,r.entry.x,r.entry.y]),[['middle',750,4650,750]]);
   assert.ok(gates.free&&gates.wide&&!gates.quests&&!gates.spawns.length&&!gates.npcs.length&&!gates.peaceful(355,800));
   for(const r of gates.siege.roads)for(let x=621;x<=4720;x+=7) {
     for(const d of [-80,-40,0,40,80])assert.ok(gates.open(x,r.y+d),x+','+(r.y+d));
     assert.ok(!gates.open(x,r.y-81)&&!gates.open(x,r.y+81),r.id+x);
   }
-  for(let y=0;y<=1500;y+=5)assert.ok(!gates.open(4721,y)&&!gates.open(104,y));
-  for(let y=91;y<1410;y+=5)for(const x of [106,150,210,500,560,619])assert.ok(gates.open(x,y),x+','+y);
+  for(let y=450;y<=1050;y+=5)assert.ok(!gates.open(4721,y)&&!gates.open(104,y));
+  for(let y=531;y<1010;y+=5)for(const x of [106,150,210,500,560,619])assert.ok(gates.open(x,y),x+','+y);
+  assert.ok(!gates.open(300,500)&&!gates.open(300,1030));
   assert.ok(gates.open(gates.start.x,gates.start.y)&&gates.heals(gates.start.x,gates.start.y)&&!gates.heals(900,750));
 });
 
@@ -75,7 +76,7 @@ for(const [name,map] of [['gates',gates],['training',training]])test('tracks of 
 });
 
 test('the hero can walk from the Hall to every entry and from road to road',()=>{
-  const spots=[gates.start,...gates.siege.roads.map(r=>r.entry),{x:355,y:830},{x:355,y:600},{x:2400,y:180},{x:2400,y:1320},{x:110,y:95}];
+  const spots=[gates.start,...gates.siege.roads.map(r=>r.entry),{x:355,y:830},{x:355,y:600},{x:2400,y:750},{x:110,y:540}];
   for(const from of spots)for(const to of spots) {
     if(from===to)continue;
     const at=walk(gates,from,to);
@@ -83,8 +84,8 @@ test('the hero can walk from the Hall to every entry and from road to road',()=>
   }
   // Without the courtyard no road leads to another.
   const cut=makeMap({...gates,land:(x,y)=>x>620&&gates.land(x,y)});
-  const at=walk(cut,{x:3000,y:300},{x:3000,y:700});
-  assert.ok(at.y<=410);
+  const at=walk(cut,{x:3000,y:750},{x:300,y:750});
+  assert.ok(at.x>=620);
 });
 
 test('a route across the map asks for little ground',()=>{
@@ -92,10 +93,10 @@ test('a route across the map asks for little ground',()=>{
   let asked=0;
   const map=makeMap({...gates,land:(x,y)=>{asked++;return gates.land(x,y)}});
   const cost=(from,to)=>{asked=0;map.path(from,to);return asked};
-  const [upper,,lower]=gates.siege.roads;
-  assert.ok(cost(gates.start,upper.entry)<2e6);
-  assert.ok(cost(gates.start,upper.entry)<7e5);
-  assert.ok(cost(upper.entry,lower.entry)<1.4e6);
+  const [middle]=gates.siege.roads;
+  assert.ok(cost(gates.start,middle.entry)<2e6);
+  assert.ok(cost(gates.start,middle.entry)<7e5);
+  assert.ok(cost(middle.entry,{x:355,y:830})<1.4e6);
 });
 
 test('an unusual grid finds its way too: odd corners, a wall with one gap',()=>{
@@ -123,7 +124,7 @@ test('props block nothing but the Hall, and no picture hangs over a road or the 
 
 test('pieces cover the camera, are the same every time and join without a seam',()=>{
   const {w,h,cols,rows}=gates.pieces;
-  assert.ok(gates.left<=-480&&gates.top<=-480&&gates.left+w*cols>=4800+480&&gates.top+h*rows>=1500+480);
+  assert.ok(gates.left<=gates.bounds.left-480&&gates.top<=gates.bounds.top-480&&gates.left+w*cols>=gates.bounds.right+480&&gates.top+h*rows>=gates.bounds.bottom+480);
   // The Hall, the strips' west end, an entry, and the woods.
   for(const [c,r] of [[1,2],[2,2],[10,1],[10,3],[0,0]]) {
     const one=piece(c,r);
@@ -152,9 +153,9 @@ test('the ground shows where one can walk, and so does the small picture',()=>{
   const c=3,x=1000-(gates.left+c*w),spot=y=>{const r=Math.floor((y-gates.top)/h);return mean(piece(c,r),w,x,y-gates.top-r*h)};
   const road=spot(700),strip=spot(480);
   assert.ok(road[0]>strip[0]+50&&strip[1]>strip[0],JSON.stringify([road,strip]));
-  const small=painted(()=>gates.atlas()),at=(x,y)=>small[(Math.floor(y/4)*1200+Math.floor(x/4))*4];
-  assert.equal(small.length,1200*375*4);
-  assert.ok(at(2000,250)>at(2000,440)+50&&at(300,1000)>at(40,1000)+40);
+  const small=painted(()=>gates.atlas()),at=(x,y)=>small[(Math.floor((y-gates.bounds.top)/4)*1200+Math.floor(x/4))*4];
+  assert.equal(small.length,1200*150*4);
+  assert.ok(at(2000,750)>at(2000,500)+50&&at(300,750)>at(40,750)+40);
 });
 
 test('the training ground has one road to a small Hall with room to heal beside it',()=>{

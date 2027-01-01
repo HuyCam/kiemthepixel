@@ -161,9 +161,10 @@
       const tile=(act,name,sub,on,off)=>button(act,'<b>'+name+'</b><small>'+sub+'</small>','',' aria-pressed="'+on+'"'+(off?' disabled':''));
       const html='<div class="bd"><div class="bd-silver">'+icon('coin','coin')+'<b>'+bac(Math.floor(defense.silver))+'</b><small>'+
         say('V hoặc Esc để đóng','V or Esc closes')+'</small></div>'+edgeRow()+
-        (roads.length>1?choice(say('Chọn đường','Choose a road'),roads.map((r,i)=>{
+        (roads.filter(r=>r.open).length>1?choice(say('Chọn đường','Choose a road'),roads.flatMap((r,i)=>{
+          if(!r.open)return [];
           const gate=VK.siegeTools.frontGate(defense.structures,i);
-          return tile('road.'+i,t(r.name),!r.open?say('Đóng','Closed'):gate?t(VK.siegeTools.gateWords(gate)):t(VK.siegeTools.roadStatus(r)),i===road,!r.open);
+          return [tile('road.'+i,t(r.name),gate?t(VK.siegeTools.gateWords(gate)):t(VK.siegeTools.roadStatus(r)),i===road)];
         })):'')+
         choice(say('Chọn chốt','Choose a post'),posts.map((_,i)=>tile('post.'+i,t(postName(i,posts.length)),t(summary(defense.at(road,i))),i===post)))+
         '<div class="bd-here"><div class="bd-head"><h3>'+t(roads[road].name)+' · '+t(postName(post,posts.length))+'</h3>'+

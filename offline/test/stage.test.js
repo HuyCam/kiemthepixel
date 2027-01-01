@@ -6,6 +6,7 @@ require('../src/game.js');
 require('../src/paint.js');
 require('../src/maps/training.js');
 require('../src/maps/gates.js');
+require('./three-roads.js');
 require('../src/siege/units.js');
 require('../src/siege/defense.js');
 require('../src/siege/siege.js');
@@ -72,7 +73,7 @@ test('a countdown between waves, only in a battle against the clock',()=>{
 
 test('under a war general raiders strike harder and take less, but not he himself',()=>{
   const {game,p,siege,defense,order,advance,of}=battle();
-  const head=siege.send('war-general',1,{along:2000,shift:0}),m=siege.send('bandit',1,{along:2000,track:head.track,shift:0});
+  const head=siege.send('war-general',0,{along:2000,shift:0}),m=siege.send('bandit',0,{along:2000,track:head.track,shift:0});
   siege.muster();
   assert.deepEqual([m.led,head.led],[true,false]);
   assert.deepEqual([siege.soften(m,100),siege.fury(m),siege.soften(head,100),siege.fury(head)],[80,1.25,100,1]);
@@ -82,10 +83,10 @@ test('under a war general raiders strike harder and take less, but not he himsel
   const wounds=new Set(of('damage').filter(e=>e.player).map(e=>e.amount)),{def}=stats(p);
   assert.ok(wounds.has(Math.round(16*1.25-def))&&wounds.has(30-def),[...wounds]+'');
   siege.batter(m);assert.equal(of('hall').at(-1).amount,15);
-  const tower=defense.place('arrow-tower',1,0);
+  const tower=defense.place('arrow-tower',0,0);
   Object.assign(tower,{x:m.x,y:m.y});defense.struck(m,32,16);assert.equal(tower.hp,1185);
   defense.reset();p.x=4700;
-  const gate=defense.place('wood-gate',1,0);
+  const gate=defense.place('wood-gate',0,0);
   for(const [o,i] of [[head,0],[m,1]])Object.assign(o,{x:gate.x+14+i*9,y:750,fence:gate,aggro:null,charge:0,cd:0});
   advance(60);
   const blows=new Set(of('gate').map(e=>e.amount));
@@ -96,7 +97,7 @@ test('under a war general raiders strike harder and take less, but not he himsel
 });
 
 test('the iron body comes ten seconds into his first fight, then every 25 for 7',()=>{
-  const {siege,advance,of}=battle({hero:null}),m=siege.send('overlord',1,{along:200});
+  const {siege,advance,of}=battle({hero:null}),m=siege.send('overlord',0,{along:200});
   advance(400);assert.equal(of('iron').length,0);
   m.hp-=1;
   advance(199);assert.equal(of('iron').length,0);
@@ -109,12 +110,12 @@ test('the iron body comes ten seconds into his first fight, then every 25 for 7'
 });
 
 test('the stomp is announced, then wounds all around and stuns the men, never a hero',()=>{
-  const {game,p,siege,defense,of}=battle(),m=siege.send('overlord',1,{along:2000,shift:0});
+  const {game,p,siege,defense,of}=battle(),m=siege.send('overlord',0,{along:2000,shift:0});
   const run=n=>{let busy=0;for(let i=0;i<n;i++)busy+=siege.special(m);return busy};
   p.x=4700;assert.equal(run(5),0);assert.equal(of('stomping').length,0);
   Object.assign(p,{x:m.x-100,y:m.y});
-  defense.place('squad-infantry',1,0);defense.place('trieu-phong',1,1);
-  const tower=defense.place('arrow-tower',1,0);
+  defense.place('squad-infantry',0,0);defense.place('trieu-phong',0,1);
+  const tower=defense.place('arrow-tower',0,0);
   for(const o of [...defense.allies,tower])Object.assign(o,{x:m.x-50,y:m.y});
   const far=defense.allies[0];far.x=m.x-200;
   const hp=p.hp;
@@ -134,8 +135,8 @@ test('the stomp is announced, then wounds all around and stuns the men, never a 
 
 test('a stunned man does not move, strike or shoot for two seconds',()=>{
   const {game,siege,defense,of}=battle({hero:null});
-  defense.place('squad-infantry',1,0);defense.place('squad-archers',1,0);defense.place('trieu-phong',1,0);
-  const m=game.spawn('bandit',{x:maps.gates.siege.roads[1].posts[0]-10,y:750},{road:1,behavior:'march',max:1e6});
+  defense.place('squad-infantry',0,0);defense.place('squad-archers',0,0);defense.place('trieu-phong',0,0);
+  const m=game.spawn('bandit',{x:maps.gates.siege.roads[0].posts[0]-10,y:750},{road:0,behavior:'march',max:1e6});
   for(const a of defense.allies){a.stun=2;a.attack=0}
   const where=()=>JSON.stringify(defense.allies.map(a=>[a.x,a.y])),was=where();
   for(let i=0;i<39;i++)defense.step();
@@ -146,7 +147,7 @@ test('a stunned man does not move, strike or shoot for two seconds',()=>{
 
 test('the boss is announced, crushes gates, and his fall is told',()=>{
   const {game,p,siege,defense,advance,until,of}=battle();
-  const gate=defense.place('wood-gate',1,0),m=siege.send('overlord',1,{along:4650-gate.x-60,shift:0});
+  const gate=defense.place('wood-gate',0,0),m=siege.send('overlord',0,{along:4650-gate.x-60,shift:0});
   p.x=4700;
   advance(1);
   assert.equal(siege.boss,m);assert.deepEqual(of('boss').map(e=>[e.id,e.kind]),[[m.id,'overlord']]);

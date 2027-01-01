@@ -6,6 +6,7 @@ require('../src/game.js');
 require('../src/paint.js');
 require('../src/maps/training.js');
 require('../src/maps/gates.js');
+require('./three-roads.js');
 require('../src/siege/units.js');
 require('../src/siege/elites.js');
 require('../src/siege/casters.js');
@@ -18,17 +19,17 @@ require('../src/siege/training.js');
 
 const {Game,maps,monsters,training,catalog,dist}=VK;
 const Y=750,EAST=4650;
-function battle(roads=3) {
-  const game=new Game(5,maps.gates,{roads}),p=game.add('solo',training.hero()),{siege}=game,seen=[];
-  const d=siege.defense;
+function battle(roads=3,map=maps.gates) {
+  const game=new Game(5,map,{roads}),p=game.add('solo',training.hero()),{siege}=game,seen=[];
+  const d=siege.defense,road=map===maps.gates?0:1;
   d.silver=100000;
   const collect=()=>{seen.push(...game.events);game.events.length=0};
   const advance=seconds=>{for(let i=Math.round(seconds*20);i>0;i--){game.step();collect()}};
   const of=type=>{collect();return seen.filter(e=>e.type===type)};
-  const dragon=(x,more={})=>siege.send('black-dragon',1,{max:14000,along:EAST-x,shift:0,gait:1,...more});
-  const squad=(post=1,road=1)=>d.place('squad-infantry',road,post);
+  const dragon=(x,more={})=>siege.send('black-dragon',road,{max:14000,along:EAST-x,shift:0,gait:1,...more});
+  const squad=(post=1,at=road)=>d.place('squad-infantry',at,post);
   const cast=(m,kind)=>{m.clocks={breath:99,bolts:99,roar:99,[kind]:0}};
-  Object.assign(p,{x:200,y:200,immortal:true});
+  Object.assign(p,{x:200,y:map===maps.gates?540:200,immortal:true});
   return {game,p,siege,d,advance,of,dragon,squad,cast};
 }
 
@@ -51,7 +52,7 @@ test('fire breath is announced, lies 220 long, burns 20 a second for 6 s',()=>{
 });
 
 test('a standing gate keeps the fire on his side and takes one blow',()=>{
-  const b=battle(),gate=b.d.place('wood-gate',1,1),m=b.dragon(gate.x+100,{max:1e6});
+  const b=battle(),gate=b.d.place('wood-gate',0,1),m=b.dragon(gate.x+100,{max:1e6});
   b.cast(m,'breath');
   const hp=gate.hp;
   b.advance(.1);
@@ -73,8 +74,8 @@ test('five marks of lightning wound those under them, after a warning',()=>{
 });
 
 test('the roar routs soldiers toward the Hall, never past a gate; generals stand firm',()=>{
-  const b=battle(),gate=b.d.place('wood-gate',1,1);
-  const squad=b.squad(),general=b.d.place('trieu-phong',1,1);
+  const b=battle(),gate=b.d.place('wood-gate',0,1);
+  const squad=b.squad(),general=b.d.place('trieu-phong',0,1);
   // Men sent out past their gate.
   for(const a of b.d.allies){a.x=gate.x+30+a.id%3*5;a.post_x=a.x}
   const m=b.dragon(gate.x+120,{max:1e6});
@@ -91,7 +92,7 @@ test('the roar routs soldiers toward the Hall, never past a gate; generals stand
 });
 
 test('at 60% and at 30% he flies to the road with the least on it, untouchable, and lands',()=>{
-  const b=battle(),m=b.dragon(2000);
+  const b=battle(3,maps.three),m=b.dragon(2000);
   b.d.place('wood-gate',1,1);b.d.place('wood-gate',0,1);
   m.hp=m.max*.59;b.advance(.1);
   assert.deepEqual([m.move.kind,m.phase,m.move.to.road],['flight',2,2]);
@@ -112,10 +113,10 @@ test('at 60% and at 30% he flies to the road with the least on it, untouchable, 
 });
 
 test('with one road open he lands past the next gate, and the gate behind him holds nobody else',()=>{
-  const b=battle(1),gate=b.d.place('wood-gate',1,1),m=b.dragon(gate.x+100);
-  const bandit=b.siege.send('bandit',1,{along:EAST-gate.x-100,shift:0});
+  const b=battle(1),gate=b.d.place('wood-gate',0,1),m=b.dragon(gate.x+100);
+  const bandit=b.siege.send('bandit',0,{along:EAST-gate.x-100,shift:0});
   m.hp=m.max*.5;b.advance(5);
-  assert.equal(m.road,1);
+  assert.equal(m.road,0);
   assert.ok(m.x<gate.x-20,'behind the gate');
   assert.ok(bandit.x>gate.x,'only he');
 });

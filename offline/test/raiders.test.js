@@ -6,6 +6,7 @@ require('../src/game.js');
 require('../src/paint.js');
 require('../src/maps/training.js');
 require('../src/maps/gates.js');
+require('./three-roads.js');
 require('../src/siege/units.js');
 require('../src/siege/defense.js');
 require('../src/siege/squads.js');
@@ -26,14 +27,15 @@ function battle({map=gates,roads=3,seed=5}={}) {
   const until=(done,most=4000)=>{for(let i=0;i<most;i++){if(done())return i;advance(1)}assert.fail('never happened')};
   const of=type=>{seen.push(...game.events);game.events.length=0;return seen.filter(e=>e.type===type)};
   // A raider of the middle road, at x.
-  const raider=(kind,x,more={})=>siege.send(kind,1,{along:EAST-x,shift:0,gait:1,...more});
+  const raider=(kind,x,more={})=>siege.send(kind,map===maps.three?1:0,{along:EAST-x,shift:0,gait:1,...more});
   // The hero out of the way until a test brings him in.
-  if(map===gates)Object.assign(p,{x:4600,y:250});
+  if(map===gates)Object.assign(p,{x:200,y:540});
+  if(map===maps.three)Object.assign(p,{x:4600,y:250});
   return {game,p,siege,defense,order,dev,advance,until,of,raider,hall:siege.hall};
 }
 const fighting=(game,p)=>game.enemies.filter(m=>m.hp>0&&(m.aggro===p.id||m.charge>0&&m.prey==null));
 // A gate that nothing brings down.
-function wall(defense,road=1,post=0) {
+function wall(defense,road=0,post=0) {
   const gate=defense.place('wood-gate',road,post);
   gate.hp=gate.max=1e9;
   return gate;
@@ -96,7 +98,7 @@ test('raiders stop before a gate, in ranks on their own tracks, and strike it',(
   assert.ok(Math.abs(blows.length-320)<=4,'blows '+blows.length);
   assert.ok(blows.every(e=>e.amount===monsters.bandit.raze));
   assert.equal(hp-gate.hp,blows.length*12);
-  assert.equal(siege.roads[1].alive,32);assert.equal(hall.hp,hall.max);
+  assert.equal(siege.roads[0].alive,32);assert.equal(hall.hp,hall.max);
 });
 
 test('nobody passes a standing gate, however moved; a hero passes freely',()=>{
@@ -126,14 +128,14 @@ test('nobody passes a standing gate, however moved; a hero passes freely',()=>{
 
 test('a gate that falls lets everyone march on; one built again leaves those past it alone',()=>{
   const {game,defense,advance,until,of,raider,hall}=battle();
-  let gate=defense.place('wood-gate',1,0);gate.hp=30;
+  let gate=defense.place('wood-gate',0,0);gate.hp=30;
   for(let i=0;i<8;i++)raider('bandit',1060,{track:i});
   until(()=>gate.hp===0);
   assert.equal(of('gatefall').length,1);
   advance(60);
   assert.ok(game.enemies.every(m=>m.x<gate.x-50&&!m.sieging&&m.at_gate===null));
   // They are past it, and a newcomer is not.
-  gate=defense.place('wood-gate',1,0);
+  gate=defense.place('wood-gate',0,0);
   const late=raider('bandit',1050),early=game.enemies.filter(m=>m!==late),was=early.map(m=>m.x);
   advance(20);
   assert.ok(early.every((m,i)=>m.x<was[i]));
@@ -144,7 +146,7 @@ test('a gate that falls lets everyone march on; one built again leaves those pas
 test('the gate breaker strikes five times as hard, and turns only on one close by',()=>{
   const {game,p,defense,advance,until,of,raider}=battle();
   p.immortal=true;
-  const gate=defense.place('wood-gate',1,0);
+  const gate=defense.place('wood-gate',0,0);
   const m=raider('breaker',1080,{growth:1.5});
   until(()=>m.sieging);advance(40);
   assert.ok(of('gate').length>0&&of('gate').every(e=>e.amount===90));
@@ -182,13 +184,13 @@ test('a raider turns on what the defense shows it, and its blows are passed on',
 
 test('a tower is reached at its edge; what stands behind a gate is left alone',()=>{
   const {defense,advance,until,raider}=battle();
-  const tower=defense.place('arrow-tower',1,0),m=raider('bandit',tower.x+80,{track:4,max:1e6});
+  const tower=defense.place('arrow-tower',0,0),m=raider('bandit',tower.x+80,{track:4,max:1e6});
   m.y=tower.y;
   until(()=>tower.hp<tower.max,200);
   const off=dist(m,tower);
   assert.ok(off>21&&off<=21+tower.body+.01,'at '+off);
   const b=battle(),gate=wall(b.defense);
-  b.defense.place('squad-infantry',1,0);
+  b.defense.place('squad-infantry',0,0);
   // No step of the soldiers: they would strike through it.
   b.defense.step=()=>{};
   const foe=b.raider('bandit',gate.x+40,{track:5});
@@ -199,8 +201,8 @@ test('a tower is reached at its edge; what stands behind a gate is left alone',(
 
 test('against the real defense: a gate with infantry and archers behind it holds and kills',()=>{
   const {siege,defense,advance,of,raider}=battle();
-  const gate=defense.place('wood-gate',1,0);gate.hp=gate.max=20000;
-  for(const item of ['squad-infantry','squad-archers','arrow-tower'])defense.place(item,1,0);
+  const gate=defense.place('wood-gate',0,0);gate.hp=gate.max=20000;
+  for(const item of ['squad-infantry','squad-archers','arrow-tower'])defense.place(item,0,0);
   const silver=defense.silver;
   for(let i=0;i<60;i++)raider(['bandit','bandit','bandit','runner','breaker'][i%5],1200+Math.floor(i/8)*16,{track:i%8});
   advance(600);
@@ -266,7 +268,7 @@ test('a wave ended by dev commands pays no bonus; one beaten after it does',()=>
   advance(1);
   assert.deepEqual([siege.phase,defense.silver],['ready',start]);
   order('launch');
-  advance(400,()=>{for(const m of game.enemies)m.hp=0});
+  advance(1200,()=>{for(const m of game.enemies)m.hp=0});
   assert.deepEqual([siege.phase,siege.wave,defense.silver],['ready',3,start+175]);
 });
 
@@ -281,7 +283,7 @@ test('the three raiders and the first defenses are in the catalog',()=>{
 });
 
 test('dev spawns build at the nearest post for free; silver and rebuild',()=>{
-  const {game,defense,dev,of}=battle();
+  const {game,defense,dev,of}=battle({map:maps.three});
   const start=defense.silver;
   dev('spawn',{entry:'wood-gate',x:1650,y:700});
   dev('spawn',{entry:'arrow-tower',x:2600,y:300,count:2});
@@ -298,14 +300,14 @@ test('dev spawns build at the nearest post for free; silver and rebuild',()=>{
   const [gate,tower]=defense.structures;gate.hp=0;tower.hp=1;
   dev('rebuild');assert.ok(defense.structures.every(o=>o.hp===o.max));
   // A closed road gets nothing: the nearest open one does.
-  const two=battle({roads:2});
+  const two=battle({map:maps.three,roads:2});
   two.dev('spawn',{entry:'wood-gate',x:1000,y:700});
   assert.notEqual(two.defense.structures[0].road,1);
 });
 
 test('clearing keeps the defense; restart and restore begin it anew',()=>{
   const {game,defense,dev,raider}=battle();
-  const build=()=>{defense.place('wood-gate',1,0);defense.silver=7};
+  const build=()=>{defense.place('wood-gate',0,0);defense.silver=7};
   const state=()=>[game.enemies.length,defense.structures.length,defense.silver];
   build();raider('bandit',1500);
   dev('clear');assert.deepEqual(state(),[0,1,7]);
@@ -345,13 +347,13 @@ test('the crowd, pile-up and gate scenes, the same every time',()=>{
 });
 
 test('500 raiders against a full defense cost a few milliseconds a step',()=>{
-  const {game,p,siege,defense,advance}=battle();
+  const {game,p,siege,defense,advance}=battle({map:maps.three});
   p.immortal=true;siege.hall.endless=true;
   // Nine posts with a gate and two towers each, 150 soldiers and the general.
   for(let road=0;road<3;road++)for(let post=0;post<3;post++)
     for(const item of ['wood-gate','arrow-tower','arrow-tower']){const o=defense.place(item,road,post);o.hp=o.max=1e9}
   for(let i=0;i<15;i++)defense.place('squad-'+(i%2?'archers':'infantry'),i%3,Math.floor(i/3)%3);
-  defense.place('trieu-phong',1,2);
+  defense.place('trieu-phong',0,2);
   assert.equal(defense.allies.length,151);
   const kinds=['bandit','bandit','bandit','runner','breaker'];
   // Half of them piled at the outer gates, half still on the way; all too tough to thin out.
@@ -369,7 +371,7 @@ test('500 raiders against a full defense cost a few milliseconds a step',()=>{
 
 test('the shield guard takes less from arrows alone: towers and archer soldiers',()=>{
   const {game,p,siege,defense,dev,advance,raider}=battle();
-  p.immortal=true;Object.assign(p,{x:4600,y:250});
+  p.immortal=true;Object.assign(p,{x:200,y:540});
   const m=raider('shield-guard',2000,{max:1e6});
   const took=hit=>{const hp=m.hp;hit();return hp-m.hp};
   defense.place('arrow-tower',0,0);defense.place('squad-archers',0,1);
@@ -407,7 +409,7 @@ test('the archer stops in range, draws, and shoots every 1.6 s; when the mark is
 });
 
 test('the archer shoots men and towers of his own road, the nearest first',()=>{
-  const {defense,until,advance,raider}=battle();
+  const {defense,until,advance,raider}=battle({map:maps.three});
   defense.step=()=>{};
   const m=raider('archer-raider',1500,{max:1e6});
   defense.place('squad-infantry',0,0);defense.place('squad-infantry',1,0);
@@ -420,7 +422,7 @@ test('the archer shoots men and towers of his own road, the nearest first',()=>{
 test('an intact gate takes the archer\'s arrows, also one raised while they fly',()=>{
   const {p,siege,defense,advance,until,raider}=battle();
   p.immortal=true;
-  const gate=defense.place('wood-gate',1,0),m=raider('archer-raider',1400,{max:1e6});
+  const gate=defense.place('wood-gate',0,0),m=raider('archer-raider',1400,{max:1e6});
   // A hero behind it is nearer than nothing: the gate is what is shot.
   Object.assign(p,{x:gate.x-20,y:m.y});
   until(()=>gate.hp<gate.max);
@@ -430,7 +432,7 @@ test('an intact gate takes the archer\'s arrows, also one raised while they fly'
   const n=b.raider('archer-raider',1500,{max:1e6});
   Object.assign(b.p,{x:1360,y:n.y});const hp=b.p.hp;
   b.until(()=>b.siege.bolts.length>0);
-  const wood=b.defense.place('wood-gate',1,1);
+  const wood=b.defense.place('wood-gate',0,1);
   // The post lies between them.
   Object.assign(wood,{x:1430});
   b.until(()=>b.siege.bolts.length===0);
@@ -448,7 +450,7 @@ test('a stun breaks the archer\'s draw',()=>{
 });
 
 test('the drummer beats every 2 s: raiders of his road in earshot strike a fifth faster for 2.5 s',()=>{
-  const {game,siege,defense,advance,until,of,raider}=battle();
+  const {game,siege,defense,advance,until,of,raider}=battle({map:maps.three});
   const {drum}=monsters.drummer;
   defense.step=()=>{};
   const d=raider('drummer',2000,{max:1e6}),near=raider('bandit',2050,{max:1e6}),out=raider('bandit',2400,{max:1e6});
@@ -490,7 +492,7 @@ test('a drummed raider strikes a fifth more often; the drummer strikes nothing a
 });
 
 test('the new raiders are in the catalog, pay like the rest and keep 500 cheap',()=>{
-  const {game,p,siege,defense,dev,advance,raider}=battle();
+  const {game,p,siege,defense,dev,advance,raider}=battle({map:maps.three});
   for(const id of ['shield-guard','archer-raider','drummer'])assert.ok(catalog.find(e=>e.id===id&&e.ready&&e.kind===id),id);
   let silver=defense.silver;
   for(const [kind,n] of [['shield-guard',12],['archer-raider',6],['drummer',10]]) {

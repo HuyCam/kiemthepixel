@@ -24,7 +24,7 @@ const freePort=()=>new Promise(resolve=>{
 const plain=text=>text.replace(/\\u([0-9a-fA-F]{4})|\\x([0-9a-fA-F]{2})/g,(_,a,b)=>String.fromCharCode(parseInt(a||b,16)));
 // Text that only the training ground and the siege hold.
 const marks=[KEY,'Sân Luyện','Training ground','tp-drawer','catalogTabs',
-  // The three roads: their map, rules, screens and styles.
+  // Ba Cửa: its map, rules, screens and styles.
   'Ba Cửa','Three Roads','Đường giữa','Đại Đường','Clan Hall','siegeTools','siegeArt=','siege:launch','sg-roads','widemap',
   // The build menu and what it sells.
   'buildScreen','buildTools','bd-card','siege:bd.','Xây thủ',
@@ -71,6 +71,7 @@ test('the address is read, and values that make no sense are left out',()=>{
   assert.equal(address('?map=moon').map,'training');
   assert.equal(address('?school=0&seed=0').school,0);
   assert.deepEqual(address('?map=gates&roads=2&level=30'),{map:'gates',scene:undefined,school:undefined,level:30,seed:undefined,roads:2});
+  assert.equal(address('?map=gates&roads=3').roads,3);
   for(const bad of ['0','4','x','','1.5'])assert.ok(!('roads' in address('?map=gates&roads='+bad)),bad);
   for(const bad of ['11','-1','1.5','x','','1e1',' 3'])assert.equal(address('?school='+encodeURIComponent(bad)).school,undefined,bad);
   assert.equal(address('?level=0').level,undefined);

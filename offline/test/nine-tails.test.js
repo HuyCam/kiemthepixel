@@ -6,6 +6,7 @@ require('../src/game.js');
 require('../src/paint.js');
 require('../src/maps/training.js');
 require('../src/maps/gates.js');
+require('./three-roads.js');
 require('../src/siege/units.js');
 require('../src/siege/elites.js');
 require('../src/siege/casters.js');
@@ -18,19 +19,19 @@ require('../src/siege/training.js');
 
 const {Game,maps,monsters,training,catalog,dist,stats}=VK;
 const Y=750,EAST=4650;
-function battle() {
-  const game=new Game(5,maps.gates,{roads:3}),p=game.add('solo',training.hero()),{siege}=game,seen=[];
-  const d=siege.defense;
+function battle(map=maps.gates) {
+  const game=new Game(5,map,{roads:3}),p=game.add('solo',training.hero()),{siege}=game,seen=[];
+  const d=siege.defense,road=map===maps.gates?0:1;
   d.silver=100000;
   const collect=()=>{seen.push(...game.events);game.events.length=0};
   const advance=seconds=>{for(let i=Math.round(seconds*20);i>0;i--){game.step();collect()}};
   const of=type=>{collect();return seen.filter(e=>e.type===type)};
   const dev=(what,more={})=>{game.cheats=true;game.command(p,{type:'dev',what,...more});game.cheats=false;collect()};
-  const fox=(x,more={})=>siege.send('nine-tails',1,{along:EAST-x,shift:0,gait:1,...more});
-  const squad=(item='squad-infantry',post=1)=>d.place(item,1,post);
+  const fox=(x,more={})=>siege.send('nine-tails',road,{along:EAST-x,shift:0,gait:1,...more});
+  const squad=(item='squad-infantry',post=1)=>d.place(item,road,post);
   // Starts a move at once, with every other clock far off.
   const cast=(m,kind)=>{m.clocks={charm:99,doubles:99,flames:99,[kind]:0}};
-  Object.assign(p,{x:200,y:200,immortal:true});
+  Object.assign(p,{x:200,y:map===maps.gates?540:200,immortal:true});
   return {game,p,siege,d,advance,of,dev,fox,squad,cast};
 }
 
@@ -49,7 +50,7 @@ test('the clocks start with her first fight',()=>{
 });
 
 test('charm takes up to 5 soldiers, never a general; they fight ours and return',()=>{
-  const b=battle(),squad=b.squad(),general=b.d.place('trieu-phong',1,1);
+  const b=battle(),squad=b.squad(),general=b.d.place('trieu-phong',0,1);
   const x=squad.x+100,m=b.fox(x,{max:1e7});
   b.cast(m,'charm');b.advance(.1);
   assert.equal(m.move.kind,'charm');
@@ -96,7 +97,7 @@ test('a charmed man who dies is counted off his squad',()=>{
 });
 
 test('one double on each other open road, one set only, no bar, no silver; they go with her',()=>{
-  const b=battle(),m=b.fox(3000,{max:1e6});
+  const b=battle(maps.three),m=b.fox(3000,{max:1e6});
   b.cast(m,'doubles');b.advance(1.2);
   const doubles=()=>b.game.enemies.filter(o=>o.double&&o.hp>0);
   assert.deepEqual(doubles().map(o=>o.road).sort(),[0,2]);

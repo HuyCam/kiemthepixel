@@ -6,6 +6,7 @@ require('../src/game.js');
 require('../src/paint.js');
 require('../src/maps/training.js');
 require('../src/maps/gates.js');
+require('./three-roads.js');
 require('../src/siege/units.js');
 require('../src/siege/defense.js');
 require('../src/siege/supplies.js');
@@ -94,7 +95,7 @@ test('the two charms freeze, strike and daze',()=>{
 
 test('the repair order gives the nearest hurt gate half its health back',()=>{
   const {d,use,events}=field();
-  const near=d.place('wood-gate',1,0),far=d.place('wood-gate',1,2);
+  const near=d.place('wood-gate',0,0),far=d.place('wood-gate',0,2);
   near.hp=200;far.hp=1500;
   assert.ok(use('repair-order',X+100,Y));
   assert.equal(near.hp,1200);assert.equal(far.hp,1500);
@@ -107,12 +108,12 @@ test('the repair order gives the nearest hurt gate half its health back',()=>{
 
 test('reinforcements fight for thirty seconds, hold no post and count toward 150',()=>{
   const {game,d,use,advance,why,events}=field({silver:1e5});
-  for(let i=0;i<4;i++)d.place('squad-infantry',1,0);
+  for(let i=0;i<4;i++)d.place('squad-infantry',0,0);
   assert.ok(use('reinforce-order',1300,Y));
-  assert.equal(d.allies.length,50);assert.equal(d.at(1,0).squads.length,4);
+  assert.equal(d.allies.length,50);assert.equal(d.at(0,0).squads.length,4);
   assert.ok(d.allies.slice(-10).every(a=>a.item==='squad-infantry'&&a.post===null&&game.map.open(a.x,a.y)&&Math.abs(a.x-1300)<=8));
   // By a standing gate they all land on one side of it.
-  const gate=d.place('wood-gate',1,1);
+  const gate=d.place('wood-gate',0,1);
   assert.ok(use('reinforce-order',gate.x+2,Y));
   assert.ok(d.allies.slice(-10).every(a=>a.x>gate.x));
   for(let i=0;i<9;i++)assert.ok(use('reinforce-order',1300,Y));

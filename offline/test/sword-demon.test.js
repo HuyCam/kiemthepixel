@@ -6,6 +6,7 @@ require('../src/game.js');
 require('../src/paint.js');
 require('../src/maps/training.js');
 require('../src/maps/gates.js');
+require('./three-roads.js');
 require('../src/siege/units.js');
 require('../src/siege/casters.js');
 require('../src/siege/bosses/patriarch.js');
@@ -24,16 +25,16 @@ function field({ahead=150,move}={}) {
   const game=new Game(5,maps.gates,{roads:3}),p=game.add('solo',training.hero()),{siege}=game,{defense}=siege,seen=[];
   const advance=n=>{for(let i=0;i<n;i++){game.step();seen.push(...game.events);game.events.length=0}};
   const of=type=>seen.filter(e=>e.type===type);
-  const post=defense.posts(1)[0],from=post+100;
-  Object.assign(p,{x:4600,y:250});
-  const squad=defense.place('squad-infantry',1,0),crew=defense.allies.filter(a=>a.squad===squad.id);
+  const post=defense.posts(0)[0],from=post+100;
+  Object.assign(p,{x:200,y:540});
+  const squad=defense.place('squad-infantry',0,0),crew=defense.allies.filter(a=>a.squad===squad.id);
   for(const a of crew)Object.assign(a,{hp:1000,max:1000,x:from-ahead,y:Y,post_x:from-ahead,post_y:Y,stun:1e9});
-  const m=siege.send('sword-demon',1,{along:EAST-from,track:3,shift:0,gait:1,max:1e6,hp:1e6-1,cd:1e9});
+  const m=siege.send('sword-demon',0,{along:EAST-from,track:3,shift:0,gait:1,max:1e6,hp:1e6-1,cd:1e9});
   if(move){m.clock={sweep:1e9,rain:1e9,flight:1e9,[move]:0};m.phase=1}
   return {game,p,siege,defense,crew,m,advance,of,post,from};
 }
 const lost=crew=>crew.map(a=>1000-a.hp);
-const gate=b=>b.defense.place('wood-gate',1,0);
+const gate=b=>b.defense.place('wood-gate',0,0);
 const hero=(b,x,y=Y)=>Object.assign(b.p,{x,y,immortal:false,hp:stats(b.p).hp,auto:false,cd:b.p.cd.map(()=>1e9)});
 
 test('he is in the panel, and makes one move at a time',()=>{
@@ -48,7 +49,7 @@ test('he is in the panel, and makes one move at a time',()=>{
 
 test('eight marked blades fall one after another: 80 to men, 50 to heroes, half a blow to towers',()=>{
   const b=field({move:'rain'});
-  const tower=b.defense.place('arrow-tower',1,0);
+  const tower=b.defense.place('arrow-tower',0,0);
   hero(b,b.from-150,Y+10);
   b.advance(16);
   assert.equal(b.m.move.spots.length,8);assert.equal(b.of('bladefall').length,0,'warned first');
@@ -110,7 +111,7 @@ test('the sword flight pierces 260 forward, 70 to all he passes, and never past 
 
 test('several of him run and a restart leaves nothing',()=>{
   const b=field({move:'rain'});
-  b.siege.send('sword-demon',1,{along:EAST-b.from,max:1e6,hp:1});
+  b.siege.send('sword-demon',0,{along:EAST-b.from,max:1e6,hp:1});
   b.advance(500);
   b.siege.restart();b.advance(10);
   assert.equal(b.game.enemies.length,0);

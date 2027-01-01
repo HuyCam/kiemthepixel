@@ -23,7 +23,8 @@ node --test --test-name-pattern="golden army" offline/test/game.test.js
 | `offline/test/sects.test.js` | Rules of the five later sects and their saves | `offline/src/world.js`, `game.js` |
 | `offline/test/maps.test.js` | Any map, enemies that come and go, bodies, loot | `offline/src/world.js`, `game.js` |
 | `offline/test/training.test.js` | Catalog, spawning, scenes, the training hero | The same, and the three training files |
-| `offline/test/gates.test.js` | The three-road map: tracks, walkable ground, hero routes around prop bases, painted pieces | `offline/src/world.js`, `maps/gates.js` |
+| `offline/test/gates.test.js` | The one-road map: tracks, walkable ground, hero routes around prop bases, painted pieces | `offline/src/world.js`, `maps/gates.js` |
+| `offline/test/three-roads.js` | A small three-road map for tests that share raiders, defenses or bosses across roads | Loaded by those tests |
 | `web/test/hall-art.test.js` | Clan Hall damage art, fallback, guard and flag playback, and southeast tree gusts | Dev-only Hall renderer |
 | `web/test/road-curbs.test.js` | Middle-road curb grass: still paint without the wind sheet, live wind frames, southeast gust order, no mirroring | Dev-only curb renderer |
 | `offline/test/siege.test.js` | Marching, waves, closed roads, the Hall, winning, losing, the fallen hero | The rules, both siege maps and `offline/src/siege/` |

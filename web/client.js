@@ -13,13 +13,13 @@
   }
   // Set by `npm run dev`, never by `npm start` or a production build.
   const dev=import.meta.env.MODE==='dev';
-  // On the training ground and the three roads (dev.js, `?map=ferry` leaves them) the hero is a spare one: the save
+  // On the training ground and Ba Cửa (dev.js, `?map=ferry` leaves them) the hero is a spare one: the save
   // is neither read nor written. `words` are what the screens say differently there.
   const tools=dev?VK.trainingTools:null,address=tools?.address(location.search);
   const training=!!address&&address.map!=='ferry';
   const words=training?{...tools.words,...(address.map==='gates'&&VK.siegeTools?.words)}:null;
   if(dev&&!training)VK.toughen();
-  const solo=training?new Game(address.seed,VK.maps[address.map],{roads:address.roads}):new Game();
+  const solo=training?new Game(address.seed,VK.maps[address.map],{roads:address.map==='gates'?1:address.roads}):new Game();
   const hero=solo.add('solo',training?VK.training.hero():read(key));
   // The dev clock. Elsewhere it stays at speed 1 and never pauses.
   const clock={speed:1,paused:false,steps:0};

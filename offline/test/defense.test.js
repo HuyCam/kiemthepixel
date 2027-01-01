@@ -6,15 +6,16 @@ require('../src/game.js');
 require('../src/paint.js');
 require('../src/maps/training.js');
 require('../src/maps/gates.js');
+require('./three-roads.js');
 require('../src/siege/units.js');
 require('../src/siege/defense.js');
 require('../src/siege/siege.js');
 
 const {Game,maps,monsters,arsenal,newHero,dist,dt}=VK;
-const {gates,training:yard}=maps;
+const {three:gates,training:yard}=maps;
 
 // A field that keeps every event. `frozen` holds the raiders where they are put and leaves the men free.
-function field({map=gates,seed=5,roads=3,silver=100000,frozen=true}={}) {
+function field({map=maps.three,seed=5,roads=3,silver=100000,frozen=true}={}) {
   const game=new Game(seed,map,{roads}),p=game.add('solo',newHero()),{siege}=game,d=siege.defense,seen=[];
   d.silver=silver;game.frozen=frozen;
   const collect=()=>{seen.push(...game.events);game.events.length=0};
@@ -68,7 +69,7 @@ test('everything is paid in silver, and refusals say why',()=>{
 });
 
 test('every place a man or a tower takes is open ground, behind the gate line',()=>{
-  for(const map of [gates,yard]) {
+  for(const map of [maps.gates,gates,yard]) {
     const {d,siege}=field({map});
     siege.roads.forEach((r,road)=>r.posts.forEach((x,post)=>{
       d.reset();d.silver=1e6;

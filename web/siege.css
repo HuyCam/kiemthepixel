@@ -23,7 +23,7 @@
 .sg-hall.hurt i{background:linear-gradient(#d69931,#875319)}
 .sg-hall.dire i{background:linear-gradient(#db5242,#952921)}
 .sg-hall b{position:absolute;inset:0;text-align:center;font-size:11px;line-height:16px;color:#fff7e1;text-shadow:0 1px 2px #000;white-space:nowrap}
-.sg-roads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.sg-roads{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}
 .sg-roads>span{min-width:0;padding:4px 6px;border:1px solid #6f8f7d;border-radius:4px;background:#14231ff0;text-align:center;line-height:1.3}
 .sg-roads b,.sg-roads small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .sg-roads b{font-size:12px}

@@ -49,7 +49,7 @@ test('curb grass stays in the cached paint until the wind sheet loads',()=>{
 test('a brief grass gust reaches the southeast first and never mirrors the tufts',()=>{
   const {roadCurbs}=VK,drawn=[];
   const g={save(){},restore(){},drawImage:(...args)=>drawn.push(args)};
-  const place={siege:{roads:[{},road]}};
+  const place={siege:{roads:[road]}};
   paint();
   const wind=images.find(image=>image.naturalWidth===512);
   const tufts=t=>{

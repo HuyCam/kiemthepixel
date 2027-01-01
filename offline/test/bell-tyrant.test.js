@@ -6,6 +6,7 @@ require('../src/game.js');
 require('../src/paint.js');
 require('../src/maps/training.js');
 require('../src/maps/gates.js');
+require('./three-roads.js');
 require('../src/siege/units.js');
 require('../src/siege/casters.js');
 require('../src/siege/bosses/patriarch.js');
@@ -24,11 +25,11 @@ function field({hero=false,at=60}={}) {
   const game=new Game(5,maps.gates,{roads:3}),p=game.add('solo',training.hero()),{siege}=game,{defense}=siege,seen=[];
   const advance=n=>{for(let i=0;i<n;i++){game.step();seen.push(...game.events);game.events.length=0}};
   const of=type=>seen.filter(e=>e.type===type);
-  const x=defense.posts(1)[0],squad=defense.place('squad-infantry',1,0);
+  const x=defense.posts(0)[0],squad=defense.place('squad-infantry',0,0);
   const crew=defense.allies.filter(a=>a.squad===squad.id);
   for(const a of crew)Object.assign(a,{hp:1000,max:1000,x:x-60,y:Y,post_x:x-60,post_y:Y,stun:1e9});
-  const boss=()=>siege.send('bell-tyrant',1,{along:EAST-(x-60+at),shift:0,gait:1,max:1e6,hp:1e6-1,cd:1e9});
-  Object.assign(p,hero?{x:x-60,y:Y+40,immortal:false,hp:stats(p).hp,cd:p.cd.map(()=>1e9),auto:false}:{x:4600,y:250});
+  const boss=()=>siege.send('bell-tyrant',0,{along:EAST-(x-60+at),shift:0,gait:1,max:1e6,hp:1e6-1,cd:1e9});
+  Object.assign(p,hero?{x:x-60,y:Y+40,immortal:false,hp:stats(p).hp,cd:p.cd.map(()=>1e9),auto:false}:{x:200,y:540});
   const only=(m,name)=>{m.clock={bell:1e9,toll:1e9,charge:1e9,[name]:0};m.phase??=1};
   return {game,p,siege,defense,crew,boss,advance,of,only,x};
 }
@@ -55,7 +56,7 @@ test('the bell turns blows from afar back on the hero and the soldier, not on to
   man.x=m.x-200;
   siege.smite(m,100,'archer',man);
   assert.equal(m.hp,was);assert.equal(man.hp,980);
-  const tower=defense.place('arrow-tower',1,0);tower.x=m.x-190;
+  const tower=defense.place('arrow-tower',0,0);tower.x=m.x-190;
   siege.smite(m,100,'tower',tower);
   assert.equal(m.hp,was);assert.equal(tower.hp,tower.max);
   // Never below 1 health by his own blow.
@@ -77,7 +78,7 @@ test('an arrow knows who loosed it',()=>{
 
 test('the toll runs out through gates, once over everyone: 45 and a stun to the men, 35 to a hero',()=>{
   const b=field({hero:true,at:150}),m=b.boss();
-  const gate=b.defense.place('wood-gate',1,0);gate.x=m.x-60;
+  const gate=b.defense.place('wood-gate',0,0);gate.x=m.x-60;
   for(const a of b.crew)a.stun=0;
   b.only(m,'toll');b.advance(18);
   assert.equal(b.of('belltoll').length,0,'announced first');
@@ -94,7 +95,7 @@ test('the charge goes 160 forward; a standing gate stops it and takes two blows'
   assert.ok(from-m.x<30,'announced first');
   b.advance(12);
   assert.ok(Math.abs(from-m.x-160)<30);
-  const c=field({at:600}),gate=c.defense.place('wood-gate',1,0),o=c.boss();
+  const c=field({at:600}),gate=c.defense.place('wood-gate',0,0),o=c.boss();
   o.x=gate.x+100;o.fence=gate;c.only(o,'charge');c.advance(26);
   assert.ok(o.x>=gate.x+11&&o.x<gate.x+20);
   assert.equal(gate.max-gate.hp,320);

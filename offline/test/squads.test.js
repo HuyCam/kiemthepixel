@@ -6,6 +6,7 @@ require('../src/game.js');
 require('../src/paint.js');
 require('../src/maps/training.js');
 require('../src/maps/gates.js');
+require('./three-roads.js');
 require('../src/siege/units.js');
 require('../src/siege/defense.js');
 require('../src/siege/squads.js');
@@ -23,7 +24,7 @@ function field({frozen=true}={}) {
   const game=new Game(5,maps.gates,{roads:3}),p=game.add('solo',newHero()),{siege}=game,d=siege.defense,seen=[];
   d.silver=1e6;game.frozen=frozen;
   const collect=()=>{seen.push(...game.events);game.events.length=0};
-  const build=(item,post=0,road=1)=>{const ok=siege.command(p,{what:'build',item,road,post});collect();return ok};
+  const build=(item,post=0,road=0)=>{const ok=siege.command(p,{what:'build',item,road,post});collect();return ok};
   const advance=(seconds,each)=>{for(let i=Math.round(seconds/dt);i>0;i--){game.step();collect();each?.()}};
   const foe=(x,y,extra={})=>game.spawn('bandit',{x,y},{max:1e6,...extra});
   const events=type=>{collect();return seen.filter(e=>e.type===type)};

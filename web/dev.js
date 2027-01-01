@@ -1,4 +1,4 @@
-// The training ground and the three roads, `npm run dev` only: main.js imports this file in dev mode alone,
+// The training ground and Ba Cửa, `npm run dev` only: main.js imports this file in dev mode alone,
 // so nothing here reaches a production build.
 import '../offline/src/maps/training.js';
 import '../offline/src/siege/hall-art.js';

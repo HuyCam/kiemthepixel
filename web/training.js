@@ -189,7 +189,7 @@
           button('drop',i,say('Xóa','Delete'))+'</li>').join('')+'</ul>'+
         '<p class="tp-links"><a href="?map=ferry">'+say('Sang Bến Hoa Đăng','To Lantern Ferry')+'</a>'+
           '<a href="?">'+(away?say('Sang Sân Luyện','To the training ground'):say('Vào lại Sân Luyện','Reload training ground'))+'</a>'+
-          '<a href="?map=gates">'+(away?say('Vào lại Ba Cửa','Reload Three Roads'):say('Sang Ba Cửa','To Three Roads'))+'</a></p>';
+          '<a href="?map=gates">'+(away?say('Vào lại Ba Cửa','Reload Ba Cửa'):say('Sang Ba Cửa','To Ba Cửa'))+'</a></p>';
     }
     function measureSection() {
       const line=(key,label)=>'<dt>'+label+'</dt><dd data-v="'+key+'"></dd>';

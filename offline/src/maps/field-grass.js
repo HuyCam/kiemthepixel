@@ -19,7 +19,7 @@
     [38,28,24,36],[36,26,26,38],[34,30,28,34],
     [30,25,32,39],[30,22,32,42],[29,18,33,46]
   ];
-  const banks=[{left:620,right:4720,top:330,bottom:670},{left:620,right:4720,top:830,bottom:1170}];
+  const banks=[{left:620,right:4720,top:400,bottom:670},{left:620,right:4720,top:830,bottom:1100}];
   let sheet,wind,placed,revision=0;
   const trees=new Set(['pine','cedar','bamboo','willow','bloom']);
   const calm=()=>!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -54,7 +54,7 @@
     return ((h^h>>>16)>>>0)/4294967296;
   }
   function onRoad(place,x,y) {
-    if(x>=105&&x<=620&&y>=90&&y<=1410)return true;
+    if(x>=105&&x<=620&&y>=530&&y<=1010)return true;
     return (place.siege?.roads||[]).some(road=>x>=620&&x<=4720&&Math.abs(y-road.y)<=road.half);
   }
   function roadGap(place,x,y) {

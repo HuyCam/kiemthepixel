@@ -1,12 +1,11 @@
-// Ba Cửa, the three roads: raiders enter on the right and march left to the Clan Hall. The upper
-// and lower roads turn toward it inside the courtyard. Which entries are open is up to the siege.
+// Ba Cửa, one road: raiders enter on the right and march left to the Clan Hall.
 (() => {
   const {makeMap,rng,clamp}=VK;
-  const bounds={left:0,right:4800,top:0,bottom:1500};
-  const court={left:105,right:620,top:90,bottom:1410},half=80,end=4720;
+  const bounds={left:0,right:4800,top:450,bottom:1050};
+  const court={left:105,right:620,top:530,bottom:1010},half=80,end=4720;
   // The Hall's ground: raiders strike its edge, nobody walks through it.
   const hall={x:355,y:750,rx:116,ry:29,hp:5000};
-  const across=y=>y<=500?Math.abs(y-250)<=half:y<1000?Math.abs(y-750)<=half:Math.abs(y-1250)<=half;
+  const across=y=>Math.abs(y-750)<=half;
   const land=(x,y)=>x>=court.left&&(x<=court.right&&y>=court.top&&y<=court.bottom||x<=end&&across(y));
   // Eight tracks, 20 apart. Each is a line of points from the entry to a place at the Hall's edge,
   // drawn so that tracks of one road never cross: the upper road ends at the Hall's west side, the
@@ -17,17 +16,12 @@
   // Where the defender may build, from the Hall outward.
   const posts=[1000,1700,2400];
   const roads=[
-    {id:'upper',name:['Đường trên','Upper road'],y:250,entry:{x:east,y:250},posts,half,
-      track(k){const o=offset(k),x=172+o*.3,y=750-o*.34;return [[east,250+o],[x,250+o],[x,y],[hall.x-hall.rx-14,y]]}},
     {id:'middle',name:['Đường giữa','Middle road'],y:750,entry:{x:east,y:750},posts,half,
-      track(k){const o=offset(k);return [[east,750+o],[610,750+o],[hall.x+hall.rx+14,750+o*.34]]}},
-    {id:'lower',name:['Đường dưới','Lower road'],y:1250,entry:{x:east,y:1250},posts,half,
-      track(k){const o=offset(k),x=355-o*.7;return [[east,1250+o],[x,1250+o],[x,hall.y+hall.ry+16]]}}
+      track(k){const o=offset(k);return [[east,750+o],[610,750+o],[hall.x+hall.rx+14,750+o*.34]]}}
   ];
-  const zones={hall:['Đại Đường','Clan Hall'],court:['Sân Trước','Courtyard'],
-    upper:roads[0].name,middle:roads[1].name,lower:roads[2].name};
+  const zones={hall:['Đại Đường','Clan Hall'],court:['Sân Trước','Courtyard'],middle:roads[0].name};
   const nearHall=(x,y)=>Math.hypot(x-hall.x,y-hall.y)<=230;
-  const zone=(x,y)=>nearHall(x,y)?'hall':x<=court.right?'court':['upper','middle','lower'][y<500?0:y<1000?1:2];
+  const zone=(x,y)=>nearHall(x,y)?'hall':x<=court.right?'court':'middle';
   // Noise from the place alone: the same spot looks the same in whatever piece it is painted.
   let field;
   const lattice=()=>{const seed=rng(917);return field=Float32Array.from({length:65536},()=>seed()-.5)};
@@ -43,7 +37,7 @@
     h=Math.imul(h^h>>>15,0x85ebca6b);h=Math.imul(h^h>>>13,0xc2b2ae35);
     return (h^h>>>16)>>>0;
   }
-  const middle=y=>y<=500?250:y<1000?750:1250;
+  const middle=()=>750;
   // How far inside the ground in use a place lies; below zero is outside. Beyond the entries the
   // roads run on into the raiders' country.
   const inside=(x,y)=>Math.max(
@@ -56,7 +50,7 @@
   // half width] at its largest, stays clear of roads, kerbs and the wall.
   const tall={pine:[77,53],cedar:[70,23],bamboo:[63,26],willow:[99,44],bloom:[91,51],bush:[20,14],rock:[28,18],
     tent:[67,38],fire:[34,20],lamp:[50,14],stall:[60,37],forge:[65,40],well:[45,23],cart:[36,25],tea:[28,20]};
-  const kept=[[84,68,642,1432],...[250,750,1250].map(y=>[court.right,y-half-9,1e4,y+half+9])];
+  const kept=[[84,court.top-22,642,court.bottom+22],...[750].map(y=>[court.right,y-half-9,1e4,y+half+9])];
   const clear=(type,x,y)=>{
     const [h,w]=tall[type];
     return !kept.some(([l,t,r,b])=>x+w>l&&x-w<r&&y>t&&y-h<b);
@@ -68,22 +62,21 @@
     props.push({type,x,y,w:0,h:0,variant:0,seed});
     return true;
   };
-  const left=-480,top=-480,size={w:480,h:410,cols:12,rows:6};
+  const left=-480,top=bounds.top-480,size={w:480,h:410,cols:12,rows:4};
   // The clan's quarters behind the wall.
   add('stall',30,640);add('forge',34,930);add('well',50,770);add('cart',44,1040);add('tea',48,520);
   // Lamps on the bank above each road, and at the ends of the strips.
-  for(const y of [250,750,1250])for(let x=820;x<4600;x+=630)add('lamp',x+(y===750?315:0),y-half-11);
-  for(const y of [505,1005])add('lamp',664,y);
+  for(let x=820;x<4600;x+=630){add('lamp',x+315,750-half-11);add('lamp',x,750+half+62)}
   // The raiders' camps.
   for(const y of [500,1000]) {
     add('tent',4800,y+24);add('tent',4914,y+66);add('fire',4846,y+72);add('tent',5010,y+30);add('cart',4742,y+66);
   }
-  for(const [x,y] of [[4790,64],[4930,40],[4800,1512],[4940,1536]])add('tent',x,y);
-  add('fire',4862,60);add('fire',4866,1500);
+  for(const [x,y] of [[4790,470],[4930,490],[4800,1020],[4940,1036]])add('tent',x,y);
+  add('fire',4862,468);add('fire',4866,1032);
   // Woods in groves with clearings between; what grows where also comes from the place.
   for(let i=0;i<3700;i++) {
-    const x=Math.round(left+20+seeds()*(size.w*size.cols-40)),y=Math.round(-300+seeds()*2180);
-    const far=x<-60||y<-60||y>1590,strip=y>410&&y<1090&&x>620;
+    const x=Math.round(left+20+seeds()*(size.w*size.cols-40)),y=Math.round(bounds.top-300+seeds()*(bounds.bottom-bounds.top+600));
+    const far=x<-60||y<bounds.top-60||y>bounds.bottom+60,strip=x>620&&(y<670||y>830);
     const wood=soft(x/150+20,y/110+20)+(far?.3:strip?.08:.04),kind=soft(x/260+70,y/200+70);
     const camp=x>4690&&x<5080&&y>-20&&y<1560;
     const low=i%4===3||wood<0;
@@ -93,7 +86,7 @@
     if(props.some(p=>Math.abs(p.x-x)<gap&&Math.abs(p.y-y)<gap*.5))continue;
     add(type,x,y);
   }
-  for(const [x,y] of [[-20,420],[10,1180],[-30,250]])add('bloom',x,y);
+  for(const [x,y] of [[-20,500],[10,1000],[-30,750]])add('bloom',x,y);
   // Grand pines and willows replace the old ones. Other scenery stays where the loop put it.
   const windBox={
     pine:[{left:78,right:54,h:102},{left:67,right:65,h:91}],
@@ -105,8 +98,8 @@
   const hits=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
   const fits=(type,kind,x,y)=>{
     const e=windBox[type][kind],r=[x-e.left,y-e.h,x+e.right,y+2];
-    if(hits(r,[84,68,642,1432]))return false;
-    for(const cy of [250,750,1250])if(hits(r,[court.right,cy-half-9,1e4,cy+half+9]))return false;
+    if(hits(r,[84,court.top-22,642,court.bottom+22]))return false;
+    if(hits(r,[court.right,750-half-9,1e4,750+half+9]))return false;
     return !lamps.some(lamp=>hits(r,[lamp.x-16,lamp.y-52,lamp.x+16,lamp.y+4]));
   };
   const plant=(type,kind,x,y,gap=90)=>{
@@ -116,7 +109,7 @@
     props.push({type,x,y,w:0,h:0,variant:0,seed:scatter(x,y,kind+3)&65535,wind:kind});
     return true;
   };
-  for(const cy of [250,750,1250])for(const bank of [-1,1]) {
+  for(const cy of [750])for(const bank of [-1,1]) {
     let x=700+Math.floor(pick(cy,bank,11)*40);
     while(x<4580) {
       const type=pick(Math.round(x),cy,20+bank)<.46?'willow':'pine';
@@ -127,10 +120,10 @@
     }
   }
   for(const p of oldTrees) {
-    if(p.x<640||[250,750,1250].some(cy=>Math.abs(p.y-cy)<230))continue;
+    if(p.x<640||Math.abs(p.y-750)<230)continue;
     plant(p.type,p.seed%2,p.x,p.y,78);
   }
-  for(const [type,kind,x,y] of [['pine',0,980,120],['pine',1,2100,980],['willow',0,1600,430],['willow',1,2800,1400]])
+  for(const [type,kind,x,y] of [['pine',1,2100,980],['willow',0,1600,560],['willow',1,2800,980]])
     plant(type,kind,x,y,80);
   props.sort((a,b)=>a.y-b.y);
 
@@ -156,8 +149,8 @@
 
   // One row of pixels without its details: paving, road or grass.
   function row(px,n,x0,y,w,winds) {
-    const v=((y%12)+12)%12,ty=Math.floor(y/12),cy=middle(y);
-    const lane=half-Math.abs(y-cy),wind=winds[cy>500?cy>1000?2:1:0];
+    const v=((y%12)+12)%12,ty=Math.floor(y/12),cy=middle();
+    const lane=half-Math.abs(y-cy),wind=winds[0];
     for(let x=x0;x<x0+w;x++) {
       const bits=scatter(x,y,0),fine=(bits>>>16)/65536-.5,rnd=(bits&65535)/65536;
       const grain=soft(x/33+80,y/25+80)*.58+soft(x/7+80,y/5+80)*.32+fine*.1;
@@ -184,7 +177,7 @@
       } else if(pave>0) {
         const u=(((x+960)%13)+13)%13;
         // Paler slabs: the terrace under the Hall and the ways that lead to it.
-        const terrace=x>=212&&x<498&&y>=648&&y<816||Math.abs(x-354.5)<26&&y>120&&y<1380||x>498&&x<592&&y>=720&&y<780;
+        const terrace=x>=212&&x<498&&y>=648&&y<816||Math.abs(x-354.5)<26&&y>court.top&&y<court.bottom||x>498&&x<592&&y>=720&&y<780;
         if(!u||!v||(u<2||u>11)&&(v<2||v>10)) {
           red=58+f;green=60+f;blue=37+f;
           if(rnd<.27){red+=16;green+=19;blue+=4}
@@ -229,7 +222,7 @@
     const {w,h}=size,x0=left+c*w,y0=top+r*h;
     const curbs=VK.roadCurbs?.revision&&VK.roadCurbs;
     const g=VK.surface(w,h),base=g.createImageData(w,h),px=base.data;
-    const winds=[1,2,3].map(k=>Float32Array.from({length:w},(_,i)=>Math.sin((i+x0)/(71+k*9)+k)*5+Math.sin((i+x0)/(29+k*3))*1.6));
+    const winds=[2].map(k=>Float32Array.from({length:w},(_,i)=>Math.sin((i+x0)/(71+k*9)+k)*5+Math.sin((i+x0)/(29+k*3))*1.6));
     for(let j=0;j<h;j++)row(px,j*w*4,x0,y0+j,w,winds);
 
     function dot(x,y,c,a) {
@@ -278,7 +271,7 @@
       box(x,y,2,1,ink.maple,.75);box(x+1,y-1,1,3,ink.maple,.63);
     }
     // Where raiders come in: a chalk line and faded red marks, then a sill at the end of the ground.
-    if(x0+w>4500&&x0<4800)for(const cy of [250,750,1250]) {
+    if(x0+w>4500&&x0<4800)for(const cy of [750]) {
       for(let y=cy-half+10;y<cy+half-10;y+=2)if(pick(4606,y)<.72)box(4606,y,2,2,ink.chalk,.5);
       for(let k=-2;k<=2;k++)for(let q=-10;q<=10;q++)box(4650+Math.abs(q)*2,cy+k*28+q,4,2,ink.red,.5);
       for(let y=cy-half;y<cy+half;y+=16){box(4720,y,7,16,ink.line);box(4721,y+1,5,14,pick(4720,y)<.5?ink.stone:ink.stone2);box(4721,y+1,1,14,ink.light)}
@@ -288,8 +281,8 @@
     // road show their front, so the strips read as raised.
     const joint=i=>i*12+Math.floor(pick(i,77)*5);
     const from=Math.floor((x0-20)/12),to=Math.ceil((x0+w)/12);
-    for(const cy of [250,750,1250])for(const [y,front] of [[cy-half-10,true],[cy+half,false]]) {
-      if(curbs&&cy===roads[1].y)continue;
+    for(const cy of [750])for(const [y,front] of [[cy-half-10,true],[cy+half,false]]) {
+      if(curbs&&cy===roads[0].y)continue;
       if(y>y0+h||y+14<y0)continue;
       for(let i=from;i<=to;i++) {
         const x=joint(i),u=joint(i+1)-x-1,k=pick(i,y);
@@ -315,7 +308,7 @@
       for(let i=-9;i<8;i+=3){box(x+i,y-14,2,3,ink.tile);box(x+i,y-14,2,1,ink.shine)}
       for(let j=0;j<8;j++)box(x-9+Math.floor(pick(x,y,20+j)*16),y-Math.floor(pick(x,y,30+j)*7),2,1,j%2?ink.moss:ink.moss2);
     };
-    for(let x=95;x<=628;x+=17)wall(x,84);
+    for(let x=95;x<=628;x+=17)wall(x,court.top-6);
     // Seen along its length it shows the tiled top alone, and its front only at the near end.
     const side=(x,t,b)=>{
       if(x+9<x0||x-9>x0+w)return;
@@ -329,31 +322,32 @@
       }
       box(x-1,t,2,b-t,ink.wall);box(x-1,t,1,b-t,ink.edge,.5);
     };
-    side(95,84,1418);
-    for(const y of [396,896])side(630,y,y+194);
-    for(const y of [593,1093])wall(630,y);
-    for(let x=95;x<=628;x+=17)wall(x,1426);
+    side(95,court.top-6,court.bottom+8);
+    side(630,court.top-6,670);
+    side(630,830,court.bottom+8);
+    wall(630,670);wall(630,830);
+    for(let x=95;x<=628;x+=17)wall(x,court.bottom+16);
     g.putImageData(base,0,0);
-    return curbs?curbs.paint(g.canvas,x0,y0,roads[1],props,634,end):g.canvas;
+    return curbs?curbs.paint(g.canvas,x0,y0,roads[0],props,634,end):g.canvas;
   }
 
   // A small picture of the whole of `bounds`, for the mini-map and the overview: flat and clear,
   // since it is also shown only 300 points wide.
   function atlas() {
-    const w=1200,h=375,g=VK.surface(w,h),base=g.createImageData(w,h),px=base.data;
+    const w=1200,h=150,g=VK.surface(w,h),base=g.createImageData(w,h),px=base.data;
     const green={pine:1,cedar:1,bamboo:1,willow:1,bloom:1};
     let n=0;
     for(let j=0;j<h;j++)for(let i=0;i<w;i++) {
-      const x=i*4+2,y=j*4+2,e=inside(x,y),f=(pick(i,j)-.5)*6+soft(i/9,j/9)*10;
+      const x=i*4+2,y=bounds.top+j*4+2,e=inside(x,y),f=(pick(i,j)-.5)*6+soft(i/9,j/9)*10;
       const stone=x<600&&e>0,c=Math.abs(e)<4?[52,46,34]:stone?[158,132,118]:e>0?x>4720?[122,100,68]:[172,139,91]:[62,72,42];
       px[n++]=c[0]+f;px[n++]=c[1]+f;px[n++]=c[2]+f;px[n++]=255;
     }
     for(const {type,x,y} of props) {
       if(!green[type])continue;
-      const u=Math.round(x/4),v=Math.round(y/4)-5,r=type==='bamboo'||type==='cedar'?4:6;
+      const u=Math.round(x/4),v=Math.round((y-bounds.top)/4)-5,r=type==='bamboo'||type==='cedar'?4:6;
       for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++) {
         const a=u+i,b=v+j;
-        if(i*i+j*j>r*r||a<0||b<0||a>=w||b>=h||inside(a*4+2,b*4+2)>-5)continue;
+        if(i*i+j*j>r*r||a<0||b<0||a>=w||b>=h||inside(a*4+2,bounds.top+b*4+2)>-5)continue;
         const k=(b*w+a)*4,l=i+j<-2?12:0;
         px[k]=34+l;px[k+1]=52+l;px[k+2]=34+l;
       }

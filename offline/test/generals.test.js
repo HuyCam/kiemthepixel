@@ -5,6 +5,7 @@ require('../src/world.js');
 require('../src/game.js');
 require('../src/paint.js');
 require('../src/maps/gates.js');
+require('./three-roads.js');
 require('../src/siege/units.js');
 require('../src/siege/defense.js');
 require('../src/siege/generals.js');
@@ -18,7 +19,7 @@ const ALL=['trieu-phong',...SIX];
 const X=1000,Y=750;
 
 function field({frozen=true}={}) {
-  const game=new Game(5,maps.gates,{roads:3}),p=game.add('solo',newHero()),{siege}=game,d=siege.defense,seen=[];
+  const game=new Game(5,maps.three,{roads:3}),p=game.add('solo',newHero()),{siege}=game,d=siege.defense,seen=[];
   d.silver=100000;game.frozen=frozen;
   const collect=()=>{seen.push(...game.events);game.events.length=0};
   const command=(what,more={})=>{const done=siege.command(p,{what,...more});collect();return done};

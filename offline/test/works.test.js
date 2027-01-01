@@ -6,6 +6,7 @@ require('../src/game.js');
 require('../src/paint.js');
 require('../src/maps/training.js');
 require('../src/maps/gates.js');
+require('./three-roads.js');
 require('../src/siege/units.js');
 require('../src/siege/defense.js');
 require('../src/siege/works.js');
@@ -21,7 +22,7 @@ function field(silver=100000) {
   d.silver=silver;game.frozen=true;
   const collect=()=>{seen.push(...game.events);game.events.length=0};
   const order=(what,more={})=>{const done=siege.command(p,{what,...more});collect();return done};
-  const build=(item,post=0,road=1)=>order('build',{item,road,post});
+  const build=(item,post=0,road=0)=>order('build',{item,road,post});
   const advance=seconds=>{for(let i=Math.round(seconds/dt);i>0;i--){game.step();collect()}};
   const foe=(x,y,extra)=>game.spawn('bandit',{x,y},{max:1e6,...extra});
   const events=type=>{collect();return seen.filter(e=>e.type===type)};
@@ -30,15 +31,15 @@ function field(silver=100000) {
 // The middle road's first post, on the Ba Cửa map.
 const X=1000,Y=750;
 const lost=m=>m.max-m.hp;
-const why=(d,item)=>d.why(item,1,0)?.[1]??null;
+const why=(d,item)=>d.why(item,0,0)?.[1]??null;
 
 test('a better gate goes up over a weaker one for its full price, and no other way',()=>{
   const {d,build,events}=field(2000);
   assert.ok(build('wood-gate'));
-  const gate=d.at(1,0).gate;gate.hp=40;
+  const gate=d.at(0,0).gate;gate.hp=40;
   assert.equal(why(d,'wood-gate'),'A gate stands here already');
   assert.ok(build('iron-gate'));
-  assert.equal(d.at(1,0).gate,gate);
+  assert.equal(d.at(0,0).gate,gate);
   assert.deepEqual([gate.item,gate.hp,gate.max,d.structures.length],['iron-gate',12000,12000,1]);
   assert.equal(d.silver,2000-100-300);
   assert.equal(events('built').at(-1).id,gate.id);
@@ -52,14 +53,14 @@ test('a better gate goes up over a weaker one for its full price, and no other w
 
 test('raiders cannot stop an upgrade, and the new gate turns blows away and is mended by its price',()=>{
   const {d,build,foe,order}=field();
-  build('wood-gate');foe(X+25,Y,{road:1,track:0,shift:0,gait:1});
+  build('wood-gate');foe(X+25,Y,{road:0,track:0,shift:0,gait:1});
   assert.equal(why(d,'iron-gate'),null);
   build('iron-gate');
-  const gate=d.at(1,0).gate;
+  const gate=d.at(0,0).gate;
   d.batter(gate,{y:Y},100);assert.equal(gate.hp,12000-80);
   gate.hp=6000;assert.equal(d.repairCost(gate),75);
   build('vajra-gate');d.batter(gate,{y:Y},100);assert.equal(gate.hp,25000-70);
-  gate.hp=12500;const silver=d.silver;assert.ok(order('repair',{road:1,post:0}));
+  gate.hp=12500;const silver=d.silver;assert.ok(order('repair',{road:0,post:0}));
   assert.equal(d.silver,silver-200);assert.equal(gate.hp,25000);
 });
 
@@ -95,7 +96,7 @@ test('a watchtower never shoots and lets those near it reach a quarter farther, 
   build('arrow-tower');
   const tower=d.structures[1];m.x=tower.x+240;m.y=tower.y;
   advance(2);assert.ok(lost(m)>0);
-  d.place('watchtower',1,1);d.step();
+  d.place('watchtower',0,1);d.step();
   assert.equal(d.sight(watch,200),250);
 });
 
@@ -107,7 +108,7 @@ test('all five are bought, and spawned free from the training panel',()=>{
     const entry=VK.catalog.find(e=>e.id===id),def=arsenal[id];
     assert.deepEqual([entry.ready,entry.defense,def.purpose.length],[true,id,2]);
     d.reset();d.silver=0;
-    assert.ok(VK.training.command(game,p,{what:'spawn',entry:id,x:siege.roads[1].posts[0],y:siege.roads[1].y}));
+    assert.ok(VK.training.command(game,p,{what:'spawn',entry:id,x:siege.roads[0].posts[0],y:siege.roads[0].y}));
     assert.equal(d.structures[0].item,id);
   }
   assert.deepEqual(items.map(id=>arsenal[id].price),[300,800,600,600,200]);

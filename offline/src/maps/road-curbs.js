@@ -124,7 +124,7 @@
   // Ground pieces are cached, so the tufts are drawn live or they would freeze.
   function draw(g,place,cx,cy,W,H,t) {
     if(!wind||!sheet)return;
-    const road=place.siege?.roads?.[1];
+    const road=place.siege?.roads?.find(r=>r.id==='middle')||place.siege?.roads?.[0];
     if(!road||!layouts.has(road))return;
     const [upper,lower]=layouts.get(road);
     g.save();

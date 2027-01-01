@@ -6,6 +6,7 @@ require('../src/game.js');
 require('../src/paint.js');
 require('../src/maps/training.js');
 require('../src/maps/gates.js');
+require('./three-roads.js');
 require('../src/siege/units.js');
 require('../src/siege/casters.js');
 require('../src/siege/bosses/patriarch.js');
@@ -25,11 +26,11 @@ function field({max=1e6,hp=max-1}={}) {
   const game=new Game(5,maps.gates,{roads:3}),p=game.add('solo',training.hero()),{siege}=game,{defense}=siege,seen=[];
   const advance=n=>{for(let i=0;i<n;i++){game.step();seen.push(...game.events);game.events.length=0}};
   const of=type=>seen.filter(e=>e.type===type);
-  const x=defense.posts(1)[0],squad=defense.place('squad-infantry',1,0);
+  const x=defense.posts(0)[0],squad=defense.place('squad-infantry',0,0);
   const crew=defense.allies.filter(a=>a.squad===squad.id);
   for(const a of crew)Object.assign(a,{hp:1000,max:1000,x:x-60,y:Y,post_x:x-60,post_y:Y,stun:1e9});
-  const boss=(at=x+40)=>siege.send('puppet-master',1,{along:EAST-at,shift:0,gait:1,max,hp,cd:1e9});
-  Object.assign(p,{x:4600,y:250});
+  const boss=(at=x+40)=>siege.send('puppet-master',0,{along:EAST-at,shift:0,gait:1,max,hp,cd:1e9});
+  Object.assign(p,{x:200,y:540});
   // Sets his clocks so that only move `name` comes, in the next step.
   const only=(m,name)=>{m.clock={call:1e9,threads:1e9,[name]:0};m.phase??=1};
   const puppets=()=>game.enemies.filter(o=>o.kind==='puppet'&&o.hp>0);
@@ -53,20 +54,20 @@ test('he is in the panel, and 25 wooden soldiers come 4 s after his first fight,
 });
 
 test('never past a standing gate, never more than 100 of his, and never past a full field',()=>{
-  const b=field(),gate=b.defense.place('wood-gate',1,0),m=b.boss(gate.x+40);
+  const b=field(),gate=b.defense.place('wood-gate',0,0),m=b.boss(gate.x+40);
   gate.hp=gate.max=1e9;
   for(let i=0;i<6;i++){b.only(m,'call');b.advance(20)}
   assert.equal(b.puppets().length,100);
   assert.ok(b.puppets().every(o=>o.x>gate.x));
   const c=field(),boss=c.boss();
-  for(let i=0;i<489;i++)c.game.spawn('dummy',{x:4000,y:250},{max:10,once:true});
+  for(let i=0;i<489;i++)c.game.spawn('dummy',{x:400,y:540},{max:10,once:true});
   c.only(boss,'call');c.advance(20);
   assert.equal(c.puppets().length,10);
 });
 
 test('the threads take one whole squad for 6 s, never a general, and only again after it is back',()=>{
   const b=field();
-  b.defense.place('trieu-phong',1,0);
+  b.defense.place('trieu-phong',0,0);
   const m=b.boss();
   b.only(m,'threads');b.advance(15);
   assert.equal(b.siege.thralls.length,0,'announced first');

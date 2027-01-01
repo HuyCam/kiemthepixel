@@ -175,7 +175,7 @@
     };
   }
 
-  // What the game's own screens say differently on the three roads.
+  // What the game's own screens say differently in a siege.
   const words={
     place:['Ba Cửa','Three Roads'],
     welcome:[['Ba Cửa • Giữ Đại Đường qua 10 đợt giặc','Three Roads • Hold the Clan Hall through 10 waves'],
@@ -206,7 +206,7 @@
     };
     // The build menu: only where the defenses and build.js are loaded.
     const builder=game.siege.defense?VK.buildScreen?.({game,hero,view,send,say,icon,panel,close}):null;
-    let pick=3,shown='start',due=null,last=0,supplies=null;
+    let shown='start',due=null,last=0,supplies=null;
     // Right click drops what was in hand: a supply first, then a spawn of the training panel.
     const drop=()=>{if(!supplies?.cancel())cancel()};
 
@@ -218,11 +218,12 @@
       return el;
     };
     const set=(el,text)=>{if(el.textContent!==text)el.textContent=text};
-    const roadList=()=>'<div class="sg-roads">'+game.siege.roads.map(()=>'<span><b></b><small></small><em class="sg-gate" hidden><i></i><span></span></em></span>').join('')+'</div>';
+    const openRoads=()=>game.siege.roads.flatMap((r,i)=>r.open?[[r,i]]:[]);
+    const roadList=()=>'<div class="sg-roads">'+openRoads().map(()=>'<span><b></b><small></small><em class="sg-gate" hidden><i></i><span></span></em></span>').join('')+'</div>';
     function fillRoads(root) {
-      const {defense}=game.siege;
-      root.querySelectorAll('.sg-roads>span').forEach((el,i)=>{
-        const r=game.siege.roads[i],[name,status,meter]=el.children;
+      const {defense}=game.siege,shown=openRoads();
+      root.querySelectorAll('.sg-roads>span').forEach((el,n)=>{
+        const [r,i]=shown[n],[name,status,meter]=el.children;
         set(name,t(r.name));set(status,t(roadStatus(r)));
         el.className=!r.open?'shut':r.near>0?'near':r.alive>0?'busy':'';
         const gate=defense&&r.open&&frontGate(defense.structures,i);
@@ -313,11 +314,6 @@
     },{passive:false});
 
     const button=(act,label,cls='',more='')=>'<button data-do="siege:'+act+'" class="'+cls+'"'+more+'>'+label+'</button>';
-    function choice() {
-      const names=[['Đường giữa','Middle'],['Trên và dưới','Upper and lower'],['Cả ba đường','All three']];
-      return '<h3>'+say('Giặc đến từ mấy đường?','How many roads do raiders take?')+'</h3><div class="sg-pick">'+names.map((name,i)=>
-        button('roads-'+(i+1),'<b>'+(i+1)+'</b><small>'+t(name)+'</small>','',' aria-pressed="'+(pick===i+1)+'"')).join('')+'</div>';
-    }
     function content() {
       if(staged)return stage.content();
       const s=game.siege,keep=say('Cấp và trang bị được giữ nguyên.','Your level and gear are kept.');
@@ -337,17 +333,17 @@
         say('Chạm chân dung · Quay lại nhân vật','Tap the portrait · Back to the hero')+'<br>M · '+say('Toàn cảnh','Overview')+
         (builder?'<br>V · '+say('Xây cổng, tháp và đội quân bằng Bạc','Build gates, towers and squads with silver'):'')+
         (supplies?'<br>X · '+say('Dùng địa lôi, bùa và viện binh','Mines, charms and reinforcements'):'')+'</small>';
-      return [text[0],text[1]+choice()+'<div class="buttons">'+
+      return [text[0],text[1]+'<div class="buttons">'+
         button('go',shown==='start'?say('Bắt đầu','Start'):say('Đánh lại','Fight again'),'primary')+(shown==='start'?'':look)+'</div>'+guide];
     }
     function open() {
       due=null;
       if(staged)return stage.show();
-      shown=page(game.siege);pick=game.siege.entries;
+      shown=page(game.siege);
       panel('siege');
     }
     function restart() {
-      send('siege',{what:'restart',roads:pick});
+      send('siege',{what:'restart',roads:1});
       const v=view();
       v.effects=[];v.pos.clear();v.follow();
       supplies?.cancel();
@@ -362,7 +358,6 @@
     }
     function act(what) {
       const {hall}=game.siege;
-      if(what.startsWith('roads-')){pick=Number(what.slice(6));panel('siege');return}
       if(what.startsWith('bd.')){builder?.act(what.slice(3));return}
       if(what.startsWith('st.')){stage?.act(what.slice(3));return}
       if(what.startsWith('sp.')){supplies?.act(what.slice(3));return}
@@ -375,8 +370,8 @@
         case 'base':close();view().look(hall.x,hall.y);break;
         case 'go':
           close();
-          // Nothing has happened yet, so the same roads need no new battle.
-          if(shown!=='start'||pick!==game.siege.entries)restart();
+          // Nothing has happened yet, so the same road needs no new battle.
+          if(shown!=='start'||game.siege.entries!==1)restart();
           break;
       }
     }

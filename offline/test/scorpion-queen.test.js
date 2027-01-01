@@ -6,6 +6,7 @@ require('../src/game.js');
 require('../src/paint.js');
 require('../src/maps/training.js');
 require('../src/maps/gates.js');
+require('./three-roads.js');
 require('../src/siege/units.js');
 require('../src/siege/casters.js');
 require('../src/siege/bosses/patriarch.js');
@@ -23,11 +24,11 @@ function field({hero=false}={}) {
   const game=new Game(5,maps.gates,{roads:3}),p=game.add('solo',training.hero()),{siege}=game,{defense}=siege,seen=[];
   const advance=n=>{for(let i=0;i<n;i++){game.step();seen.push(...game.events);game.events.length=0}};
   const of=type=>seen.filter(e=>e.type===type);
-  const x=defense.posts(1)[0],squad=defense.place('squad-infantry',1,0);
+  const x=defense.posts(0)[0],squad=defense.place('squad-infantry',0,0);
   const crew=defense.allies.filter(a=>a.squad===squad.id);
   for(const a of crew)Object.assign(a,{hp:1000,max:1000,x:x-60,y:Y,post_x:x-60,post_y:Y,stun:1e9});
-  const boss=()=>siege.send('scorpion-queen',1,{along:EAST-x,shift:0,gait:1,max:1e6,hp:5e5,cd:1e9});
-  Object.assign(p,hero?{x:x-20,y:Y+20,immortal:false,hp:stats(p).hp,cd:p.cd.map(()=>1e9),auto:false}:{x:4600,y:250});
+  const boss=()=>siege.send('scorpion-queen',0,{along:EAST-x,shift:0,gait:1,max:1e6,hp:5e5,cd:1e9});
+  Object.assign(p,hero?{x:x-20,y:Y+20,immortal:false,hp:stats(p).hp,cd:p.cd.map(()=>1e9),auto:false}:{x:200,y:540});
   const only=(m,name)=>{m.clock={execution:1e9,brood:1e9,spray:1e9,[name]:0};m.phase??=1};
   return {game,p,siege,defense,crew,boss,advance,of,only,x};
 }
@@ -46,13 +47,13 @@ test('she is in the panel, and her clocks start with her first fight',()=>{
 test('the brood is 20 weak scorpions, never more than 80 of hers, never past her gate',()=>{
   const b=field(),m=b.boss();
   b.defense.silver=1e6;
-  const gate=b.defense.place('wood-gate',1,0);gate.hp=gate.max=1e9;
+  const gate=b.defense.place('wood-gate',0,0);gate.hp=gate.max=1e9;
   b.only(m,'brood');b.advance(15);
   assert.equal(scorpions(b.game).length,0,'announced first');
   b.advance(10);m.clock.brood=1e9;
   const s=scorpions(b.game);
   assert.equal(s.length,20);
-  assert.ok(s.every(o=>o.hp===30&&o.road===1&&o.x>gate.x));
+  assert.ok(s.every(o=>o.hp===30&&o.road===0&&o.x>gate.x));
   for(let i=0;i<5;i++){b.only(m,'brood');b.advance(22)}
   assert.equal(scorpions(b.game).length,80);
   const silver=b.defense.silver;
@@ -61,7 +62,7 @@ test('the brood is 20 weak scorpions, never more than 80 of hers, never past her
 
 test('the brood keeps to the limit of the field',()=>{
   const b=field(),m=b.boss();
-  for(let i=0;i<494;i++)b.game.spawn('dummy',{x:4000,y:250},{max:100});
+  for(let i=0;i<494;i++)b.game.spawn('dummy',{x:400,y:540},{max:100});
   b.only(m,'brood');b.advance(25);
   assert.equal(scorpions(b.game).length,5);
 });

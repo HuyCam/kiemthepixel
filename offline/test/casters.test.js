@@ -6,6 +6,7 @@ require('../src/game.js');
 require('../src/paint.js');
 require('../src/maps/training.js');
 require('../src/maps/gates.js');
+require('./three-roads.js');
 require('../src/siege/units.js');
 require('../src/siege/casters.js');
 require('../src/siege/defense.js');
@@ -17,13 +18,13 @@ require('../src/siege/training.js');
 const {Game,maps,monsters,training,catalog,wavePatterns,stats}=VK;
 // The middle road of Ba Cửa runs straight west along y = 750, from x = 4650.
 const Y=750,EAST=4650;
-function battle() {
-  const game=new Game(5,maps.gates,{roads:3}),p=game.add('solo',training.hero()),{siege}=game,seen=[];
+function battle(map=maps.gates) {
+  const game=new Game(5,map,{roads:3}),p=game.add('solo',training.hero()),{siege}=game,seen=[];
   const dev=(what,more={})=>{game.cheats=true;game.command(p,{type:'dev',what,...more});game.cheats=false};
   const advance=n=>{for(let i=0;i<n;i++){game.step();seen.push(...game.events);game.events.length=0}};
   const of=type=>{seen.push(...game.events);game.events.length=0;return seen.filter(e=>e.type===type)};
-  const raider=(kind,x,more={})=>siege.send(kind,1,{along:EAST-x,shift:0,gait:1,...more});
-  Object.assign(p,{x:4600,y:250});
+  const raider=(kind,x,more={})=>siege.send(kind,map===maps.gates?0:1,{along:EAST-x,shift:0,gait:1,...more});
+  Object.assign(p,{x:map===maps.gates?200:4600,y:map===maps.gates?540:250});
   return {game,p,siege,defense:siege.defense,dev,advance,of,raider};
 }
 // A cast of 1 s that 100 wounds break, on a bandit; `done` counts how often it came through.
@@ -74,8 +75,8 @@ test('the dark monk\'s bell lets a tenth of a wound through for 5 s, every 14 s 
 // A sorcerer with a squad beside him, a hero too, and a tower among them; a gate stands apart.
 function storm() {
   const b=battle(),{defense,p,game}=b;
-  const x=defense.posts(1)[0];
-  const squad=defense.place('squad-infantry',1,0);
+  const x=defense.posts(0)[0];
+  const squad=defense.place('squad-infantry',0,0);
   const crew=defense.allies.filter(a=>a.squad===squad.id);
   // Men who can take it, held where they stand.
   for(const a of crew)Object.assign(a,{hp:1000,max:1000,x:x-60,y:Y,post_x:x-60,post_y:Y,stun:99});
@@ -115,7 +116,7 @@ test('the sorcerer marks the thickest groups, and lightning falls on them unless
 
 test('lightning takes half from a tower and leaves gates alone',()=>{
   const b=storm(),{m,defense,crew,x}=b;
-  const tower=defense.place('arrow-tower',1,0),gate=defense.place('wood-gate',1,0);
+  const tower=defense.place('arrow-tower',0,0),gate=defense.place('wood-gate',0,0);
   b.advance(1);
   const cast=m.casting,was=[tower.hp,gate.hp];
   cast.spots=[{x:tower.x,y:tower.y},{x:gate.x,y:gate.y}];
@@ -129,7 +130,7 @@ test('the six patterns come through the open entries like a wave, count as none 
     const entry=catalog.find(e=>e.id===id);
     assert.ok(entry.ready&&entry.pattern===id&&entry.tab==='waves',id);
   }
-  const b=battle(),{siege,defense,game}=b,silver=defense.silver;
+  const b=battle(maps.three),{siege,defense,game}=b,silver=defense.silver;
   b.dev('spawn',{entry:'iron-wall',x:0,y:0});
   assert.deepEqual(b.of('surge').map(e=>[e.count,e.kinds]),[[37,wavePatterns['iron-wall'].kinds]]);
   b.advance(1);

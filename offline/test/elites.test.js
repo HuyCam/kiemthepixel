@@ -5,6 +5,7 @@ require('../src/world.js');
 require('../src/game.js');
 require('../src/paint.js');
 require('../src/maps/gates.js');
+require('./three-roads.js');
 require('../src/siege/units.js');
 require('../src/siege/elites.js');
 require('../src/siege/defense.js');
@@ -20,13 +21,13 @@ function field() {
   const game=new Game(5,maps.gates,{roads:3}),p=game.add('solo',newHero()),{siege}=game,d=siege.defense,seen=[];
   d.silver=100000;
   const collect=()=>{seen.push(...game.events);game.events.length=0};
-  const build=(item,post=0)=>{assert.ok(siege.command(p,{what:'build',item,road:1,post}),item);collect()};
+  const build=(item,post=0)=>{assert.ok(siege.command(p,{what:'build',item,road:0,post}),item);collect()};
   const advance=(seconds,each)=>{for(let i=Math.round(seconds/dt);i>0;i--){game.step();each?.();collect()}};
-  const raider=(kind,x,extra={})=>game.spawn(kind,{x,y:Y},{behavior:'march',road:1,track:3,shift:0,...extra});
+  const raider=(kind,x,extra={})=>game.spawn(kind,{x,y:Y},{behavior:'march',road:0,track:3,shift:0,...extra});
   const men=item=>d.allies.filter(a=>a.item===item);
   const events=type=>{collect();return seen.filter(e=>e.type===type)};
   // The hero is put far from everything unless a test brings him.
-  p.x=200;p.y=200;
+  p.x=200;p.y=540;
   return {game,p,siege,d,build,advance,raider,men,events};
 }
 
