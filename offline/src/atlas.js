@@ -231,7 +231,15 @@
     rock:[24,31],light:[33,20],well:[45,46],willow:[86,76],cedar:[61,39],
     lamp:[50,28],tea:[28,40],stele:[37,34],bush:[17,24],lotus:[15,20],cart:[36,50],dummy:[38,30]
   };
+  const windBox={
+    pine:[{h:102,w:132},{h:91,w:132}],
+    willow:[{h:102,w:134},{h:103,w:132}]
+  };
   function size(prop) {
+    if(prop.wind!=null&&windBox[prop.type]&&assets.get(prop.type+'Wind')) {
+      const box=windBox[prop.type][prop.wind]||windBox[prop.type][0];
+      return [box.h,box.w];
+    }
     const [height,width]=sizes[prop.type]||[25,28];
     const scale=prop.scale||(['pine','bloom','bush','rock','cedar','bamboo','lotus'].includes(prop.type)?
       .84+.075*(prop.seed%5):1);
@@ -247,11 +255,30 @@
     g.drawImage(img,sourceX,sourceY,cellW,cellH,Math.round(p.x*2)/2-anchorX*sx,
       Math.round((p.y+1)*2)/2-anchorY*sy,cellW*sx,cellH*sy);
   }
+  const calm=()=>!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const windLook={
+    pine:[{row:0,ax:125,ay:162},{row:2,ax:111,ay:155}],
+    willow:[{row:0,ax:135,ay:167},{row:2,ax:122,ay:168}]
+  };
+  function windTree(g,p,t,img) {
+    const look=windLook[p.type][p.wind]||windLook[p.type][0];
+    const period=7.5,gust=1.85,cellW=224,cellH=192,scale=.75;
+    const phase=((t+(p.x+p.y)*.007)%period+period)%period;
+    let row=look.row,frame=0;
+    if(!calm()) {
+      if(phase<gust){row=look.row+1;frame=Math.min(23,Math.floor(phase/gust*24))}
+      else {const local=(phase-gust)%2;frame=Math.min(15,Math.floor(local/2*16))}
+    }
+    g.drawImage(img,frame*cellW,row*cellH,cellW,cellH,Math.round(p.x*2)/2-look.ax*scale,
+      Math.round((p.y+1)*2)/2-look.ay*scale,cellW*scale,cellH*scale);
+  }
   function object(g,p,t) {
     const [h,w]=size(p);
-    const flip=!['hall','stall','forge','well','dummy','light','gate','sign'].includes(p.type)&&!!(p.seed%2);
+    const flip=!['hall','stall','forge','well','dummy','light','gate','sign'].includes(p.type)&&!p.wind&&!!(p.seed%2);
     const wind=p.type==='cedar'&&assets.get('cedarWind');
     if(wind)return cedar(g,p,t,h,w,wind.img);
+    const sheet=p.wind!=null&&windLook[p.type]&&assets.get(p.type+'Wind');
+    if(sheet)return windTree(g,p,t,sheet.img);
     let y=p.y;
     if(p.type==='lotus')y+=.5*Math.sin(p.x+t*1.7);
     paint(g,p.type,p.x,y+1,h,w,flip);

@@ -136,3 +136,5 @@ Raw frames, prompts, PixelLab job ids and the scripts that pack sheets are kept 
 Start with `notes.txt`, `prompts.txt` or `hero-notes.txt` in a folder. To change a sheet, change the raw art or its packing script and pack again; do not edit the packed PNG by hand. `vo-dang/storm` holds approved art for a planned skill, Kiếm Khí Tung Hoành, which is not in the game.
 
 Ba Cửa’s middle road uses the dev-only `road-curbs.png` atlas for both edges. It packs 23 GPT-generated stones, grass tufts, white flower clusters and fallen leaves at two pixels per world unit. Originals, prompts and the packing script are in `../reference/road-curbs-gpt/`.
+
+Ba Cửa pines and willows use the dev-only `pine-wind.png` and `willow-wind.png` atlases. Each holds two kinds: a 16-frame steady loop and a 24-frame gust, 224×192 cells, drawn at 0.75. Gusts share the cedars’ 7.5 s timing and southeast-to-northwest phase. The trees are never mirrored. If a sheet is missing, the old pine and willow appear. Raw frames, prompts, job IDs and the packing script are in `../reference/pine-willow-wind/`.

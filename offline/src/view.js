@@ -566,7 +566,7 @@
         const {type,x,y}=prop;
         const newHall=hallArt&&type==='hall';
         if(hallArt&&x<88&&x>-15&&y>560&&y<1070&&['bloom','cedar','pine','willow','bamboo'].includes(type))continue;
-        if(!onscreen(x,y,100*(prop.scale||1)))continue;
+        if(!onscreen(x,y,prop.wind!=null?150:100*(prop.scale||1)))continue;
         if(type==='light'||type==='fire')lamps.push([x,y-(type==='fire'?8:19)]);
         if(type==='lamp')lamps.push([x+(prop.seed%2?-14:14),y-30]);
         if(type==='hall'&&!newHall){const k=prop.scale||1;for(const s of [-1,1])lamps.push([x+s*43*k,y-37*k])}

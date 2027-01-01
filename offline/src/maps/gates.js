@@ -94,6 +94,44 @@
     add(type,x,y);
   }
   for(const [x,y] of [[-20,420],[10,1180],[-30,250]])add('bloom',x,y);
+  // Grand pines and willows replace the old ones. Other scenery stays where the loop put it.
+  const windBox={
+    pine:[{left:78,right:54,h:102},{left:67,right:65,h:91}],
+    willow:[{left:88,right:46,h:102},{left:76,right:56,h:103}]
+  };
+  const oldTrees=props.filter(p=>p.type==='pine'||p.type==='willow');
+  for(let i=props.length-1;i>=0;i--)if(props[i].type==='pine'||props[i].type==='willow')props.splice(i,1);
+  const lamps=props.filter(p=>p.type==='lamp');
+  const hits=(a,b)=>a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1];
+  const fits=(type,kind,x,y)=>{
+    const e=windBox[type][kind],r=[x-e.left,y-e.h,x+e.right,y+2];
+    if(hits(r,[84,68,642,1432]))return false;
+    for(const cy of [250,750,1250])if(hits(r,[court.right,cy-half-9,1e4,cy+half+9]))return false;
+    return !lamps.some(lamp=>hits(r,[lamp.x-16,lamp.y-52,lamp.x+16,lamp.y+4]));
+  };
+  const plant=(type,kind,x,y,gap=90)=>{
+    x=Math.round(x);y=Math.round(y);
+    if(!fits(type,kind,x,y))return false;
+    if(props.some(p=>p.wind!=null&&Math.abs(p.x-x)<gap&&Math.abs(p.y-y)<gap*.55))return false;
+    props.push({type,x,y,w:0,h:0,variant:0,seed:scatter(x,y,kind+3)&65535,wind:kind});
+    return true;
+  };
+  for(const cy of [250,750,1250])for(const bank of [-1,1]) {
+    let x=700+Math.floor(pick(cy,bank,11)*40);
+    while(x<4580) {
+      const type=pick(Math.round(x),cy,20+bank)<.46?'willow':'pine';
+      const kind=pick(Math.round(x),cy,30+bank)<.5?0:1;
+      const y=bank<0?cy-half-72:cy+half+16+windBox[type][kind].h;
+      if(!plant(type,kind,x,y,120))plant(type,kind,x+24,y,120);
+      x+=180+Math.floor(pick(Math.round(x),cy,40+bank)*81);
+    }
+  }
+  for(const p of oldTrees) {
+    if(p.x<640||[250,750,1250].some(cy=>Math.abs(p.y-cy)<230))continue;
+    plant(p.type,p.seed%2,p.x,p.y,78);
+  }
+  for(const [type,kind,x,y] of [['pine',0,980,120],['pine',1,2100,980],['willow',0,1600,430],['willow',1,2800,1400]])
+    plant(type,kind,x,y,80);
   props.sort((a,b)=>a.y-b.y);
 
   // Courtyard art is separate from the combat props and unit lists.
@@ -220,7 +258,7 @@
     // Shade under whatever stands here; the Hall's lies close along its front.
     for(const {type,x,y,scale} of props) {
       if(scale)continue;
-      const rad=({pine:40,cedar:24,bamboo:22,willow:40,bloom:40,stall:36,forge:38,tent:36}[type]||12),v=rad*(rad<40?.6:.7);
+      const rad=({pine:58,cedar:24,bamboo:22,willow:58,bloom:40,stall:36,forge:38,tent:36}[type]||12),v=rad*(rad<40?.6:.7);
       if(x+rad<x0||x-rad>x0+w||y+rad<y0||y-rad>y0+h)continue;
       for(let j=Math.max(y0,Math.ceil(y-v));j<Math.min(y0+h,y+v);j++)for(let i=Math.max(x0,x-rad);i<Math.min(x0+w,x+rad);i++) {
         const d=Math.sqrt(((i-x-3)/rad)**2+((j-y)/v)**2);

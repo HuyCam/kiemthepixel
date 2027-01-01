@@ -18,7 +18,7 @@
 | `offline/src/world.js` | Map shape, roads, water, props, villagers, spawn points, walkability, `path`, `visible`. Creates the global `VK` |
 | `offline/src/game.js` | All rules and numbers: skills, combat, enemies, quests, gear, saves. No DOM |
 | `offline/src/maps/training.js` | Dev mode only: the map and ground of Sân Luyện |
-| `offline/src/maps/gates.js` | Dev mode only: Ba Cửa, the map with three roads. Its ground is painted in pieces |
+| `offline/src/maps/gates.js` | Dev mode only: Ba Cửa, the map with three roads. Its ground is painted in pieces. Pines and willows are the grand wind trees; other scenery stays put |
 | `offline/src/siege/siege.js` | Dev mode only: `VK.Siege`, the rules of roads, marching, waves, the Hall, winning and losing |
 | `offline/src/siege/hall-art.js` | Dev mode only. Draws the Ba Cửa Hall and courtyard, with the original Hall as fallback if the atlas fails to load. |
 | `offline/src/siege/draw.js` | Dev mode only: `VK.siegeArt`, the stand-in art of the bandit, Hall and entries, and what a siege adds to the maps |

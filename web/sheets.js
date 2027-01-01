@@ -54,4 +54,8 @@ if(import.meta.env.MODE==='dev') {
   VK.sheets.raiderShield=(await import('../offline/assets/raider-shield-guard.png')).default;
   VK.sheets.raiderArcher=(await import('../offline/assets/raider-archer-raider.png')).default;
   VK.sheets.raiderDrummer=(await import('../offline/assets/raider-drummer.png')).default;
+  VK.sheets.pineWind=(await import('../offline/assets/pine-wind.png')).default;
+  VK.sheets.willowWind=(await import('../offline/assets/willow-wind.png')).default;
+  VK.art.sheet('pineWind',{pineWind:[0,0,5376,768]});
+  VK.art.sheet('willowWind',{willowWind:[0,0,5376,768]});
 }
