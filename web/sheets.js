@@ -22,6 +22,7 @@ import swordfx from '../offline/assets/swordfx.png';
 import avatar from '../offline/assets/avatar.png';
 import monk from '../offline/assets/monk.png';
 import monkfx from '../offline/assets/monkfx.png';
+import monkspin from '../offline/assets/monkspin.png';
 import duke from '../offline/assets/duke.png';
 import dukefx from '../offline/assets/dukefx.png';
 import lotus from '../offline/assets/lotus.png';
@@ -30,7 +31,8 @@ import venom from '../offline/assets/venom.png';
 import venomfx from '../offline/assets/venomfx.png';
 import frost from '../offline/assets/frost.png';
 import frostfx from '../offline/assets/frostfx.png';
-VK.sheets={cast,places,garden,moves,extras,general,ember,palm,sage,dragon,fire,aura,demon,skyspear,heaven,army,guard,kingfx,flamefx,palmfx,swordfx,avatar,monk,monkfx,duke,dukefx,lotus,lotusfx,venom,venomfx,frost,frostfx};
+VK.sheets={cast,places,garden,moves,extras,general,ember,palm,sage,dragon,fire,aura,demon,skyspear,heaven,army,guard,kingfx,flamefx,palmfx,swordfx,avatar,monk,monkfx,monkspin,duke,dukefx,lotus,lotusfx,venom,venomfx,frost,frostfx};
+VK.monkSpin.register();
 // Only the battle of a stage casts Kiếm Khí Tung Hoành and Thương Thiên Kiếm Vũ, and that is dev only: a build holds none of it.
 if(import.meta.env.MODE==='dev') {
   VK.sheets.monkstance=(await import('../offline/assets/monkstance.png')).default;VK.monkStance.register();

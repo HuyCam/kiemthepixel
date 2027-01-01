@@ -40,6 +40,8 @@
   }
   const chest=f=>f.y-(f.boss?30:15);
 
+  // PixelLab body poses for the staff turn.
+  const SPIN={frames:20,body:[112,84],foot:[56,79]};
   // Half of the whirlwind of staff light at his waist: `half` -1 the far one, 1 the near one.
   function whirl(g,a,e,half) {
     const open=clamp(.4+a*6),out=clamp((spun+.2-a)/.2);
@@ -220,6 +222,18 @@
       g.restore();
     };
   }};
+  VK.monkSpin={register() {
+    const [w,h]=SPIN.body,[u,v]=SPIN.foot,{figure}=art;
+    art.sheet('monkspin',{monkspin:[0,0,w*10,h*2]});
+    art.figure=(g,key,hero,t,x,y,pose,way,shine)=>{
+      if(pose?.sheet!=='monkspin')return figure(g,key,hero,t,x,y,pose,way,shine);
+      const n=pose.column;
+      g.save();
+      if(hero.hit>.08)g.globalAlpha=.64;
+      art.stamp(g,'monkspin',(n%10)*w,Math.floor(n/10)*h,w,h,u,v,x,y);
+      g.restore();
+    };
+  }};
   addSect('monk',{
     hero:{size:[1628,420],cell:[74,64],foot:[37,61],run:[8,8,8,8,6],idle:8,go:8,strike:16,
       ways:[[2,1],[1,1],[0,1],[1,-1],[2,-1],[4,1],[3,1],[4,-1]],portrait:[0,320,100,420],height:45},
@@ -244,7 +258,10 @@
       const held=art.has('monkstance')&&stance(t,u,effects);
       if(held)return held;
       const e=effects.findLast(e=>e.type==='cast'),a=e&&t-e.start;
-      if(e?.k===0&&a<spun)return {angle:e.angle,f:.4,way:(VK.art.heading(e.angle)+Math.floor(Math.max(0,a)*24))%8};
+      if(e?.k===0&&a<spun) {
+        if(art.has('monkspin'))return {sheet:'monkspin',column:Math.floor(Math.max(0,a)/spun*SPIN.frames),angle:e.angle,f:.4};
+        return {angle:e.angle,f:.4,way:(VK.art.heading(e.angle)+Math.floor(Math.max(0,a)*24))%8};
+      }
       return sectKit.stance(t,u,effects);
     }
   });

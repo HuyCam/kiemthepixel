@@ -54,8 +54,15 @@ function battle() {
     view.draw(clock/1000,p,game.enemies,0);
     const frames=drawn.slice(from).filter(o=>o.c===world&&o.key==='drawImage');
     const stance=frames.filter(o=>o.a[0]?.id==='monkstance'),staff=frames.filter(o=>o.a[0]?.id==='monk');
-    assert.equal(stance.length+staff.length,1,'the hero is drawn once');
-    if(staff.length)return {column:null};
+    const spin=frames.filter(o=>o.a[0]?.id==='monkspin');
+    const trails=frames.filter(o=>o.a[0]?.id==='monkfx').map(o=>o.a.slice(1));
+    assert.equal(stance.length+staff.length+spin.length,1,'the hero is drawn once');
+    if(spin.length) {
+      const [,sx,sy,w,h,x,y]=spin[0].a;
+      assert.deepEqual([w,h,x,y],[112,84,-56,-79]);
+      return {column:null,spin:sx/112+sy/84*10,trails};
+    }
+    if(staff.length)return {column:null,trails};
     const [,sx,sy,w,h,dx,dy]=stance[0].a;
     assert.deepEqual([w,h,dx,dy],[W,H,-FX,-FY]);
     return {column:sx/W,row:sy/H};
@@ -155,4 +162,22 @@ test('the sheet fits its frames: five directions, ten columns, nothing against a
     // A whole man, standing on the foot point.
     assert.ok(dots>600&&Math.abs(lowest-FY)<=3,'cell '+row+','+column+' '+dots+' '+lowest);
   }
+});
+
+
+test('the Raksha staff uses new body poses with the exact original effects and five hits',async()=>{
+  await load();
+  const start=clock,original=battle();original.run(.2);original.cast(40);
+  const baseline=original.run(1.2);
+  assert.ok(baseline.some(f=>f.trails.length>0));
+  VK.monkSpin.register();await load();
+  clock=start;
+  const b=battle();b.run(.2);b.cast(40);
+  const frames=b.run(1.2),turn=frames.filter(f=>f.spin!==undefined);
+  assert.ok(turn.length>=12);
+  assert.ok(turn.every((frame,i)=>!i||frame.spin>turn[i-1].spin));
+  const blows=scene=>scene.events.filter(e=>e.type==='blow'&&e.i===40).map(e=>e.n);
+  assert.deepEqual(blows(b),[0,1,2,3,4]);
+  assert.deepEqual(blows(b),blows(original));
+  assert.deepEqual(frames.map(f=>f.trails),baseline.map(f=>f.trails));
 });
