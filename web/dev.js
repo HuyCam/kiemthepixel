@@ -74,3 +74,7 @@ import './siege.css';
 import './sfx.js';
 const heavenClips=import.meta.glob('../offline/assets/sfx/heaven/*.wav',{eager:true,query:'?url',import:'default'});
 VK.bootHeavenSfx(Object.fromEntries(VK.heavenSfx.names.map(n=>[n,heavenClips['../offline/assets/sfx/heaven/'+n+'.wav']])));
+const nhanClips=import.meta.glob('../offline/assets/sfx/nhan/*.wav',{eager:true,query:'?url',import:'default'});
+VK.bootNhanSfx(Object.fromEntries(VK.nhanSfx.names.map(n=>[n,nhanClips['../offline/assets/sfx/nhan/'+n+'.wav']])));
+const monkClips=import.meta.glob('../offline/assets/sfx/monk/*.wav',{eager:true,query:'?url',import:'default'});
+VK.bootMonkSfx(Object.fromEntries(VK.monkSfx.names.map(n=>[n,monkClips['../offline/assets/sfx/monk/'+n+'.wav']])));

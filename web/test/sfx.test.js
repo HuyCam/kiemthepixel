@@ -207,7 +207,7 @@ test('pause, defeat and a new hero stop long sounds',()=>{
 
 test('other heroes and fights without a siege keep the old path',()=>{
   const p=player();
-  assert.equal(p.hear({type:'cast',id:'solo',i:0,school:3},{school:3}),false);
+  assert.equal(p.hear({type:'cast',id:'solo',i:0,school:8},{school:8}),false);
   assert.equal(p.hear({type:'cast',id:'solo',i:6,school:1},{siege:false}),false);
   assert.deepEqual(p.names(),[]);
 });

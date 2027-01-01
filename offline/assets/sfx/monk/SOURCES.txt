@@ -1,0 +1,19 @@
+Finished clips for Thiếu Lâm in a siege. Mono WAV, 44.1 kHz.
+
+basic-1/2/3  staff swing, three pitches, 0.30 s
+q            spin as a bed, five staff swings 0.15 s apart, fifth strongest, 1.00 s
+w            last bell toll pitched up, softer detuned copy, faint hum, 3.00 s
+e            spin pitched down and swelling, 0.45 s
+eland        cinematic impact pitched down, short rumble, 1.20 s
+r            staff swing stretched very low, soft bell rising, 0.75 s
+land         impact slowed, rumble, first bell toll low and distant, 2.80 s
+c            lion roar from the start, a little lower, rumble under the loudest part, 1.80 s
+hit-1/2/3    loudest part of the impact, pitched up, with the start of the staff swing, 0.20 s
+
+Sources (Pixabay; originals stay out of git):
+  Thieu-Lam/freesound_community-swinging-staff-whoosh-strong-08-44658.mp3
+  Thieu-Lam/floraphonic-complex-movements-whoosh-and-spinning.mp3
+  Thieu-Lam/pwlpl-powerful-lion-roar-sound-effect-high-quality-sfx-444190.mp3
+  Thieu-Lam/freesound_community-earth-rumble-6953.mp3
+  Thieu-Lam/audiopapkin-church-bell-304946.mp3
+  universfield-cinematic-impact-hit-03-637243.mp3

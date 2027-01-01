@@ -1,0 +1,22 @@
+Finished clips for Thương Thiên Nhẫn in a siege. Mono WAV, 44.1 kHz.
+
+basic-1/2/3  fire whoosh, strongest part, a little higher + a touch of spear thrust, 0.30 s
+q            whoosh pitched down, then a longer lower one 0.12 s later, crackle on the tail, 1.00 s
+w            whoosh played backward as a breath in, then a soft heavy impact, then crackle, 1.20 s
+lotus        explosion, short and bright, with the whoosh over it, 1.00 s
+e            whoosh pitched down, heavy impact at 0.16 s (picture landing), then a low burn, 1.30 s
+r            rising whoosh, five arrow volleys 0.17 s apart from 0.55 s, falling whistle from 1.50 s, 1.70 s
+land         heavy impact + explosion + slowed rumble + crackle, 2.50 s
+c            whoosh wrapping, soft at both ends, 0.80 s
+coat         quiet crackle with loud pops taken out, seamless loop, 3.50 s
+hit-1/2/3    first moment of the heavy impact, higher and quieter, with a snap of crackle, 0.20 s
+
+Campfire-by-the-sea (`fire wave.mp3`) was not used.
+
+Sources (Pixabay; originals stay out of git):
+  Thuong-Thien-Nhan/fire whoosh.mp3
+  Thuong-Thien-Nhan/fire ignite.mp3          (heavy impact, not an ignition)
+  Thuong-Thien-Nhan/soundreality-explosion-fx-343683.mp3
+  Thuong-Thien-Nhan/djartmusic-many-arrows-flying-by-306037.mp3
+  Thuong-Thien-Nhan/soundreality-fire-crackling-sound-499636.mp3
+  yodguard-spear_thrust-3-382407.mp3

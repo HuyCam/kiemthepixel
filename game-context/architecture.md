@@ -12,7 +12,7 @@
 | `web/siege.js`, `web/siege.css` | Dev mode only: battle bar, map strip, overview, panels, messages and camera panning of a siege |
 | `web/sheets.js` | Imports the PNG files and sets `VK.sheets` (id → URL) |
 | `web/client.js` | Start-up, main loop, input, HTML panels, translation, sound, local storage |
-| `web/sfx.js` | Dev mode only: siege skill and hit sounds. `PACKS` is by school, so the next hero is another entry. Clips load without holding up the start; a missing file is silence |
+| `web/sfx.js` | Dev mode only: siege skill and hit sounds. `PACKS` is by school (Thương Thiên Vương, Thương Thiên Nhẫn and Thiếu Lâm). Clips load without holding up the start; a missing file is silence |
 | `web/hold.js` | `VK.walkHold`: holding the left mouse button on the ground keeps the hero walking to the pointer (walk commands only, never an attack) |
 | `offline/style.css` | All styles |
 | `offline/src/world.js` | Map shape, roads, water, props, villagers, spawn points, walkability, `path`, `visible`. Creates the global `VK` |

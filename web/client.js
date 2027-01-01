@@ -98,7 +98,7 @@
   function handle(e) {
     view.event(e);
     drawer?.event(e);
-    const took=VK.sfx?.hear(e,{siege:!!solo.siege,school:me.school,id:me.id,sound,running:!!audio&&audio.state==='running'});
+    const took=VK.sfx?.hear(e,{siege:!!solo.siege,school:me.school,id:me.id,sound,running:!!audio&&audio.state==='running',x:me.x,y:me.y,down:me.down,coat:me.coat});
     if(siege?.event(e))return;
     const own=e.id===me.id;
     if(!took&&['cast','heal','strike','drop','level','forge'].includes(e.type)&&(!e.x||dist(me,e)<220))effect(e.type);
@@ -672,14 +672,18 @@
   function frame(time) {
     const passed=Math.min(.2,(time-lastTime)/1000);lastTime=time;
     // Paused, only the steps asked for one by one are run. A slow machine drops time beyond a second.
-    if(clock.paused) {
+    // A pause dialog stops the steps; the coat loop must stop with them.
+    const held=clock.paused||!!screen;
+    if(held) {
       if(!clock.held){VK.sfx?.hush();clock.held=true}
+      VK.sfx?.tick?.({siege:!!solo.siege,school:me.school,sound,running:!!audio&&audio.state==='running',paused:true,coat:me.coat,down:me.down});
       bank=0;
       for(;clock.steps>0;clock.steps--)tick();
     } else {
       clock.held=false;
       clock.steps=0;bank=Math.min(1,bank+passed*clock.speed);
       for(;bank>=VK.dt;bank-=VK.dt)tick();
+      VK.sfx?.tick?.({siege:!!solo.siege,school:me.school,sound,running:!!audio&&audio.state==='running',paused:false,coat:me.coat,down:me.down});
     }
     if(time-lastHUD>90){hud();lastHUD=time}
     drawer?.frame(time);

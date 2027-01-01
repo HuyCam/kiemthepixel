@@ -2,7 +2,7 @@
 
 [Back to the index](README.md)
 
-All sheets are PNG files in `offline/assets/`. Exact cell sizes, foot positions and animation speeds are in the [main README](../README.md#pixel-configuration). Siege skill clips for Thương Thiên Vương are mono WAV files in `offline/assets/sfx/heaven/`, with `SOURCES.txt` naming the Pixabay recordings. `web/sfx.js` plays them in dev mode; `effect` in `web/client.js` still makes the beeps. A production build holds none of the clips. `docs/` holds pictures for the README only. `cursor-arrow.png` and `cursor-sword.png` (32×32, tip at (1,1), with `-2x` copies) are the mouse pointers, not sheets: `offline/style.css` names them, and `aim` in `web/client.js` puts the sword on over a foe.
+All sheets are PNG files in `offline/assets/`. Exact cell sizes, foot positions and animation speeds are in the [main README](../README.md#pixel-configuration). Siege skill clips are mono WAV files in `offline/assets/sfx/heaven/` (Thương Thiên Vương), `offline/assets/sfx/nhan/` (Thương Thiên Nhẫn) and `offline/assets/sfx/monk/` (Thiếu Lâm), each with `SOURCES.txt` naming the Pixabay recordings. `web/sfx.js` plays them in dev mode; `effect` in `web/client.js` still makes the beeps. A production build holds none of the clips. `docs/` holds pictures for the README only. `cursor-arrow.png` and `cursor-sword.png` (32×32, tip at (1,1), with `-2x` copies) are the mouse pointers, not sheets: `offline/style.css` names them, and `aim` in `web/client.js` puts the sword on over a foe.
 
 ## How a sheet reaches the screen
 
