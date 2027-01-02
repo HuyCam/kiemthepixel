@@ -55,7 +55,25 @@
     };
     const pitch=()=>.97+rnd()*.06;
     const ready=state=>on&&allowed&&state.sound&&state.running;
+    let storm=null;
+    function stopStorm(fade) {
+      if(!storm)return;
+      const v=storm;storm=null;
+      try{v.stop(fade)}catch{}
+      const i=live.indexOf(v);if(i>=0)live.splice(i,1);
+    }
+    function startStorm() {
+      stopStorm();
+      const buf=buffers.storm;
+      if(!buf)return;
+      const voice=io.play(buf,1,false);
+      if(!voice)return;
+      voice.hit=false;voice.loop=false;voice.name='storm';live.push(voice);
+      voice.ended=()=>{const i=live.indexOf(voice);if(i>=0)live.splice(i,1);if(storm===voice)storm=null};
+      storm=voice;
+    }
     function hush() {
+      stopStorm();
       for(const v of live)try{v.stop()}catch{}
       live.length=0;pending.length=0;coat=null;mute96=false;
     }
@@ -100,7 +118,7 @@
     }
 
     return {
-      setOn(v){on=!!v;if(!on)hush()},
+      setOn(v){on=!!v;if(!on){stopStorm(.25);hush()}},
       allow(){allowed=true},
       hush,
       put(name,buf){buffers[name]=buf||null},
@@ -114,7 +132,8 @@
       hear(e,state) {
         if(!state.siege)return false;
         if(e.type==='summonSound'&&state.school===1){
-          if(ready(state))speak(e.clip,false);
+          if(e.clip==='storm-stop'){if(ready(state))stopStorm(.25);return true}
+          if(ready(state)){speak(e.clip,false);if(e.clip==='w')startStorm()}
           return true;
         }
         const pack=PACKS[state.school];
@@ -139,7 +158,7 @@
           return false;
         }
         hearHit(e,state,pack);
-        if(e.type==='death'||e.type==='lost'||e.type==='won')hush();
+        if(e.type==='death'||e.type==='lost'||e.type==='won'){stopStorm(.25);hush()}
         return false;
       }
     };
@@ -155,6 +174,7 @@
         const src=audio.createBufferSource(),gain=audio.createGain();
         src.buffer=buf;src.playbackRate.value=rate;src.loop=!!loop;
         src.connect(gain);gain.connect(audio.destination);
+        gain.gain.value=1;
         if(loop) {
           const t=audio.currentTime;
           gain.gain.setValueAtTime(0,t);
@@ -162,13 +182,13 @@
         }
         src.start();
         const voice={stop(fade){
-          if(fade&&loop){
-            const t=audio.currentTime;
+          if(fade){
+            const t=audio.currentTime,wait=typeof fade==='number'?fade:.5;
             try{
               gain.gain.cancelScheduledValues(t);
               gain.gain.setValueAtTime(gain.gain.value,t);
-              gain.gain.linearRampToValueAtTime(0,t+.5);
-              src.stop(t+.5);
+              gain.gain.linearRampToValueAtTime(0,t+wait);
+              src.stop(t+wait);
               return;
             }catch{}
           }

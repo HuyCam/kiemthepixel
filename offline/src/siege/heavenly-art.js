@@ -81,11 +81,34 @@
       g.restore();
     }
   };
-  function army(a,g,out) {
+  H.stand=(a,view)=>{
+    const side=a.side||1,want=244;
+    const W=(view.canvas?.width||1200)/2,cam=view.camera?.x??a.x-W/2;
+    const left=cam+6,right=cam+W-6,kingR=81,guardR=48;
+    let s=want;
+    const guards=()=>Array.from({length:8},(_,j)=>{
+      const back=j<4,k=j%4;
+      return a.x+side*((back?42:55)+k*26-s);
+    });
+    const box=()=>{
+      const kx=a.x+side*(9-s),gs=guards();
+      const xs=[kx-kingR,kx+kingR,...gs.flatMap(x=>[x-guardR,x+guardR])];
+      return {shift:s,king:kx,guards:gs,lo:Math.min(...xs),hi:Math.max(...xs)};
+    };
+    for(let i=0;i<90;i++){
+      const b=box();
+      const cover=side>0?b.hi>a.x-14:b.lo<a.x+14;
+      if(b.lo>=left&&b.hi<=right&&!cover)return b;
+      if(s<=0)return b;
+      s=Math.max(0,s-3);
+    }
+    return box();
+  };
+  function army(a,g,out,view) {
     const t=a.age,side=a.side,fade=unit((5-t)/.7)*(a.opacity??1);
     if(t<1.6||t>=5)return;
-    const x=a.x+side*9,y=a.y-23,up=unit((t-1.6)/.67);
-    out.push({y:y-20,draw(){
+    const place=H.stand(a,view),x=place.king,y=a.y-23,up=unit((t-1.6)/.67);
+    out.push({y:y-20,king:1,x,draw(){
       const py=y+26*(1-up)**2;
       const [name,i]=t<2.6?['drift',Math.round((t-1.6)*8)]:
         t<3.1?['point',Math.round((t-2.6)*16)]:['command',Math.floor((t-3.1)*8)%8];
@@ -98,11 +121,11 @@
     for(let j=0;j<8;j++) {
       const age=t-1.7-j*.06;
       if(age<0)continue;
-      const back=j<4,k=j%4,px=a.x+side*((back?42:55)+k*26),py=a.y+(back?-31:22)-k*2;
+      const back=j<4,k=j%4,px=place.guards[j],py=a.y+(back?-31:22)-k*2;
       const idle=Math.floor(t*9+j*2.7)%8,alpha=fade*unit(.25+age*6);
       // Streamers fly behind the pointing arm. The men stand in front of it.
       if(back&&k>0)out.push({y:y-21,draw:()=>stamp(g,'flag',idle,px-side*6,py,alpha*.81,side,.9)});
-      out.push({y:py,guard:j,draw(){
+      out.push({y:py,guard:j,x:px,draw(){
         g.save();g.globalAlpha=alpha*(back?.86:.9);
         if(t<2.6)stamp(g,'rise',Math.round(8*unit((2.6-t)/.3)),px,py,1,side,.65);
         else stamp(g,'hold',idle,px,py,1,side,.65);
@@ -148,6 +171,6 @@
     }});
   }
   H.layers=(view,g,out)=>{
-    for(const a of view.siege.summons||[]){army(a,g,out);spear(a,g,out)}
+    for(const a of view.siege.summons||[]){army(a,g,out,view);spear(a,g,out)}
   };
 })();

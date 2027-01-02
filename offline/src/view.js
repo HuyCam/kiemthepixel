@@ -530,6 +530,7 @@
       const jolt=this.quake&&VK.stageArt?.shake(this,t);
       if(jolt){cx+=jolt[0];cy+=jolt[1]}
       this.camera={x:cx,y:cy};this.now=t;
+      VK.heavenly?.watch?.(this,t);
       const onscreen=(x,y,r=80)=>x>cx-r&&x<cx+W+r&&y>cy-15&&y<cy+H+r+55;
       this.ui.clearRect(0,0,this.w,this.h);
       // Beyond the painted ground: the green of its woods.
@@ -761,6 +762,23 @@
       for(const look of looks)for(const o of look.things?.(g,t,p)||[])layer(o.y,o.draw);
       for(const e of this.effects)if(e.fist&&dragon.behind(e))layer(e.y-1,()=>dragon.draw(g,t,e));
       layers.sort((a,b)=>a.y-b.y).forEach(o=>o.draw());
+      VK.heavenly?.wind?.(this,g,t);
+      if(VK.heavenly?.wind){
+        const seen=new Map(enemies.map(m=>[m.id,m]));seen.set(p.id,p);
+        for(const o of this.hits){
+          const u=seen.get(o.id);if(!u||!(u.hp>0))continue;
+          const monster=!!u.kind,hero=u===p;
+          const quiet=monster&&p.focus!==u.id&&!!monsters[u.kind].crowd;
+          const showBar=monster?!quiet||u.hp<VK.topOf(u):hero&&!place.peaceful(p.x,p.y);
+          if(!showBar)continue;
+          const boss=monster&&!!monsters[u.kind].large,elite=monster&&!!monsters[u.kind].elite;
+          const broad=monster&&!boss&&o.h-16>36&&!!monsters[u.kind].crowd;
+          const width=boss?68:elite?46:quiet?broad?28:20:30,hp=monster?VK.topOf(u):VK.stats(u).hp;
+          const h=o.h-16;
+          box(o.x-width/2-1,o.y-h-6,width+2,4,'#1b1627');
+          box(o.x-width/2,o.y-h-5,Math.ceil(width*u.hp/hp),2,monster?'#ff6854':'#55e8c2');
+        }
+      }
       g.globalCompositeOperation='lighter';
       for(const [x,y] of lamps)glow(x,y,17+Math.sin(t*3+y)*2,'#fb76233e');
       g.globalCompositeOperation='source-over';

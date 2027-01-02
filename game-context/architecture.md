@@ -27,6 +27,7 @@
 | `offline/src/siege/draw-raiders.js` | Dev mode only: the own art of the bandit, runner, gate breaker, shield guard, archer and drummer, over `draw.js` |
 | `offline/src/siege/hits.js` | Dev mode only: the burst on every foe a blow of Thương Thiên Vương, Thương Thiên Nhẫn, Thiếu Lâm or Ngũ Độc strikes, read from the `damage` events (`foe`, `via`). `looks` holds size, length and art by discipline and skill id; existing sheets only |
 | `offline/src/siege/draw-stage.js`, `storm.js`, `blaze.js` | Dev mode only: elite and boss, Kiếm Khí Tung Hoành, the coat of fire |
+| `offline/src/siege/heavenly.js`, `heavenly-art.js`, `heavenly-wind.js` | Dev mode only: the hidden Heavenly King skill, its pictures, and the wind storm |
 | `web/stage.js` | Dev mode only: start, pause and result screens, the battle hero's skills panel, boss bar, saved results |
 | `offline/src/siege/catalog.js`, `training.js` | Dev mode only: everything that can be spawned; the commands and scenes of the training ground |
 | `offline/src/paint.js` | `surface` (new canvas) and `pen` (`box`, `line`, `oval`, `poly`, `glow`…) |

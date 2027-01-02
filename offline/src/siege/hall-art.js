@@ -51,9 +51,10 @@
     if(!windAtlas?.complete||!windAtlas.naturalWidth)return false;
     // Greater x and y are farther southeast, so those trees feel the gust first.
     const phase=(t+(x+y)*.007)%WIND_PERIOD;
-    if(phase>=GUST)return false;
+    const bent=VK.heavenly?.bend?.(x);
+    if(!bent&&phase>=GUST)return false;
     const {row,anchorX}=treeClips[type];
-    const frame=Math.floor(phase*TREE_FRAMES/GUST);
+    const frame=bent?TREE_FRAMES-1:Math.floor(phase*TREE_FRAMES/GUST);
     g.drawImage(windAtlas,frame*TREE_SIZE,row,TREE_SIZE,TREE_SIZE,
       x-anchorX*pixel,y-TREE_FOOT*pixel,TREE_SIZE*pixel,TREE_SIZE*pixel);
     return true;

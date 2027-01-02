@@ -245,3 +245,57 @@ test('the client skips the beep for this hero and loads clips only in dev',()=>{
   assert.match(dev,/bootHeavenSfx/);
   assert.doesNotMatch(main,/sfx\.js/);
 });
+
+test('the storm clip is mono, quieter than the impact, and listed with its source',()=>{
+  const dir=path.join(root,'offline/assets/sfx/heaven');
+  const file=path.join(dir,'storm.wav');
+  const buf=fs.readFileSync(file);
+  assert.equal(buf.readUInt16LE(22),1);
+  assert.equal(buf.readUInt32LE(24),44100);
+  const peak=b=>{
+    let off=12,best=0;
+    while(off+8<=b.length){
+      const id=b.toString('ascii',off,off+4),size=b.readUInt32LE(off+4);
+      if(id==='data'){
+        for(let i=0;i<size;i+=2)best=Math.max(best,Math.abs(b.readInt16LE(off+8+i))/32768);
+        return best;
+      }
+      off+=8+size+(size&1);
+    }
+    return best;
+  };
+  assert.ok(peak(buf)<peak(fs.readFileSync(path.join(dir,'r.wav'))));
+  assert.ok(fs.statSync(file).size>500000);
+  assert.match(fs.readFileSync(path.join(dir,'SOURCES.txt'),'utf8'),/wings_of_freedom-storm-417583/);
+});
+
+test('the storm starts once per cast, is not cut by other clips, and fades when stopped',()=>{
+  const p=player();
+  p.sfx.put('storm',{name:'storm'});
+  p.hear({type:'summonSound',clip:'w'});
+  assert.deepEqual(p.names(),['w','storm']);
+  const storm=p.played.find(v=>v.buf.name==='storm');
+  assert.equal(storm.rate,1);
+  p.hear({type:'summonSound',clip:'q'});
+  p.hear({type:'cast',id:'solo',i:6,school:1});
+  p.hear({type:'damage',foe:1,via:6,x:0,y:0});
+  assert.ok(!storm.stopped);
+  assert.ok(p.live.includes(storm));
+  p.hear({type:'summonSound',clip:'storm-stop'});
+  assert.ok(storm.stopped);
+  const q=player();
+  q.sfx.put('storm',{name:'storm'});
+  q.hear({type:'summonSound',clip:'w'});
+  q.hear({type:'summonSound',clip:'w'});
+  assert.equal(q.played.filter(v=>v.buf.name==='storm').length,2);
+  const r=player();
+  r.sfx.put('storm',{name:'storm'});
+  r.hear({type:'summonSound',clip:'w'});
+  r.sfx.setOn(false);
+  assert.ok(r.played.find(v=>v.buf.name==='storm').stopped);
+  const s=player();
+  s.sfx.put('storm',{name:'storm'});
+  s.hear({type:'summonSound',clip:'w'});
+  s.sfx.hush();
+  assert.ok(s.played.find(v=>v.buf.name==='storm').stopped);
+});

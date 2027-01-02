@@ -71,6 +71,7 @@
     return {x:d*Math.cos(f.angle),y:d*Math.sin(f.angle)*.65-90*t*(1-t)};
   }
   function reset(s) {
+    if(s.summons?.length)s.game.event('summonSound',{clip:'storm-stop'});
     for(const a of s.summons||[]){
       if(a.view.quake===a.quake)a.view.quake=null;
       active.delete(a.p);
@@ -83,7 +84,7 @@
     s.summons=s.summons.filter(a=>{
       const {p,view}=a;
       if(!a.hit&&(a.cancelled||!alive(p)||over(s))) {
-        if(!a.cancelled){active.delete(p);a.cancelled=game.tick}
+        if(!a.cancelled){active.delete(p);a.cancelled=game.tick;game.event('summonSound',{clip:'storm-stop'})}
         a.opacity=1-(game.tick-a.cancelled+1)/4;
         return a.opacity>0;
       }

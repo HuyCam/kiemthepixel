@@ -172,3 +172,20 @@ second edit for the point-down blade. Only the first four ribbon frames
 keep the streamers visible. Receipts and frames live under
 `../../reference/hidden-skill/motion/`. Run `pack_game.py` with the target
 game directory as its argument to rebuild the dev sheet.
+
+## 1 January 2027 · Hidden skill wind storm
+
+**21 of 40** generations. Balance 680 → 659. The user asked for gray storm
+clouds in place of the sand dust. Rejected dust stills are kept with the
+raw art.
+
+| Art | Generations |
+| --- | ---: |
+| Gust, debris and rejected dust stills | 8 |
+| Gray cloud stills | 3 |
+| Gust animations, 4 frames each | 5 |
+| Cloud animations | 5 |
+
+Raw frames, prompts, job IDs and `pack.py` are in
+`../../reference/hidden-skill/wind/`. The packed sheet is the dev-only
+`offline/assets/heavenly-wind.png`.

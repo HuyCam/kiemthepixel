@@ -7,6 +7,7 @@ e            lightning main strike + crackle + light thrusts on every second blo
 r            four gallop layers + deepened impact, 2.20 s
 c            first bell toll pitched down + soft impact, 2.50 s
 hit-1/2/3    impact loudest part + a touch of thrust, three pitches, 0.20 s
+storm        hidden skill wind, 6.50 s, fade in 0.40 s, fade out 1.50 s, quieter than r
 
 Sources (Pixabay; originals stay out of git):
   yodguard-spear_thrust-3-382407.mp3
@@ -14,3 +15,4 @@ Sources (Pixabay; originals stay out of git):
   yodguard-lightning-magic-3-378649.mp3
   audiopapkin-church-bell-304946.mp3
   freesound_community-029398_maxheadroom39s-galloping-horse-39-sec-loop-73481.mp3
+  wings_of_freedom-storm-417583.mp3

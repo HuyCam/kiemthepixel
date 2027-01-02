@@ -249,7 +249,7 @@
     const period=7.5,gust=1.85,frames=25,cellW=112,cellH=144;
     // Each gust reaches the southeast trees first. Keep its direction across the map.
     const phase=((t+(p.x+p.y)*.007)%period+period)%period;
-    const frame=phase<gust?Math.floor(phase/gust*frames):0;
+    const frame=VK.heavenly?.bend?.(p.x)?frames-1:phase<gust?Math.floor(phase/gust*frames):0;
     const sourceX=frame%10*cellW,sourceY=Math.floor(frame/10)*cellH;
     const sx=w/76,sy=h/118,anchorX=59,anchorY=134;
     g.drawImage(img,sourceX,sourceY,cellW,cellH,Math.round(p.x*2)/2-anchorX*sx,
@@ -265,7 +265,8 @@
     const period=7.5,gust=1.85,cellW=224,cellH=192,scale=.75;
     const phase=((t+(p.x+p.y)*.007)%period+period)%period;
     let row=look.row,frame=0;
-    if(!calm()) {
+    if(VK.heavenly?.bend?.(p.x)){row=look.row+1;frame=23}
+    else if(!calm()) {
       if(phase<gust){row=look.row+1;frame=Math.min(23,Math.floor(phase/gust*24))}
       else {const local=(phase-gust)%2;frame=Math.min(15,Math.floor(local/2*16))}
     }

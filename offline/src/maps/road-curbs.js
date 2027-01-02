@@ -38,6 +38,7 @@
     image.src=url;
   }
   function windFrame(p,t) {
+    if(VK.heavenly?.bend?.(p.left))return windFrames-1;
     if(calm())return 0;
     const period=7.5,gust=1.85;
     const phase=((t+(p.left+p.top)*.007)%period+period)%period;
