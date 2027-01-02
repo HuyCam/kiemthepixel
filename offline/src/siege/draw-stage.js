@@ -96,6 +96,7 @@
 
   // Under everyone: how far the general's banner reaches, and the circle a stomp will strike.
   function floor(view,g,t,enemies) {
+    VK.heavenly?.floor?.(view,g);
     for(const m of enemies) {
       const general=m.kind==='war-general';
       if(!general&&!(m.stomp>0)||!(m.hp>0))continue;
@@ -193,8 +194,8 @@
   }
 
   // Cracks in the ground from (x, y), `reach` long.
-  function cracks(g,x,y,reach,seed) {
-    for(const [c,w] of [['#2a1a12',3],['#8a6a48',1]]) {
+  function cracks(g,x,y,reach,seed,light='#8a6a48') {
+    for(const [c,w] of [['#2a1a12',3],[light,1]]) {
       g.strokeStyle=c;g.lineWidth=w;g.beginPath();
       for(let i=0;i<9;i++) {
         let a=i*tau/9+(seed+i*37)%10/14,px=x,py=y;
@@ -258,5 +259,5 @@
       if(age<.25){g.save();g.globalAlpha=1-age/.25;pen(g).glow(x,y-36,70,'#ffe6b0c0');g.restore()}
     }
   }
-  VK.stageArt={has,figure,floor,led,event,shake,ground,draw,AURA,STOMP};
+  VK.stageArt={cracks,burst,has,figure,floor,led,event,shake,ground,draw,AURA,STOMP};
 })();

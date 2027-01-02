@@ -80,7 +80,9 @@
     }
     get entries(){return this.roads.filter(r=>r.open).length}
     // The state of a battle before its first wave. The field and the heroes are left alone.
+    locked(p){return VK.heavenly?.locked(p)}
     reset(roads) {
+      VK.heavenly?.reset(this);
       const {hall}=this;
       if(roads)this.roads.forEach((r,i)=>{r.open=this.roads.length!==3||openings[roads-1].includes(i)});
       hall.hp=hall.max;hall.hit=0;

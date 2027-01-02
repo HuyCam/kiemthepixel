@@ -1044,6 +1044,7 @@
     }
     command(p,a) {
       if(!a||!p)return;
+      if(this.siege?.locked?.(p)&&['skill','home','auto','target','walk','guide'].includes(a.type))return;
       // Whoever is down can still turn to gear, ranks and keys, and hold a direction to run in.
       if(p.down>0&&!['keys','equip','rank','bind','dev','rename','siege'].includes(a.type))return;
       // A battle hero keeps his discipline and keys, and spends points through the siege.
@@ -1197,10 +1198,12 @@
       // The haste charm of a siege; the timer is there only while it lasts.
       if(p.haste&&!((p.haste-=dt)>.001))delete p.haste;
       if(p.spells?.length)for(const a of p.spells)if(arcane[a.i].step(this,p,a))p.spells=p.spells.filter(o=>o!==a);
-      if(p.queued!==null&&p.attack<=.18&&!p.chain){const i=p.queued;p.queued=null;this.use(p,i)}
+      const held=this.siege?.locked?.(p);
+      if(!held&&p.queued!==null&&p.attack<=.18&&!p.chain){const i=p.queued;p.queued=null;this.use(p,i)}
       const s=stats(p),map=this.map,{npcs}=map,heals=map.heals(p.x,p.y);
       p.mp=p.endless?s.mp:Math.min(s.mp,p.mp+dt*5);
       if(!p.rest||heals)p.hp=Math.min(s.hp,p.hp+dt*s.hp*(heals ? .09 : .02));
+      if(held){p.moving=false;return}
       const x=p.x,y=p.y,walk=map.heroWalk??map;
       // Light steps may quicken him too, by `swayPace`.
       const speed=168*dt*(p.sway>0&&p.swayPace?1+p.swayPace:1)*(p.haste?1.4:1);

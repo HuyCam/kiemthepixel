@@ -142,3 +142,33 @@ No retries.
 
 Under `../../reference/`: `ember-spear-warrior/scarlet-coat/`, `long-chien/`, `ngu-doc/`,
 `ngu-doc-mist/`, `monk-roar/`, `monk-stance/` and `cursor/`.
+
+## 1 January 2027 · Thương Thiên Vương hidden skill
+
+Storyboard only, **18 of 110** generations spent, balance 763 → 745.
+Seven Pixen stills cost 1 each (King, spear, first spearman, first seal,
+three impact options). Pro Flash cost 5 for the revised spearman and 6
+for the two-dragon seal. The first spearman, first seal and rectangular
+impact were set aside. No animation ordered. Prompts, receipts, originals
+and storyboard script are in `../../reference/hidden-skill/`.
+
+Storyboard revision 2 used **13 more** (balance 745 → 732). Pro Flash
+charged 6 each for the glowing-eyed King and divine spear. Pixen charged
+1 for the separate golden Qi spiral. **31 of 110** spent in total,
+79 available. See `revision.py` and `pack_v2.py`. No animation ordered.
+
+Animation and pose work used **52 more**, balance 732 → 680. Final
+total **83 of 110** including all storyboard alternatives and retries.
+
+| Animation work | Generations |
+| --- | ---: |
+| Hero spin, first lift, three edited poses, anchored raise, slam and recovery | 15 |
+| King drifting, pointing and holding the point | 20 |
+| Spearman rise (played backwards), hold, banner still and flutter | 7 |
+| Spear ribbons and impact | 10 |
+
+The first lift did not get both hands overhead. The wide stance needed a
+second edit for the point-down blade. Only the first four ribbon frames
+keep the streamers visible. Receipts and frames live under
+`../../reference/hidden-skill/motion/`. Run `pack_game.py` with the target
+game directory as its argument to rebuild the dev sheet.

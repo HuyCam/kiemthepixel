@@ -614,6 +614,7 @@
       if(e.target.id==='rename')send('rename',{name:text});
     });
     window.addEventListener('keydown',e=>{
+      if(dev&&training&&VK.heavenly?.key(e,solo,me,view,screen||clock.paused)){unlockAudio();return}
       if(e.ctrlKey||e.altKey||e.metaKey)return;
       const k=e.key.toLowerCase();
       if(e.target.tagName==='INPUT'&&k!=='escape')return;

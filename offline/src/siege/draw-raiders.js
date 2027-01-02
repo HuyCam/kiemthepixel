@@ -93,6 +93,8 @@
     const tinted=VK.siegeArt.raider;
     // One call to the canvas a raider, from a sheet: there may be hundreds.
     VK.siegeArt.raider=(view,g,key,u,t,x,y)=>{
+      const offset=VK.heavenly?.offset(u);
+      if(offset){x+=offset.x;y+=offset.y}
       const look=looks[u.kind];
       if(!look)return tinted(view,g,key,u,t,x,y);
       // A map without a battle has no Hall.
@@ -136,7 +138,7 @@
       for(const [u,o] of drawn) {
         if(u.hp<=0&&u.slain) {
           if(list.length>=MOST)list.shift();
-          list.push({kind:u.kind,x:o.x,y:o.y,row:o.row,flip:o.flip,start:t});
+          list.push({flight:VK.heavenly?.flight.get(u),kind:u.kind,x:o.x,y:o.y,row:o.row,flip:o.flip,start:t});
           drawn.delete(u);
         } else if(!(u.hp>0)||t-o.seen>.25)drawn.delete(u);
       }
@@ -150,7 +152,8 @@
         const look=looks[c.kind];
         if(age>LIE)g.globalAlpha=1-(age-LIE)/FADE;
         const column=c.kind==='bandit'&&age<.12?10:columns(look)-1;
-        blit(g,sheetOf(look),look,column,c.row,c.x,c.y,c.flip);
+        const d=c.flight&&VK.heavenly.offset(null,c.flight);
+        blit(g,sheetOf(look),look,column,c.row,c.x+(d?.x||0),c.y+(d?.y||0),c.flip);
         g.globalAlpha=1;
       }
       list.length=n;

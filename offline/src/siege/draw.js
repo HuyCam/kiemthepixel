@@ -198,6 +198,7 @@
   }
   function things(view,g,t,onscreen) {
     const out=[],{gates}=placesOf(view);
+    VK.heavenly?.layers?.(view,g,out);
     for(const b of view.siege.bolts??[])if(onscreen(b.x,b.y,30))out.push({y:b.y,draw:()=>arrow(g,b)});
     for(const [i,road] of view.siege.roads.entries()) {
       const own=gates[i],{entry}=road,x=own?own.x:entry.x+52,y=own?own.y:entry.y+14;

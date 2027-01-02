@@ -29,13 +29,14 @@ const marks=[KEY,'Sân Luyện','Training ground','tp-drawer','catalogTabs',
   // The build menu and what it sells.
   'buildScreen','buildTools','bd-card','siege:bd.','Xây thủ',
   // The screens of a stage and where they keep its results.
-  'stageScreen=','stageTools','siege:st.','vankiem.siege.v1','Sơn Trại','st-boss'];
+  'stageScreen=','stageTools','siege:st.','vankiem.siege.v1','Sơn Trại','st-boss','heavenly-dev','summonSound','heavenly.key'];
 
 test('a production build holds the game and nothing of the training ground',{timeout:60000},async t=>{
   const out=temp(t);
   const {build}=await import('vite');
   await build({configFile:path.join(root,'vite.config.mjs'),logLevel:'silent',build:{outDir:out,emptyOutDir:true}});
   const files=fs.readdirSync(out,{recursive:true}).filter(f=>/\.(js|css|html)$/.test(f));
+  assert.ok(!fs.readdirSync(out,{recursive:true}).some(f=>f.includes('heavenly-dev')));
   const all=plain(files.map(f=>fs.readFileSync(path.join(out,f),'utf8')).join('\n'));
   assert.ok(all.includes('vankiem.solo.v1')&&all.includes('Bến Hoa Đăng'),'the game itself is in the build');
   for(const mark of marks)assert.ok(!all.includes(mark),mark);

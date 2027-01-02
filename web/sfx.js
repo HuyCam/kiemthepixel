@@ -113,6 +113,10 @@
       },
       hear(e,state) {
         if(!state.siege)return false;
+        if(e.type==='summonSound'&&state.school===1){
+          if(ready(state))speak(e.clip,false);
+          return true;
+        }
         const pack=PACKS[state.school];
         if(!pack||(e.school!==undefined&&e.school!==state.school))return false;
         if(e.type==='cast'&&e.id===state.id&&pack.cast[e.i]&&(pack.needForm?.[e.i]===undefined||e.form===pack.needForm[e.i])) {
